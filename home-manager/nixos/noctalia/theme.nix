@@ -10,10 +10,10 @@ let
   activationLock = "${config.xdg.stateHome}/noctalia/theme-activation.lock";
   request = pkgs.writeShellScript "noctalia-theme-request" ''
     export XDG_STATE_HOME=${lib.escapeShellArg config.xdg.stateHome}
-    exec ${pkgs.python3}/bin/python3 ${./theme_bridge.py} request "$@"
+    exec ${pkgs.runtime-tools}/bin/theme-bridge request "$@"
   '';
   worker = pkgs.writeShellScript "noctalia-theme-worker" ''
-    exec ${pkgs.python3}/bin/python3 ${./theme_bridge.py} run
+    exec ${pkgs.runtime-tools}/bin/theme-bridge run
   '';
 in
 {

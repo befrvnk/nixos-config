@@ -16,7 +16,7 @@ NixOS-specific user configuration including Wayland, systemd services, and Styli
 ### Noctalia + temporary Stylix Architecture
 1. **Noctalia** (`noctalia/theme.nix`): Runtime manual/automatic mode and portal preference owner.
 2. **Home-Manager Stylix** (`stylix.nix`): Prebuilt app-theme specialisations during migration.
-3. **Compatibility adapter** (`noctalia/theme_bridge.py`): One-way, serialized application of those generations.
+3. **Compatibility adapter** (`noctalia/theme.nix` + Go `tools/themebridge`): One-way, serialized application of those generations.
 4. **System Stylix** (`modules/theming/stylix.nix`): Static system defaults; not the runtime controller.
 
 ### Writable output preparation
