@@ -1,4 +1,9 @@
-"""Source only Atuin's generated integration in a private, noninteractive Nu."""
+"""Source only Atuin's generated integration in a private, noninteractive Nu.
+
+Nushell 0.117.0 removed the `shared_keybindings_name` warning and silently
+accepts duplicate binding names, so the old probe for that warning is gone;
+the uniqueness of the managed integration's names is asserted directly here.
+"""
 
 import json
 import os
@@ -37,7 +42,6 @@ class AtuinNushellTests(unittest.TestCase):
         self.assertTrue(integration.is_file())
         result = self.run_nu(integration)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn("shared_keybindings_name", result.stderr)
         self.assertNotIn("invalid_config", result.stderr)
         bindings = json.loads(result.stdout)
         names = [binding["name"] for binding in bindings]
@@ -48,19 +52,6 @@ class AtuinNushellTests(unittest.TestCase):
         self.assertEqual(keys["up"]["modifier"], "none")
         for binding in bindings:
             self.assertEqual(binding["mode"], ["emacs", "vi_normal", "vi_insert"])
-
-    def test_probe_detects_the_reported_duplicate_name_warning(self):
-        with tempfile.TemporaryDirectory() as directory:
-            fixture = Path(directory) / "duplicate.nu"
-            fixture.write_text('''$env.config.keybindings = [
-              {name: atuin, modifier: control, keycode: char_r,
-               mode: emacs, event: {send: historysearch}}
-              {name: atuin, modifier: none, keycode: up,
-               mode: emacs, event: {send: up}}
-            ]
-''')
-            result = self.run_nu(fixture)
-        self.assertIn("shared_keybindings_name", result.stderr)
 
 
 if __name__ == "__main__":
