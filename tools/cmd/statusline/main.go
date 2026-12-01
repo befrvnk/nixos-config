@@ -1,5 +1,5 @@
 // Command statusline prints the Claude Code status line for the JSON payload
-// on stdin. Byte-compatible replacement for statusline.py.
+// on stdin, byte-compatible with the former Python script.
 package main
 
 import (

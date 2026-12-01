@@ -1,7 +1,7 @@
 // Package statusline renders the Claude Code status line from a JSON payload.
-// It is a byte-compatible port of the former Python implementation
-// (home-manager/shared/claude-code/statusline.py). The golden files under
-// testdata/golden were captured from that script and pin this behavior.
+// It is a byte-compatible port of the former Python implementation. The
+// golden files under testdata/golden were captured from that script before
+// its removal and pin this behavior.
 package statusline
 
 import (

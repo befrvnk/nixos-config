@@ -9,29 +9,23 @@ Python owns what verifies.
 - `cmd/<tool>/` — one main per binary
 - `<tool>/` — package, tests and `testdata/` (fixtures + golden files)
 
-## Golden files
+## Golden and conformance gates
 
-`testdata/golden/*.out` pin each Go port byte-for-byte to its former Python
-implementation. They were captured with `GIT_PATH=/nonexistent` inside a
-directory whose basename is `golden-cwd`:
+Two mechanisms pin a Go port to its former Python behavior, chosen by
+shape:
 
-```bash
-tmp=$(mktemp -d) && mkdir "$tmp/golden-cwd" && cd "$tmp/golden-cwd"
-for f in /path/to/repo/tools/statusline/testdata/input/*.json; do
-  GIT_PATH=/nonexistent python3 \
-    /path/to/repo/home-manager/shared/claude-code/statusline.py \
-    < "$f" > "/path/to/repo/tools/statusline/testdata/golden/$(basename "$f").out"
-done
-```
+- **Golden files** (statusline): captured from the Python script with
+  `GIT_PATH=/nonexistent` inside a directory whose basename is
+  `golden-cwd`. The script was removed after the port was confirmed live,
+  so the goldens are now the sole reference; new fixtures assert against
+  them directly.
+- **Live conformance checks** (theme-output preparer): while both
+  implementations exist, a Nix check replays identical scenario trees
+  through the Python script and the Go binary and diffs stdout, exit
+  codes and the resulting file trees. It is removed together with the
+  `.py` once the Go binary is confirmed live on the hosts.
 
-Two checks enforce them in CI:
-
-- `runtime-tools` — building the package runs `go test`, asserting
-  Go output == golden.
-- `runtime-tools-statusline-conformance` — runs the Python script on the
-  same fixtures, asserting Python output == golden. Both passing means
-  Go == Python transitively. It is removed together with the `.py` file
-  once the Go binary is confirmed live on the hosts.
+`checks.<system>.runtime-tools` builds the module and runs `go test`.
 
 ## Deliberate deviations
 
