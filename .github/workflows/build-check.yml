@@ -16,6 +16,9 @@ concurrency:
 jobs:
   linux-checks:
     runs-on: ubuntu-latest
+    # Successful runs take ~23-35 min; cap well above that so a hung action
+    # (seen once with nix-installer) cannot burn the 6h platform default.
+    timeout-minutes: 90
     steps:
       - name: Checkout repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -27,21 +30,40 @@ jobs:
       # subdirectory. On a fresh Linux runner, that subdirectory can be referenced
       # before Nix has registered it as a valid store path, which breaks
       # `nix flake check --no-build` while evaluating the Home Manager profile.
+      # Retried: evaluating the flake fetches every locked input (e.g. bootvine
+      # from Codeberg), and small forges have transient outages.
       - name: Realise bun2nix cache-entry-creator source
         run: |
-          nix eval --raw --impure --accept-flake-config --expr '
-            builtins.path {
-              path = (builtins.getFlake (toString ./.)).inputs.hunk.inputs.bun2nix + "/programs/cache-entry-creator";
-              name = "cache-entry-creator";
-            }
-          '
+          for i in 1 2 3; do
+            if nix eval --raw --impure --accept-flake-config --expr '
+              builtins.path {
+                path = (builtins.getFlake (toString ./.)).inputs.hunk.inputs.bun2nix + "/programs/cache-entry-creator";
+                name = "cache-entry-creator";
+              }
+            '; then
+              exit 0
+            fi
+            echo "flake input fetch failed (attempt $i of 3)"
+            [ "$i" -lt 3 ] && sleep 60
+          done
+          exit 1
 
       # --no-build evaluates in read-only mode and disables import-from-derivation, so a
       # check that reads a derivation output fails with `path '...drv' is not valid`.
       # Disable IFD explicitly as well to keep the failure message readable.
       # --all-systems also evaluates the aarch64-darwin configs/checks; nothing is built.
+      # Retried: the evaluation fetches every locked input, and git inputs from
+      # small forges (bootvine on Codeberg) have transient outages.
       - name: Check Nix flake outputs
-        run: nix flake check --no-build --all-systems --accept-flake-config --option allow-import-from-derivation false
+        run: |
+          for i in 1 2 3; do
+            if nix flake check --no-build --all-systems --accept-flake-config --option allow-import-from-derivation false; then
+              exit 0
+            fi
+            echo "flake check failed (attempt $i of 3); a flaky input fetch is the usual cause"
+            [ "$i" -lt 3 ] && sleep 60
+          done
+          exit 1
 
       - name: Verify NixOS configuration (dry-run)
         run: nix build .#nixosConfigurations.framework.config.system.build.toplevel --dry-run --accept-flake-config
@@ -83,6 +105,8 @@ jobs:
 
   darwin-dry-run:
     runs-on: macos-latest
+    # Dry-runs take ~2-4 min; install and evaluation included.
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
