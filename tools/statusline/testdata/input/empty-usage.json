@@ -1,0 +1,4 @@
+{
+  "model": { "display_name": "Opus 4.5" },
+  "context_window": { "context_window_size": 35000, "current_usage": {}, "total_input_tokens": 7000 }
+}

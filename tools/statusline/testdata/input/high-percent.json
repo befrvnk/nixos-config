@@ -1,0 +1,4 @@
+{
+  "model": { "display_name": "Sonnet" },
+  "context_window": { "context_window_size": 100000, "used_percentage": 93.2 }
+}

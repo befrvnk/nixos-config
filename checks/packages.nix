@@ -14,6 +14,36 @@
     touch $out
   '';
 
+  # Building this derivation runs `go test`, which checks the Go ports
+  # against the golden files captured from the Python implementations.
+  runtime-tools = pkgs.callPackage ../pkgs/runtime-tools/package.nix { };
+
+  # Keeps the Python statusline pinned to the same goldens until its
+  # home-manager reference flips to the Go binary.
+  runtime-tools-statusline-conformance =
+    let
+      script = ../home-manager/shared/claude-code/statusline.py;
+      input = ../tools/statusline/testdata/input;
+      golden = ../tools/statusline/testdata/golden;
+    in
+    pkgs.runCommand "runtime-tools-statusline-conformance"
+      {
+        nativeBuildInputs = [
+          pkgs.diffutils
+          pkgs.python3
+        ];
+      }
+      ''
+        mkdir -p work/golden-cwd
+        cd work/golden-cwd
+        for fixture in ${input}/*.json; do
+          name=$(basename "$fixture")
+          GIT_PATH=/nonexistent python3 ${script} < "$fixture" > actual
+          diff -u ${golden}/$name.out actual
+        done
+        touch $out
+      '';
+
   inherit (pkgs)
     cliamp
     gh-enhance

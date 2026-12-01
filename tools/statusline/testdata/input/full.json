@@ -1,0 +1,11 @@
+{
+  "model": { "display_name": "Opus 4.5" },
+  "context_window": {
+    "context_window_size": 200000,
+    "used_percentage": 42.7
+  },
+  "rate_limits": {
+    "five_hour": { "used_percentage": 61.5 },
+    "seven_day": { "used_percentage": 12.3 }
+  }
+}

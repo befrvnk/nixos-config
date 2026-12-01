@@ -1,0 +1,4 @@
+{
+  "model": { "display_name": "Haiku" },
+  "context_window": { "context_window_size": 50000, "total_input_tokens": 5000 }
+}
