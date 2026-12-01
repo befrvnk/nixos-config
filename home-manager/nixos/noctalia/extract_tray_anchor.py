@@ -33,9 +33,9 @@ for namespace, root in (("before", original), ("after", patched)):
 # Guard the event-coordinate path through the actual callback wiring. Compilation
 # of the full package additionally checks every real public C++ call-site type.
 expected = {
-    "src/shell/bar/widgets/tray_widget.cpp": "TrayMenuAnchor{.x = data.sceneX, .y = data.sceneY}",
-    "src/dbus/tray/tray_service.cpp": "m_menuToggleCallback(itemId, contentScale, anchor);",
-    "src/app/application_services.cpp": "m_trayMenu.toggleForItem(itemId, contentScale, anchor);",
+    "src/shell/bar/widgets/tray_widget.cpp": "TrayMenuAnchor{.x = static_cast<float>(x), .y = static_cast<float>(y)}",
+    "src/dbus/tray/tray_service.cpp": "m_menuToggleCallback(itemId, anchor);",
+    "src/app/application_services.cpp": "m_trayMenu.toggleForItem(itemId, anchor);",
     "src/shell/tray/tray_menu.cpp": "m_anchor = anchor;",
 }
 for name, snippet in expected.items():

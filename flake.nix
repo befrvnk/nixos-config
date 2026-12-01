@@ -39,10 +39,10 @@
       inputs.vicinae.follows = "vicinae";
     };
     # Native C++ Noctalia V5; keep its nixpkgs pin for upstream cache hits.
-    # Pinned to a commit on upstream's `cachix` branch (VERSION 5.5.0 + 27 commits):
+    # Pinned to a commit on upstream's `cachix` branch (VERSION 5.6.0 + 101 commits):
     # the local patches in home-manager/nixos/noctalia are verified against it.
     # Switch to a release tag once one contains them. Bump with scripts/update-noctalia.sh.
-    noctalia.url = "github:noctalia-dev/noctalia/c1a7283a50b6ce8d0459b8864d8713289597bae9";
+    noctalia.url = "github:noctalia-dev/noctalia/65ad12fdebd0afa9ca7e101048442e00f348667a";
     noctalia-community-plugins = {
       url = "github:noctalia-dev/community-plugins/bd834815ee5da2ed744a9cbf1425342a4eecba6f";
       flake = false;

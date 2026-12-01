@@ -105,8 +105,9 @@ Pinned TrayMenu re-reads global pointer coordinates when creating the DBusmenu
 popup. WaylandSeat queues pointer events, but a later leave in the same frame can
 clear hasPointerPosition while leaving the parent surface known. Dispatching the
 click then reaches a `(0,0)` fallback, consistent with a left-edge menu.
-tray-menu-click-anchor.patch passes PointerData.sceneX/sceneY (already logical,
-parent-surface-local) through the service callback into the menu. The immutable
+tray-menu-click-anchor.patch passes the click's parent-surface-local scene
+coordinates (computed by trayPointerCoords from absolute node position plus
+PointerData.localX/localY) through the service callback into the menu. The immutable
 click point is captured before menu-open/layout bus calls and preferred over later
 pointer state. It is rounded once to the positioner's integer coordinate; no output
 origin, bar margin or DPI scale is added again. Closing clears the captured point.

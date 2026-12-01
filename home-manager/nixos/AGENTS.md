@@ -422,7 +422,7 @@ Existing tuned Framework profiles are retained; do not enable power-profiles-dae
 ## Desktop Gotchas
 
 ### Noctalia V5
-- Native C++ Noctalia via `inputs.noctalia`, pinned to commit `c1a7283` (5.5.0 + 27 commits,
+- Native C++ Noctalia via `inputs.noctalia`, pinned to commit `65ad12f` (5.6.0 + 101 commits,
   upstream `cachix` branch). Do not use V4 QML settings/plugins. Bump with
   `scripts/update-noctalia.sh`, which reruns the patch checks and restores the pin on failure.
 - The lock-screen PAM service comes from upstream's `pam_service` meson option, set in

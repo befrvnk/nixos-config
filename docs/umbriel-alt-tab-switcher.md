@@ -17,7 +17,7 @@ Noctalia 5.3.0 sent Umbriel an IPC request that the current Umbriel build reject
 
 Noctalia logs nothing when the request fails, so the symptom was silent. Upstream fixed
 the sender in commit `48137bd` ("send compositor actions as typed IPC requests"), which
-is included in `v5.5.0`. The pinned commit `c1a7283` includes it and the patch set is
+is included in `v5.5.0`. The pinned commit `65ad12f` includes it and the patch set is
 verified against it. Because the old 5.3.0 sender is gone, the fix only needs the pin.
 Live verification passed on 2026-11-16: Enter focuses the selected window and releasing
 Alt commits the selection.

@@ -1,7 +1,7 @@
 # Noctalia V5 on Umbriel
 
-The Framework uses the native C++ **Noctalia 5.5.0** source, pinned to the commit
-`c1a7283` (27 commits after the `v5.5.0` tag, from upstream's `cachix` branch) in
+The Framework uses the native C++ **Noctalia 5.6.0** source, pinned to the commit
+`65ad12f` (101 commits after the `v5.6.0` tag, from upstream's `cachix` branch) in
 `flake.nix` and `flake.lock`. The local patches are verified against that commit.
 Bump with `scripts/update-noctalia.sh`; switch to a release tag once one contains
 the patches. This is not Noctalia V4 or a Quickshell configuration. Umbriel,

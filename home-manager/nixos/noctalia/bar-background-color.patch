@@ -1,7 +1,7 @@
 --- a/src/config/config_types.h
 +++ b/src/config/config_types.h
 @@ -193,6 +193,8 @@
-   std::string layer = "top"; // top | overlay; attached panels use the same layer
+   std::string layer = "top"; // top | overlay | auto; auto promotes while an attached panel is open
    std::int32_t thickness = Style::barThicknessDefault;
    float backgroundOpacity = 1.0F;
 +  // Fixed fill for the bar background; unset keeps the themed surface role.

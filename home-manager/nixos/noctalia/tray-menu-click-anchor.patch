@@ -25,50 +25,46 @@
  class TrayService {
  public:
    using ChangeCallback = std::function<void()>;
--  using MenuToggleCallback = std::function<void(const std::string&, float)>;
-+  using MenuToggleCallback = std::function<void(const std::string&, float, std::optional<TrayMenuAnchor>)>;
+-  using MenuToggleCallback = std::function<void(const std::string&)>;
++  using MenuToggleCallback = std::function<void(const std::string&, std::optional<TrayMenuAnchor>)>;
+   // Called with the Activate reply; true when the item does not implement Activate.
+   using ActivateReplyCallback = std::function<void(bool unknownMethod)>;
  
-   explicit TrayService(SessionBus& bus);
-   ~TrayService();
-@@ -69,7 +76,9 @@
+@@ -71,7 +78,9 @@
    void start();
    void setChangeCallback(ChangeCallback callback);
    void setMenuToggleCallback(MenuToggleCallback callback);
--  void requestMenuToggle(const std::string& itemId, float contentScale = 1.0F) const;
+-  void requestMenuToggle(const std::string& itemId) const;
 +  void requestMenuToggle(
-+      const std::string& itemId, float contentScale = 1.0F, std::optional<TrayMenuAnchor> anchor = std::nullopt
++      const std::string& itemId, std::optional<TrayMenuAnchor> anchor = std::nullopt
 +  ) const;
    std::size_t itemCount() const noexcept;
    std::vector<TrayItemInfo> items() const;
    bool itemUsesDBusMenu(const std::string& itemId) const;
 --- a/src/dbus/tray/tray_service.cpp
 +++ b/src/dbus/tray/tray_service.cpp
-@@ -853,9 +853,11 @@
+@@ -853,9 +853,9 @@
  
  void TrayService::setMenuToggleCallback(MenuToggleCallback callback) { m_menuToggleCallback = std::move(callback); }
  
--void TrayService::requestMenuToggle(const std::string& itemId, float contentScale) const {
-+void TrayService::requestMenuToggle(
-+    const std::string& itemId, float contentScale, std::optional<TrayMenuAnchor> anchor
-+) const {
+-void TrayService::requestMenuToggle(const std::string& itemId) const {
++void TrayService::requestMenuToggle(const std::string& itemId, std::optional<TrayMenuAnchor> anchor) const {
    if (m_menuToggleCallback) {
--    m_menuToggleCallback(itemId, contentScale);
-+    m_menuToggleCallback(itemId, contentScale, anchor);
+-    m_menuToggleCallback(itemId);
++    m_menuToggleCallback(itemId, anchor);
    }
  }
  
 --- a/src/app/application_services.cpp
 +++ b/src/app/application_services.cpp
-@@ -1720,9 +1720,11 @@
+@@ -1743,7 +1743,11 @@
          *m_trayService, m_configService.config(), m_configService.config().osd.kinds.keyboardLayout
      );
    });
--  m_trayService->setMenuToggleCallback([this](const std::string& itemId, float contentScale) {
--    m_trayMenu.toggleForItem(itemId, contentScale);
--  });
+-  m_trayService->setMenuToggleCallback([this](const std::string& itemId) { m_trayMenu.toggleForItem(itemId); });
 +  m_trayService->setMenuToggleCallback(
-+      [this](const std::string& itemId, float contentScale, std::optional<TrayMenuAnchor> anchor) {
-+        m_trayMenu.toggleForItem(itemId, contentScale, anchor);
++      [this](const std::string& itemId, std::optional<TrayMenuAnchor> anchor) {
++        m_trayMenu.toggleForItem(itemId, anchor);
 +      }
 +  );
    startTrayService();
@@ -76,31 +72,29 @@
  
 --- a/src/shell/bar/widgets/tray_widget.cpp
 +++ b/src/shell/bar/widgets/tray_widget.cpp
-@@ -849,7 +849,9 @@
+@@ -818,7 +818,9 @@
          }
        } else if (data.button == BTN_RIGHT) {
          if (m_tray->itemUsesDBusMenu(itemId)) {
--          m_tray->requestMenuToggle(itemId, m_contentScale);
+-          m_tray->requestMenuToggle(itemId);
 +          m_tray->requestMenuToggle(
-+              itemId, m_contentScale, TrayMenuAnchor{.x = data.sceneX, .y = data.sceneY}
++              itemId, TrayMenuAnchor{.x = static_cast<float>(x), .y = static_cast<float>(y)}
 +          );
          } else {
            (void)m_tray->openContextMenu(itemId, x, y);
          }
 --- a/src/shell/tray/tray_menu.h
 +++ b/src/shell/tray/tray_menu.h
-@@ -33,7 +33,9 @@
+@@ -33,7 +33,7 @@
    void initialize(WaylandConnection& wayland, ConfigService* config, TrayService* tray, RenderContext* renderContext);
    void onTrayChanged();
  
--  void toggleForItem(const std::string& itemId, float contentScale = 1.0F);
-+  void toggleForItem(
-+      const std::string& itemId, float contentScale = 1.0F, std::optional<TrayMenuAnchor> anchor = std::nullopt
-+  );
+-  void toggleForItem(const std::string& itemId);
++  void toggleForItem(const std::string& itemId, std::optional<TrayMenuAnchor> anchor = std::nullopt);
    void close();
    void onFontChanged();
    void onThemeChanged();
-@@ -88,6 +90,7 @@
+@@ -87,6 +87,7 @@
    RenderContext* m_renderContext = nullptr;
  
    std::string m_activeItemId;
@@ -110,26 +104,24 @@
  
 --- a/src/shell/tray/tray_menu.cpp
 +++ b/src/shell/tray/tray_menu.cpp
-@@ -267,7 +267,9 @@
+@@ -268,7 +268,7 @@
    }
  }
  
--void TrayMenu::toggleForItem(const std::string& itemId, float contentScale) {
-+void TrayMenu::toggleForItem(
-+    const std::string& itemId, float contentScale, std::optional<TrayMenuAnchor> anchor
-+) {
+-void TrayMenu::toggleForItem(const std::string& itemId) {
++void TrayMenu::toggleForItem(const std::string& itemId, std::optional<TrayMenuAnchor> anchor) {
    if (itemId.empty()) {
      close();
      return;
-@@ -291,6 +293,7 @@
+@@ -291,6 +291,7 @@
+   }
  
    m_activeItemId = itemId;
-   m_contentScale = std::max(0.1F, contentScale);
 +  m_anchor = anchor;
  
    // Some dbusmenu servers only materialize menu rows after receiving "opened".
    // Emit this before the first fetch so we don't render a persistent empty menu.
-@@ -327,6 +330,7 @@
+@@ -327,6 +328,7 @@
      m_tray->notifyMenuClosed(m_activeItemId);
    }
    destroySurface();
@@ -137,7 +129,7 @@
    if (m_closedCallback) {
      m_closedCallback();
    }
-@@ -689,7 +693,12 @@
+@@ -690,7 +692,12 @@
  
    int anchorX = 0;
    int anchorY = 0;

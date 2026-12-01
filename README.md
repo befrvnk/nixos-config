@@ -117,7 +117,7 @@ access and the former Asyar theme-toggle extension are not included. See the
 
 ### Noctalia V5 (Desktop Shell)
 
-[Noctalia 5.5.0](https://github.com/noctalia-dev/noctalia/tree/c1a7283a50b6ce8d0459b8864d8713289597bae9)
+[Noctalia 5.6.0](https://github.com/noctalia-dev/noctalia/tree/65ad12fdebd0afa9ca7e101048442e00f348667a)
 (pinned commit on upstream's `cachix` branch) is the native C++ shell, not the older
 Quickshell-based release. Its bar appears only during the
 Umbriel overview. A continuous floating background with neutral text replaces

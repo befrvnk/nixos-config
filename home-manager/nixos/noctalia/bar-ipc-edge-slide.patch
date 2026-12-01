@@ -1,12 +1,12 @@
 --- a/src/shell/bar/bar.cpp
 +++ b/src/shell/bar/bar.cpp
-@@ -128,8 +128,8 @@
-     return !activeWorkspaceHasWindows(platform, output);
+@@ -76,8 +76,8 @@
+     return instance.barConfig.autoHide;
    }
  
--  int barAutoHideEdgeGutter(const BarConfig& cfg) noexcept {
+-  [[nodiscard]] int barAutoHideEdgeGutter(const BarConfig& cfg) noexcept {
 -    if (!barConfigUsesSlideSurface(cfg) || cfg.marginEdge <= 0) {
-+  int barSurfaceEdgeGutter(const BarConfig& cfg) noexcept {
++  [[nodiscard]] int barSurfaceEdgeGutter(const BarConfig& cfg) noexcept {
 +    if (cfg.marginEdge <= 0) {
        return 0;
      }

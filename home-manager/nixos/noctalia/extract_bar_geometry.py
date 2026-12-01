@@ -89,7 +89,7 @@ def emit(root, namespace):
     print(f"bool barConfigUsesSlideSurface(const BarConfig& cfg) noexcept {{ return cfg.isAutoHideEnabled(); }}")
     print(f"bool barSupportsSlideBehavior(const BarConfig& cfg) noexcept {{ return cfg.isAutoHideEnabled(); }}")
 
-    print(definition(bar, r"\n  int (barAutoHideEdgeGutter|barSurfaceEdgeGutter)\(const BarConfig& cfg\)"))
+    print(definition(bar, r"\n  (?:\[\[nodiscard\]\] )?int (barAutoHideEdgeGutter|barSurfaceEdgeGutter)\(const BarConfig& cfg\)"))
     print(definition(bar, r"\n  struct BarVisualGeometry \{"))
     print(definition(bar, r"\n  struct BarSurfaceSpec \{"))
     print(definition(bar, r"\n  BarSurfaceSpec computeBarSurfaceSpec\("))
