@@ -5,7 +5,7 @@
   ...
 }:
 let
-  # A single manifest keeps one python process on the activation critical
+  # A single manifest keeps one preparer process on the activation critical
   # path instead of one per app: this entry runs between linkGeneration and
   # writeBoundary, i.e. inside the boot-blocking Home Manager unit.
   manifest = pkgs.writeText "noctalia-prepare-outputs.json" (
@@ -44,7 +44,7 @@ in
   config.home.activation.prepareNoctaliaThemeOutputs =
     lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
       ''
-        $DRY_RUN_CMD ${pkgs.python3}/bin/python3 ${./prepare_theme_output.py} \
+        $DRY_RUN_CMD ${pkgs.runtime-tools}/bin/prepare-theme-output \
           --manifest ${manifest}
       '';
 }

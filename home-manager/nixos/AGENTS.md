@@ -22,8 +22,8 @@ NixOS-specific user configuration including Wayland, systemd services, and Styli
 ### Writable output preparation
 - Apps declare their writable runtime outputs through `noctalia.prepareOutputs`
   (`noctalia/prepare.nix`). One `prepareNoctaliaThemeOutputs` activation entry runs
-  `prepare_theme_output.py --manifest` once, between `linkGeneration` and
-  `writeBoundary`.
+  the Go preparer (`pkgs.runtime-tools`, `tools/prepare`) with `--manifest` once,
+  between `linkGeneration` and `writeBoundary`.
 - Never add a per-app `home.activation.prepare*` entry: each spawn cost ~150 ms of
   the boot-critical `home-manager-<user>.service` (17 entries ≈ 3.3 s of the 4.3 s
   unit, which gates `systemd-user-sessions` and greetd).
@@ -107,7 +107,7 @@ Theme switching without full rebuilds:
 - `noctalia/gtk.nix` disables Stylix's GTK target, preserves fonts/icons/cursors and
   packages adw-gtk3. Do not reintroduce managed gtk-theme/color-scheme dconf keys.
 - Keep both GTK CSS entrypoints declarative with the literal Noctalia import. Only
-  `noctalia.css` is writable; `prepare_theme_output.py` seeds valid placeholders for
+  `noctalia.css` is writable; the Go preparer seeds valid placeholders for
   both versions before linkGeneration. Never register runtime CSS as home.file.
 - Disabling the Stylix GTK target removes its flattened fixed theme/Flatpak pin.
   Native GTK is covered; sandboxed-app integration remains separate.

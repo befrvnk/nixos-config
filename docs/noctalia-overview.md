@@ -424,9 +424,9 @@ secure backup and removal of the old static theme links.
 Nix-managed `gtk.css` files contain `@import url("noctalia.css");`. The pinned apply
 hook detects that literal import and leaves the symlinks alone. Each template writes
 only its separate `gtk-3.0/noctalia.css` or `gtk-4.0/noctalia.css` runtime output.
-The shared `prepare_theme_output.py` seeds both outputs with valid CSS comments before
-linkGeneration, handles protected legacy files with backups, and leaves existing
-writable colors alone during later compatibility activations.
+The shared Go preparer (`runtime-tools`, `tools/prepare`) seeds both outputs with valid
+CSS comments before linkGeneration, handles protected legacy files with backups, and
+leaves existing writable colors alone during later compatibility activations.
 
 The Stylix GTK target is disabled: no fixed generated CSS and no managed `gtk-theme`
 dconf preference. Noto Sans 11, Papirus icons, Quintom_Snow/24 and adw-gtk3 remain.
