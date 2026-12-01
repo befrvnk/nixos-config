@@ -70,6 +70,13 @@ Theme switching without full rebuilds:
 ```
 
 ### Theme Switching (Noctalia)
+- The pinned Noctalia's (5.6.0 + 101) theme-mode GUI controls are inert (2026-12-01):
+  the Settings theme segmented control and the control-center dark-mode pill reload
+  the config but never write `[theme].mode`, change the resolved mode or fire
+  `theme_mode_changed`. Upstream defect that predates the Go bridge migration; the
+  whole pipeline is verified working via `noctalia msg theme-mode-set`. See
+  [NOC-06](../../docs/noctalia-backlog.md); do not debug the bridge for this
+  symptom, and bind a workaround key only if the owner asks.
 - `theme_mode_changed` and startup hooks submit atomic requests; `noctalia-theme.path`
   drives a finite `Type=exec` worker. `Type=oneshot` deadlocks HM unit switching:
   sd-switch waits for worker completion while the worker waits for HM. Exec startup

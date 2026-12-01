@@ -75,6 +75,32 @@ active security problem as routine backlog.
 - **Workarounds** (`window-focus-last`, `window-focus-next`) are documented there but
   not applied.
 
+## NOC-06: Noctalia theme-mode GUI controls have no effect (upstream)
+
+- **Status:** Deferred, owner decision 2026-12-01. The Settings theme-mode segmented
+  control and the control-center dark-mode pill are inert in the pin (`cachix` @
+  `65ad12f`, 5.6.0 + 101): clicks produce config reloads but never write
+  `[theme].mode` to `~/.local/state/noctalia/settings.toml`, never change the
+  resolved mode and never fire `theme_mode_changed`. Not reported upstream yet.
+- **Evidence:** Upstream defect, not the bridge or the Go migration. Ten days of
+  journal (2026-11-21 to 12-01, including the pre-migration Python bridge) show zero
+  toggle-driven template applications — the break predates the migration. Every GUI
+  write path was traced in the pinned source (control-center `cycleMode` wiring,
+  Settings segmented `setSettingOverride` chain) and is sound. The full pipeline is
+  verified working: `noctalia msg theme-mode-set light` (2026-12-01) wrote the
+  override, applied native templates, fired both `theme_mode_changed` commands and
+  drove the Go bridge through a clean light specialisation activation; restored to
+  `auto` afterwards.
+- **Workaround:** `noctalia msg theme-mode-toggle` or `theme-mode-set
+  light|dark|auto`. The owner is not actively using the switch; no keybind is bound.
+  Do not bind one unless requested.
+- **Revisit when:** A Noctalia bump includes a fix (bump with
+  `scripts/update-noctalia.sh`), or the owner starts using the GUI switch. On a
+  bump: click the control once, confirm `[theme].mode` lands in settings.toml and
+  apps follow, then remove this entry. If a transient error message ever appears in
+  the Settings window on click (the write path surfaces rejections), record its
+  text — it localizes the upstream defect for a precise report.
+
 ## Already verified — not backlog work
 
 Independent full-duration Caffeine and Audio Playback idle suppression, the guarded
