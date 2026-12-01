@@ -31,7 +31,7 @@ Two checks enforce them in CI:
 - `runtime-tools-statusline-conformance` — runs the Python script on the
   same fixtures, asserting Python output == golden. Both passing means
   Go == Python transitively. It is removed together with the `.py` file
-  once a tool's home-manager reference is flipped.
+  once the Go binary is confirmed live on the hosts.
 
 ## Deliberate deviations
 

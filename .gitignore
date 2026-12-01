@@ -6,6 +6,7 @@
 
 # Nix build output symlink
 result
+result-*
 
 # direnv cache
 .direnv

@@ -5,15 +5,11 @@
   ...
 }:
 let
-  # Python statusline script with accurate context tracking
-  statusLineScript = pkgs.writers.writePython3Bin "claude-statusline" {
-    flakeIgnore = [ "E501" ]; # Ignore line length warnings
-  } (builtins.readFile ./statusline.py);
-
-  # Wrapper to ensure git is in PATH
+  # Go statusline binary (tools/statusline), byte-compatible with the
+  # former Python script via golden files; keeps git in PATH for it.
   statusLineWrapper = pkgs.writeShellScript "claude-statusline-wrapper" ''
     export GIT_PATH="${pkgs.git}/bin/git"
-    exec ${statusLineScript}/bin/claude-statusline "$@"
+    exec ${pkgs.runtime-tools}/bin/statusline "$@"
   '';
 
   homeDir = config.home.homeDirectory;

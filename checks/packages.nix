@@ -18,8 +18,8 @@
   # against the golden files captured from the Python implementations.
   runtime-tools = pkgs.callPackage ../pkgs/runtime-tools/package.nix { };
 
-  # Keeps the Python statusline pinned to the same goldens until its
-  # home-manager reference flips to the Go binary.
+  # Keeps the Python statusline pinned to the same goldens; remove together
+  # with the .py file once the Go binary is confirmed live on the hosts.
   runtime-tools-statusline-conformance =
     let
       script = ../home-manager/shared/claude-code/statusline.py;
