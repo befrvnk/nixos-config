@@ -222,6 +222,7 @@ GUI apps that stay in nixpkgs are the exceptions, used only when there isn't a s
 ### From Homebrew
 
 Selected GUI apps configured via nix-darwin:
+- [Draftmux](https://draftmux.raine.dev/) for editing agent-written drafts. The self-updating Homebrew cask also installs the `draftmux` CLI.
 - Notion, Slack, and Spotify (Homebrew casks so native app behavior keeps working)
 - OpenScreen for screen recording and demo video editing
 - Ghostty, JetBrains Toolbox, 1Password app, Orca, Signal, WhatsApp, Zed, Zen, and others

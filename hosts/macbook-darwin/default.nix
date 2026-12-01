@@ -161,6 +161,10 @@ in
         trusted = true;
       }
       {
+        name = "raine/draftmux";
+        trusted = true;
+      }
+      {
         name = "stablyai/orca";
         trusted = true;
       }
@@ -199,6 +203,7 @@ in
           # activation when the app is running or has already partially updated.
           "betterdisplay"
           "claude"
+          "raine/draftmux/draftmux"
           "slack"
           "stablyai/orca/orca"
           "visual-studio-code"
