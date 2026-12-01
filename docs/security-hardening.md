@@ -96,13 +96,13 @@ cargo run                        # Any local server
 
 ### Logging
 
-Firewall logging is enabled to track blocked connections. Shell aliases are available:
+Firewall logging is enabled to track blocked connections. Shell commands are available:
 
 ```bash
-# View refused connections (alias)
+# View refused connections (custom command)
 firewall-log
 
-# Live monitoring (alias, requires sudo)
+# Live monitoring (custom command, requires sudo)
 firewall-log-live
 
 # Count refused packets today

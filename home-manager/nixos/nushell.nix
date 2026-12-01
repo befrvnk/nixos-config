@@ -2,11 +2,12 @@
 { lib, ... }:
 {
   programs.nushell = {
-    extraConfig = builtins.readFile ./noctalia/nushell-theme.nu;
-    shellAliases = {
-      firewall-log = "journalctl -k | grep 'refused'";
-      firewall-log-live = "sudo dmesg --follow | grep 'refused'";
-    };
+    extraConfig = ''
+      # Pipeline aliases are invalid nushell (only command calls can be aliased).
+      def firewall-log [] { journalctl -k | grep 'refused' }
+      def firewall-log-live [] { sudo dmesg --follow | grep 'refused' }
+    ''
+    + builtins.readFile ./noctalia/nushell-theme.nu;
   };
 
   stylix.targets.nushell.enable = lib.mkForce false;
