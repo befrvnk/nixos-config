@@ -30,9 +30,9 @@ NixOS-specific user configuration including Wayland, systemd services, and Styli
   `checks.x86_64-linux.noctalia-theme-prepare` enforces the single batched entry.
 - `placeholder = null` keeps the preparer's own default seed (Ghostty's). The
   manifest is JSON, so paths and placeholders are never shell-interpolated.
-- `test_prepare_manifest.py` is picked up by the `test_*.py` discovery in
-  `checks/noctalia.nix`; it covers placeholder defaults, skipping prepared outputs
-  and the still-supported positional form.
+- The preparer's tests live in `tools/prepare` and run in the `runtime-tools`
+  build check (`go test`); they cover placeholder defaults, skipping prepared
+  outputs, the positional form and the link/mode/backup-preservation branches.
 
 ### Stylix Color Injection
 ```nix

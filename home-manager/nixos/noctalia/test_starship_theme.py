@@ -9,7 +9,7 @@ import tempfile
 import tomllib
 import unittest
 
-import prepare_theme_output as migration
+import prepare_fixture as migration
 
 
 class StarshipThemeTests(unittest.TestCase):

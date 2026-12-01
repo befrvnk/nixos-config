@@ -16,7 +16,7 @@ import termios
 import time
 import unittest
 
-import prepare_theme_output as migration
+import prepare_fixture as migration
 
 
 class LazygitThemeTests(unittest.TestCase):

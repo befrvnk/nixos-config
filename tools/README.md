@@ -20,10 +20,11 @@ shape:
   so the goldens are now the sole reference; new fixtures assert against
   them directly.
 - **Live conformance checks** (theme-output preparer): while both
-  implementations exist, a Nix check replays identical scenario trees
-  through the Python script and the Go binary and diffs stdout, exit
-  codes and the resulting file trees. It is removed together with the
-  `.py` once the Go binary is confirmed live on the hosts.
+  implementations existed, a Nix check replayed identical scenario trees
+  through the Python script and the Go binary and diffed stdout, exit
+  codes and the resulting file trees; the harness was retired together
+  with the `.py` after live confirmation, its branches folded into the
+  Go tests.
 
 `checks.<system>.runtime-tools` builds the module and runs `go test`.
 

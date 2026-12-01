@@ -10,7 +10,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-import prepare_theme_output as migration
+import prepare_fixture as migration
 
 
 class GtkSourceviewThemeTests(unittest.TestCase):

@@ -17,7 +17,7 @@ import time
 import json
 import unittest
 
-import prepare_theme_output as migration
+import prepare_fixture as migration
 
 
 class BtopThemeTests(unittest.TestCase):

@@ -1,8 +1,7 @@
 // Package prepare seeds Noctalia's writable theme outputs without
 // modifying any link target. It is a behavior-compatible port of the
-// former Python preparer (home-manager/nixos/noctalia/prepare_theme_output.py);
-// the runtime-tools-prepare-conformance check keeps the two pinned together
-// while both exist.
+// removed Python preparer; its scenario coverage lives in these tests
+// and runs in the runtime-tools build check.
 package prepare
 
 import (

@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import unittest
 
-import prepare_theme_output as migration
+import prepare_fixture as migration
 
 
 class QtThemeTests(unittest.TestCase):

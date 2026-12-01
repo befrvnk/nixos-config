@@ -335,6 +335,9 @@
           pkgs.git
           pkgs.gnugrep
           pkgs.gnused
+          # prepare_fixture.py seeds outputs through the production Go
+          # preparer's CLI.
+          pkgs.runtime-tools
         ];
       }
       ''
