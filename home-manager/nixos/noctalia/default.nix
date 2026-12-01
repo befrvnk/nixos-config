@@ -31,7 +31,7 @@ let
   # Warning states must break the neutral scheme to be visible on black.
   barWarningColor = "#f38ba8";
   overviewWatcher = pkgs.writeShellScript "noctalia-overview" ''
-    exec ${pkgs.python3}/bin/python3 ${./overview.py} ${lib.getExe noctalia}
+    exec ${pkgs.runtime-tools}/bin/overview-bridge ${lib.getExe noctalia}
   '';
 in
 {

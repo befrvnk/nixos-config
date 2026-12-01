@@ -142,7 +142,7 @@ Rollback requires both restoring the old import and disabling native warnings
 ## Overview-only behavior
 
 Noctalia V5 smart auto-hide also shows on empty workspaces; that is not strict
-overview-only. `overview.py` subscribes directly to the Umbriel overview socket and calls:
+overview-only. `overview-bridge` (Go, `tools/overview`) subscribes directly to the Umbriel overview socket and calls:
 
 - `noctalia msg bar-show` when overview opens.
 - `noctalia msg panel-close`, then `bar-hide`, when overview closes.
