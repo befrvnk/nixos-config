@@ -157,7 +157,11 @@ with Path(os.environ["FAKE_LOG"]).open("a") as out:
     def test_bridge_no_longer_has_wallpaper_paths(self):
         self.assertFalse(any(entry.startswith("NOCTALIA_WALLPAPER_")
                              for entry in self.policy["bridgeEnvironment"]))
-        bridge = Path(__file__).with_name("theme_bridge.py").read_text()
+        # The bridge is Go (tools/themebridge); the check passes its source
+        # through THEME_BRIDGE_SOURCE, the repo-relative path covers local runs.
+        bridge_path = Path(os.environ.get("THEME_BRIDGE_SOURCE")
+                           or Path(__file__).parents[2] / "tools/themebridge/themebridge.go")
+        bridge = bridge_path.read_text()
         self.assertNotIn("wallpaper-set", bridge)
         self.assertNotIn("NOCTALIA_WALLPAPER_", bridge)
 

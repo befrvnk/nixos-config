@@ -190,6 +190,8 @@
         QT5_CONFIG_SOURCE = home.xdg.configFile."qt5ct/qt5ct.conf".source;
         QT6_CONFIG_SOURCE = home.xdg.configFile."qt6ct/qt6ct.conf".source;
         MANAGED_CONFIG_HOME = home.xdg.configHome;
+        # Source of the Go bridge for test_wallpaper_mode's no-wallpaper guard.
+        THEME_BRIDGE_SOURCE = ../tools/themebridge/themebridge.go;
         NATIVE_LOCK_POLICY = pkgs.writeText "native-lock-trial.json" (
           builtins.toJSON {
             configSource = "${home.xdg.configFile."noctalia/config.toml".source}";

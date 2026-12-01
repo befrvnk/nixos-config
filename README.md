@@ -584,7 +584,7 @@ This configuration separates concerns between system-level and user-level settin
 - Renderer settings in `home-manager/nixos/noctalia/wallpaper.nix`
 - Umbriel keeps its overview workspace wallpaper transparent; the extra Noctalia
   backdrop renderer is disabled so workspace previews stay transparent
-- Mode adapter in `home-manager/nixos/noctalia/theme_bridge.py`
+- Mode adapter in `tools/themebridge` (Go, binary `theme-bridge` from `runtime-tools`)
 - Image paths in `home-manager/nixos/wallpapers/default.nix`
 
 The old awww daemon was retired after verifying native rendering. Corrected

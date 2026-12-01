@@ -71,8 +71,21 @@ nixos-config/
 ├── overlays/              # Package modifications
 ├── shared/themes.nix      # Central base16 theme definitions
 ├── scripts/               # Maintenance and update scripts
+├── tools/                 # Go runtime helpers (statusline, theme preparer, overview bridge, theme bridge)
 └── docs/                  # Detailed guides
 ```
+
+### Runtime Tools (`tools/`)
+
+Go owns what runs on user machines, Python owns what verifies. The former
+runtime Python scripts live here as Go (`tools/cmd/<tool>/` per binary,
+logic + tests in `tools/<package>/`), packaged as `pkgs.runtime-tools`
+(`pkgs/runtime-tools/package.nix`, overlay `overlays/runtime-tools.nix`).
+`checks.<system>.runtime-tools` builds the module and runs `go test`,
+including the golden files under `tools/*/testdata`. Keep the module
+stdlib-only: `vendorHash = null` means no dependency hashes to maintain.
+Tests inside the module use seam variables where the old Python suite
+used `unittest.mock.patch`.
 
 See subdirectory AGENTS.md files for detailed patterns:
 - `modules/AGENTS.md` - NixOS system module patterns
