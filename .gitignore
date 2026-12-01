@@ -25,3 +25,7 @@ result-*
 
 # Python bytecode produced when running the overview unit tests
 __pycache__/
+
+# Local conformance scenario residue
+*-root/
+*.report
