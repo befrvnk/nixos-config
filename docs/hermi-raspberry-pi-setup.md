@@ -31,6 +31,11 @@ derivation provides the desktop AppImage and the headless server, so a NixOS
 rebuild installs the pinned version without npm or network access. Mutable
 state remains under `/var/lib/openchamber`.
 
+`hermi` uses the Raspberry Pi flake's Nixpkgs input, separately from the top-level
+unstable pin. `flake.nix` overrides that input to `nixos-26.11` while upstream
+`nixos-raspberrypi/main` still defaults to 26.05. This also supplies Nixpkgs for
+the Pi's vendor packages; an override can reduce hits in the upstream binary cache.
+
 Run `flake-update` from this repository to update flake inputs, the shared
 OpenChamber desktop/server version and hashes, and the corresponding hermi
 deployment in one step. OpenChamber does not self-update outside a NixOS

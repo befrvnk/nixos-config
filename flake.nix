@@ -2,8 +2,7 @@
   description = "NixOS from Scratch";
 
   inputs = {
-    # Using nixpkgs-unstable as the main channel for latest packages
-    # All system and user packages use this channel
+    # Main package set for Framework and macOS; hermi uses the Raspberry Pi input below.
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     home-manager = {
       url = "github:nix-community/home-manager";
@@ -18,7 +17,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
-    nixos-raspberrypi.url = "github:nvmd/nixos-raspberrypi/main";
+    nixos-raspberrypi = {
+      url = "github:nvmd/nixos-raspberrypi/main";
+      # Drop this override once upstream main moves off 26.05.
+      inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    };
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs";
