@@ -27,6 +27,9 @@ shape:
   Go tests.
 
 `checks.<system>.runtime-tools` builds the module and runs `go test`.
+The overview tests bind real Unix sockets using relative paths inside their
+temporary directories so long Nix build paths do not count toward the socket
+address length limit.
 
 ## Deliberate deviations
 

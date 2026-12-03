@@ -345,14 +345,35 @@ func TestIpcFailurePropagatesForSystemdRestart(t *testing.T) {
 
 // Real-socket coverage the Python mocks could not express.
 
-func TestSendViaSocketOnARealSocket(t *testing.T) {
+func listenOnTestSocket(t *testing.T, path string) net.Listener {
+	t.Helper()
+	// Use a relative address so a long TMPDIR does not exceed the Unix socket
+	// path limit. Tests using this helper must not run in parallel.
 	dir := t.TempDir()
-	path := filepath.Join(dir, "noctalia-wayland-0.sock")
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(dir); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.Chdir(cwd); err != nil {
+			t.Errorf("restore working directory: %v", err)
+		}
+	})
+
 	listener, err := net.Listen("unix", path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer listener.Close()
+	t.Cleanup(func() { listener.Close() })
+	return listener
+}
+
+func TestSendViaSocketOnARealSocket(t *testing.T) {
+	const path = "noctalia-wayland-0.sock"
+	listener := listenOnTestSocket(t, path)
 
 	payloads := make(chan string, 1)
 	go func() {
@@ -385,13 +406,8 @@ func TestSendViaSocketOnARealSocket(t *testing.T) {
 }
 
 func TestWatchOnARealSocket(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "umbriel.sock")
-	listener, err := net.Listen("unix", path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer listener.Close()
+	const path = "umbriel.sock"
+	listener := listenOnTestSocket(t, path)
 
 	subscribe := make(chan string, 1)
 	go func() {
@@ -409,7 +425,7 @@ func TestWatchOnARealSocket(t *testing.T) {
 	}()
 
 	calls := overrideApply(t)
-	err = Watch("/bin/noctalia", path)
+	err := Watch("/bin/noctalia", path)
 	if err == nil || !strings.Contains(err.Error(), "closed") {
 		t.Fatalf("Watch error = %v, want stream-closed (server closed after the snapshot)", err)
 	}
