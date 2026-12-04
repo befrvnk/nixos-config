@@ -56,15 +56,15 @@
 }:
 
 let
-  buildNumber = "263.7307.353";
+  buildNumber = "263.8311.190";
 in
 stdenv.mkDerivation rec {
   pname = "idea-community";
-  version = "2026.3.0.1";
+  version = "2026.3.1";
 
   src = fetchzip {
-    url = "https://download.jetbrains.com/idea/idea-2026.3.0.1.tar.gz";
-    hash = "sha256-u94C67rF9+qCEvEBvK2YqwAubZFNMCGMCJnQgA1a+6A=";
+    url = "https://download.jetbrains.com/idea/idea-2026.3.1.tar.gz";
+    hash = "sha256-rIrj4aFYEE+UOGQDQPMUeSNCoDuvs/IIc5eXmFocbmI=";
   };
 
   nativeBuildInputs = [
