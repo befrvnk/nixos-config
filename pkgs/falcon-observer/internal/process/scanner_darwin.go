@@ -55,8 +55,8 @@ static int fo_proc_info_for_pid(int pid, struct fo_proc_info *result) {
 	result->uid = (uint32_t)info.pbsd.pbi_uid;
 	result->start_sec = info.pbsd.pbi_start_tvsec;
 	result->start_usec = info.pbsd.pbi_start_tvusec;
-	result->user_nanos = info.ptinfo.pti_total_user;
-	result->system_nanos = info.ptinfo.pti_total_system;
+	result->user_nanos = fo_absolute_to_nanos(info.ptinfo.pti_total_user);
+	result->system_nanos = fo_absolute_to_nanos(info.ptinfo.pti_total_system);
 	result->resident_bytes = info.ptinfo.pti_resident_size;
 
 	const char *name = info.pbsd.pbi_name[0] != '\0' ? info.pbsd.pbi_name : info.pbsd.pbi_comm;
@@ -163,11 +163,14 @@ func (DarwinScanner) Scan() ([]Process, error) {
 			if C.fo_proc_path(C.int(pid), &path[0], C.uint32_t(len(path))) > 0 {
 				current.Path = C.GoString(&path[0])
 			}
-			var cwd [C.PROC_PIDPATHINFO_MAXSIZE]C.char
-			if C.fo_proc_cwd(C.int(pid), &cwd[0], C.uint32_t(len(cwd))) == 0 {
-				current.WorkingDirectory = C.GoString(&cwd[0])
+			if isCandidateName(strings.ToLower(current.Name)) {
+				var cwd [C.PROC_PIDPATHINFO_MAXSIZE]C.char
+				if C.fo_proc_cwd(C.int(pid), &cwd[0], C.uint32_t(len(cwd))) == 0 {
+					current.WorkingDirectory = C.GoString(&cwd[0])
+				}
 			}
 			if C.fo_proc_rusage_for_pid(C.int(pid), &info) == 0 {
+				current.ResourceUsageAvailable = true
 				current.UserNanos = uint64(info.user_nanos)
 				current.SystemNanos = uint64(info.system_nanos)
 				current.ResidentBytes = uint64(info.resident_bytes)
@@ -184,7 +187,7 @@ func (DarwinScanner) Scan() ([]Process, error) {
 }
 
 func needsDetails(current Process) bool {
-	return isCandidateName(strings.ToLower(current.Name))
+	return isCandidateName(strings.ToLower(current.Name)) || current.FalconComponent() != ""
 }
 
 func needsArguments(current Process) bool {

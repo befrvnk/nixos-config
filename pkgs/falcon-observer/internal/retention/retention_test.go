@@ -62,6 +62,30 @@ func TestApplyRemovesOldestSessionsToMeetSizeLimit(t *testing.T) {
 	}
 }
 
+func TestApplyIncludesContinuousSummariesInRetention(t *testing.T) {
+	root := t.TempDir()
+	now := time.Unix(2_000_000, 0)
+	expired := filepath.Join(root, "minute-19700101T00.jsonl")
+	overBudget := filepath.Join(root, "minute-19700124T02.jsonl")
+	for path, age := range map[string]time.Duration{expired: 48 * time.Hour, overBudget: 3 * time.Hour} {
+		if err := os.WriteFile(path, make([]byte, 10), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(path, now.Add(-age), now.Add(-age)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	active := createSession(t, root, "session-active", 15, now)
+	if err := Apply(root, active, now, Config{MaximumAge: 24 * time.Hour, MaximumTotalBytes: 20}); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{expired, overBudget} {
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Fatalf("expected continuous summary to be removed: %s: %v", path, err)
+		}
+	}
+}
+
 func createSession(t *testing.T, root, name string, size int, modified time.Time) string {
 	t.Helper()
 	path := filepath.Join(root, name)

@@ -15,7 +15,7 @@ type Config struct {
 	MaximumTotalBytes int64
 }
 
-type directory struct {
+type retainedOutput struct {
 	path    string
 	modTime time.Time
 	size    int64
@@ -42,37 +42,42 @@ func Apply(root, active string, now time.Time, config Config) error {
 		return fmt.Errorf("read retention root: %w", err)
 	}
 
-	var directories []directory
+	var outputs []retainedOutput
 	for _, entry := range entries {
-		if !entry.IsDir() || !strings.HasPrefix(entry.Name(), "session-") {
+		session := entry.IsDir() && strings.HasPrefix(entry.Name(), "session-")
+		timeline := entry.Type().IsRegular() && strings.HasPrefix(entry.Name(), "minute-") && strings.HasSuffix(entry.Name(), ".jsonl")
+		if !session && !timeline {
 			continue
 		}
 		path := filepath.Join(root, entry.Name())
 		info, err := entry.Info()
 		if err != nil {
-			return fmt.Errorf("stat session %s: %w", path, err)
+			return fmt.Errorf("stat observer output %s: %w", path, err)
 		}
-		size, err := directorySize(path)
-		if err != nil {
-			return err
+		size := info.Size()
+		if session {
+			size, err = directorySize(path)
+			if err != nil {
+				return err
+			}
 		}
-		directories = append(directories, directory{
+		outputs = append(outputs, retainedOutput{
 			path: path, modTime: info.ModTime(), size: size, active: samePath(path, active),
 		})
 	}
-	sort.Slice(directories, func(left, right int) bool {
-		return directories[left].modTime.Before(directories[right].modTime)
+	sort.Slice(outputs, func(left, right int) bool {
+		return outputs[left].modTime.Before(outputs[right].modTime)
 	})
 
 	removed := make(map[string]bool)
 	if config.MaximumAge > 0 {
 		cutoff := now.Add(-config.MaximumAge)
-		for _, candidate := range directories {
+		for _, candidate := range outputs {
 			if candidate.active || !candidate.modTime.Before(cutoff) {
 				continue
 			}
 			if err := os.RemoveAll(candidate.path); err != nil {
-				return fmt.Errorf("remove expired session %s: %w", candidate.path, err)
+				return fmt.Errorf("remove expired observer output %s: %w", candidate.path, err)
 			}
 			removed[candidate.path] = true
 		}
@@ -82,12 +87,12 @@ func Apply(root, active string, now time.Time, config Config) error {
 		return nil
 	}
 	var total int64
-	for _, candidate := range directories {
+	for _, candidate := range outputs {
 		if !removed[candidate.path] {
 			total += candidate.size
 		}
 	}
-	for _, candidate := range directories {
+	for _, candidate := range outputs {
 		if total <= config.MaximumTotalBytes {
 			break
 		}
@@ -95,7 +100,7 @@ func Apply(root, active string, now time.Time, config Config) error {
 			continue
 		}
 		if err := os.RemoveAll(candidate.path); err != nil {
-			return fmt.Errorf("remove oversized session %s: %w", candidate.path, err)
+			return fmt.Errorf("remove oversized observer output %s: %w", candidate.path, err)
 		}
 		total -= candidate.size
 	}

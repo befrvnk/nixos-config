@@ -47,8 +47,8 @@ tools and Falcon's statistics command.
 Data is written under `/var/log/falcon-observer` with mode `0700`; session files
 use mode `0600`. Standard collector output is limited to 128 MiB, deep traces to
 64 MiB and 60 seconds, sessions to 45 minutes, retention to 14 days, and total
-session storage to 2 GiB. Retention includes the active session and is enforced
-periodically while collection is running.
+session and continuous-summary storage to 2 GiB. Retention includes the active
+session and is enforced even when no build is running.
 
 After applying the Darwin configuration:
 
@@ -98,9 +98,20 @@ root. The summaries are root-only, so run it with sudo:
 
 ```bash
 sudo bash scripts/falcon-report.sh
+sudo bash scripts/falcon-report.sh --continuous --minutes 60
 sudo bash scripts/falcon-report.sh --output /tmp/falcon-report.md
 ```
 
 The report lists per-session baseline/build Falcon CPU, CPU and read
 multipliers, physical I/O, powermetrics output, sensor counter deltas, and
-collector diagnostics.
+collector diagnostics. New sessions also show separate CPU and physical I/O
+totals for the agent, `FXPredictService`, and `FileAnalysisService` during builds.
+
+The continuous report uses non-overlapping, approximately one-minute windows
+from the same process polling, including outside builds. It shows observed PIDs,
+average and peak CPU, sampled time above 100% (one core), physical read and write
+deltas, and coverage for each component. Intervals with unavailable counters or
+process identity changes reduce coverage instead of being reported as zero.
+Windows can be shorter at shutdown or before a sampling gap. Processes that
+start and exit between polls may be missed. Compare disk deltas with Activity
+Monitor using the same PID and time window.

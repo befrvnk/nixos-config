@@ -1,6 +1,32 @@
 package process
 
-import "time"
+import (
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+const FalconAgent = "com.crowdstrike.falcon.Agent"
+
+func FalconComponents() []string {
+	return []string{FalconAgent, "FXPredictService", "FileAnalysisService"}
+}
+
+func (process Process) FalconComponent() string {
+	name := process.Name
+	if process.Path != "" {
+		name = filepath.Base(process.Path)
+		if name != FalconAgent && !strings.HasPrefix(process.Path, "/Applications/Falcon.app/") {
+			return ""
+		}
+	}
+	for _, component := range FalconComponents() {
+		if name == component {
+			return component
+		}
+	}
+	return ""
+}
 
 type Identity struct {
 	PID       int    `json:"pid"`
@@ -9,17 +35,18 @@ type Identity struct {
 
 type Process struct {
 	Identity
-	PPID             int      `json:"ppid"`
-	UID              uint32   `json:"uid"`
-	Name             string   `json:"name"`
-	Path             string   `json:"path,omitempty"`
-	Args             []string `json:"-"`
-	WorkingDirectory string   `json:"-"`
-	UserNanos        uint64   `json:"user_nanos"`
-	SystemNanos      uint64   `json:"system_nanos"`
-	ResidentBytes    uint64   `json:"resident_bytes"`
-	ReadBytes        uint64   `json:"read_bytes"`
-	WrittenBytes     uint64   `json:"written_bytes"`
+	PPID                   int      `json:"ppid"`
+	UID                    uint32   `json:"uid"`
+	Name                   string   `json:"name"`
+	Path                   string   `json:"path,omitempty"`
+	Args                   []string `json:"-"`
+	WorkingDirectory       string   `json:"-"`
+	UserNanos              uint64   `json:"user_nanos"`
+	SystemNanos            uint64   `json:"system_nanos"`
+	ResidentBytes          uint64   `json:"resident_bytes"`
+	ReadBytes              uint64   `json:"read_bytes"`
+	WrittenBytes           uint64   `json:"written_bytes"`
+	ResourceUsageAvailable bool     `json:"resource_usage_available,omitempty"`
 }
 
 func (process Process) TotalCPUNanos() uint64 {

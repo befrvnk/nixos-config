@@ -5,7 +5,7 @@
 
 buildGoModule rec {
   pname = "falcon-observer";
-  version = "0.2.0";
+  version = "0.3.0";
 
   src = ./.;
   vendorHash = null;
@@ -23,7 +23,7 @@ buildGoModule rec {
   '';
 
   meta = {
-    description = "Automatic Gradle-triggered CrowdStrike Falcon performance observer for macOS";
+    description = "Continuous and build-triggered CrowdStrike Falcon performance observer for macOS";
     license = lib.licenses.mit;
     mainProgram = "falcon-observer";
     platforms = lib.platforms.darwin;

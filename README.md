@@ -743,6 +743,7 @@ home-cleanup clean
 # Check the automatic Gradle/Falcon observer (macOS)
 sudo launchctl print system/dev.befrvnk.falcon-observer
 falcon-observer scan
+sudo bash scripts/falcon-report.sh --continuous
 ```
 
 ### Where to Add Things

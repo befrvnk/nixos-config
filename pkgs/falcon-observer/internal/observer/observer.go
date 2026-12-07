@@ -52,6 +52,7 @@ type record struct {
 	At       time.Time            `json:"at"`
 	System   systemmetrics.Sample `json:"system"`
 	Activity detector.Activity    `json:"activity"`
+	falcon   falconInterval
 }
 
 type metadata struct {
@@ -89,13 +90,14 @@ type resourceDelta struct {
 }
 
 type phaseSummary struct {
-	DurationSeconds        float64       `json:"duration_seconds"`
-	FalconCPUPercent       metricSummary `json:"falcon_cpu_percent"`
-	BuildCPUPercent        metricSummary `json:"build_cpu_percent"`
-	SystemCPUPercent       metricSummary `json:"system_cpu_percent"`
-	MaximumCompressedBytes uint64        `json:"maximum_compressed_bytes"`
-	MaximumSwapBytes       uint64        `json:"maximum_swap_bytes"`
-	FalconDelta            resourceDelta `json:"falcon_delta"`
+	DurationSeconds        float64          `json:"duration_seconds"`
+	FalconCPUPercent       metricSummary    `json:"falcon_cpu_percent"`
+	BuildCPUPercent        metricSummary    `json:"build_cpu_percent"`
+	SystemCPUPercent       metricSummary    `json:"system_cpu_percent"`
+	MaximumCompressedBytes uint64           `json:"maximum_compressed_bytes"`
+	MaximumSwapBytes       uint64           `json:"maximum_swap_bytes"`
+	FalconDelta            resourceDelta    `json:"falcon_delta"`
+	FalconComponents       falconComponents `json:"falcon_components,omitempty"`
 }
 
 type summary struct {
@@ -121,6 +123,7 @@ type accumulator struct {
 	falconCPU, buildCPU, systemCPU []float64
 	maximumCompressed, maximumSwap uint64
 	firstFalcon, lastFalcon        *proc.Process
+	falcon                         falconComponents
 }
 
 type activeSession struct {
@@ -136,7 +139,6 @@ type activeSession struct {
 	build               accumulator
 	falconSpikeCount    int
 	collectorErrorsSeen bool
-	lastRetention       time.Time
 }
 
 func Run(ctx context.Context, config Config, dependencies Dependencies, logger *log.Logger) error {
@@ -158,7 +160,8 @@ func Run(ctx context.Context, config Config, dependencies Dependencies, logger *
 	if err := os.Chmod(config.OutputDirectory, 0o700); err != nil {
 		return fmt.Errorf("secure output directory: %w", err)
 	}
-	if err := retention.Apply(config.OutputDirectory, "", dependencies.Now(), config.Retention); err != nil {
+	lastRetention := dependencies.Now()
+	if err := retention.Apply(config.OutputDirectory, "", lastRetention, config.Retention); err != nil {
 		logger.Printf("retention warning: %v", err)
 	}
 
@@ -176,6 +179,7 @@ func Run(ctx context.Context, config Config, dependencies Dependencies, logger *
 	}
 	preRoll := make([]record, 0, preRollCapacity)
 	var session *activeSession
+	timeline := falconTimeline{outputDir: config.OutputDirectory, maximumGap: max(5*time.Second, 3*config.PollInterval)}
 
 	ticker := time.NewTicker(config.PollInterval)
 	defer ticker.Stop()
@@ -184,6 +188,24 @@ func Run(ctx context.Context, config Config, dependencies Dependencies, logger *
 	observe := func() {
 		now := dependencies.Now()
 		processes, err := dependencies.Processes.Scan()
+		var snapshot falconSnapshot
+		if err == nil {
+			snapshot = snapshotFalcon(processes)
+		}
+		interval, timelineErr := timeline.observe(now, snapshot)
+		if timelineErr != nil {
+			logger.Printf("continuous Falcon summary warning: %v", timelineErr)
+		}
+		if now.Sub(lastRetention) >= config.RetentionInterval {
+			var active string
+			if session != nil {
+				active = session.dir
+			}
+			if err := retention.Apply(config.OutputDirectory, active, now, config.Retention); err != nil {
+				logger.Printf("retention warning: %v", err)
+			}
+			lastRetention = now
+		}
 		if err != nil {
 			logger.Printf("process scan warning: %v", err)
 			return
@@ -195,7 +217,7 @@ func Run(ctx context.Context, config Config, dependencies Dependencies, logger *
 			logger.Printf("system metrics warning: %v", err)
 			counters.At = now
 		}
-		current := record{At: now, System: systemTracker.Calculate(counters), Activity: activity}
+		current := record{At: now, System: systemTracker.Calculate(counters), Activity: activity, falcon: interval}
 		preRoll = appendRing(preRoll, current, preRollCapacity)
 
 		transition := activityDetector.Observe(now, activity)
@@ -237,12 +259,6 @@ func Run(ctx context.Context, config Config, dependencies Dependencies, logger *
 
 		if session != nil {
 			recordSession(session, current, config, logger)
-			if now.Sub(session.lastRetention) >= config.RetentionInterval {
-				if err := retention.Apply(config.OutputDirectory, session.dir, now, config.Retention); err != nil {
-					logger.Printf("retention warning: %v", err)
-				}
-				session.lastRetention = now
-			}
 		}
 	}
 
@@ -250,6 +266,9 @@ func Run(ctx context.Context, config Config, dependencies Dependencies, logger *
 	for {
 		select {
 		case <-ctx.Done():
+			if err := timeline.flush(); err != nil {
+				logger.Printf("continuous Falcon summary warning: %v", err)
+			}
 			if session != nil {
 				if err := stopSession(session, dependencies.Now(), "observer shutdown", config, logger); err != nil {
 					logger.Printf("shutdown session warning: %v", err)
@@ -290,7 +309,7 @@ func startSession(config Config, now time.Time, trigger string, activity detecto
 	}
 	result := &activeSession{
 		dir: dir, startedAt: now, project: activity.Project, buildSystem: activity.BuildSystem,
-		deepTrace: deep, observations: observations, encoder: json.NewEncoder(observations), lastRetention: now,
+		deepTrace: deep, observations: observations, encoder: json.NewEncoder(observations),
 	}
 	for _, previous := range preRoll {
 		result.baseline.add(previous)
@@ -429,6 +448,12 @@ func (accumulator *accumulator) add(current record) {
 	if accumulator.startedAt.IsZero() {
 		accumulator.startedAt = current.At
 	}
+	if current.falcon.components != nil && current.falcon.start.Equal(accumulator.endedAt) {
+		if accumulator.falcon == nil {
+			accumulator.falcon = make(falconComponents)
+		}
+		accumulator.falcon.add(current.falcon)
+	}
 	accumulator.endedAt = current.At
 	accumulator.falconCPU = append(accumulator.falconCPU, current.Activity.FalconCPUPercent)
 	accumulator.buildCPU = append(accumulator.buildCPU, current.Activity.BuildCPUPercent)
@@ -453,6 +478,7 @@ func (accumulator accumulator) summary() phaseSummary {
 		SystemCPUPercent:       summarizeMetric(accumulator.systemCPU),
 		MaximumCompressedBytes: accumulator.maximumCompressed,
 		MaximumSwapBytes:       accumulator.maximumSwap,
+		FalconComponents:       accumulator.falcon,
 	}
 	if !accumulator.startedAt.IsZero() && !accumulator.endedAt.IsZero() {
 		result.DurationSeconds = accumulator.endedAt.Sub(accumulator.startedAt).Seconds()
@@ -617,13 +643,6 @@ func nonNegative(current, previous uint64) uint64 {
 		return 0
 	}
 	return current - previous
-}
-
-func max(left, right uint64) uint64 {
-	if right > left {
-		return right
-	}
-	return left
 }
 
 func fallback(value, alternative string) string {

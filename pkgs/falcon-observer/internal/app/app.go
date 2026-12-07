@@ -86,8 +86,8 @@ func runObserver(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	deepTraceDuration := flags.Duration("deep-trace-duration", 60*time.Second, "maximum fs_usage deep trace duration")
 	deepTraceBytes := flags.Int64("deep-trace-bytes", 64*1024*1024, "maximum fs_usage deep trace bytes")
 	retainRawData := flags.Bool("retain-raw-data", false, "retain observations and raw collector output after summarizing")
-	retentionAge := flags.Duration("retention-age", 14*24*time.Hour, "session-summary retention")
-	retentionBytes := flags.Int64("retention-bytes", 2*1024*1024*1024, "maximum total session bytes")
+	retentionAge := flags.Duration("retention-age", 14*24*time.Hour, "session and continuous-summary retention")
+	retentionBytes := flags.Int64("retention-bytes", 2*1024*1024*1024, "maximum total session and continuous-summary bytes")
 	if err := flags.Parse(args); err != nil {
 		return 2
 	}

@@ -89,6 +89,10 @@ func TestRunCreatesAutomaticSessionWithoutPersistingArguments(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(sessions[0], "summary.md")); err != nil {
 		t.Fatalf("Markdown summary missing: %v", err)
 	}
+	minutes, err := filepath.Glob(filepath.Join(root, "minute-*.jsonl"))
+	if err != nil || len(minutes) != 1 {
+		t.Fatalf("continuous summary missing: %v, err = %v", minutes, err)
+	}
 	observations, err := os.ReadFile(filepath.Join(sessions[0], "observations.jsonl"))
 	if err != nil {
 		t.Fatal(err)

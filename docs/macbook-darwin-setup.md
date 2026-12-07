@@ -154,6 +154,11 @@ Falcon statistics, and at most one Falcon stack sample for sustained high CPU.
 A privacy-preserving summary records baseline/build percentiles, physical I/O,
 system pressure, collector overhead, and Falcon statistics deltas.
 
+The observer also records lightweight, non-overlapping minute summaries of
+`com.crowdstrike.falcon.Agent`, `FXPredictService`, and `FileAnalysisService`
+even when no build is running. Each summary includes the observed PIDs, CPU
+average and peak, time above one full core, physical I/O, and counter coverage.
+
 Expensive `fs_usage` collection is disabled by default. A manually requested
 deep trace is bounded to 60 seconds and 64 MiB; optional daily mode rate-limits
 it per project/build-system pair. Paths are reduced to aggregate categories and
@@ -167,6 +172,7 @@ sudo launchctl print system/dev.befrvnk.falcon-observer
 sudo tail -f /var/log/falcon-observer/daemon.log
 sudo find /var/log/falcon-observer -maxdepth 2 -type f -print
 sudo bash scripts/falcon-report.sh
+sudo bash scripts/falcon-report.sh --continuous --minutes 60
 ```
 
 If the report finds no sessions, check the job state first. `job state = spawn
@@ -186,7 +192,7 @@ that stays down silently ages out its history and the report returns nothing.
 
 Sessions stop after 90 seconds without build activity or after 45 minutes.
 Summaries are retained for 14 days, standard collector files are capped at 128
-MiB, and active plus completed session storage is capped at 2 GiB. The daemon
+MiB, and session plus continuous-summary storage is capped at 2 GiB. The daemon
 never disables or reconfigures Falcon and does not create Falcon diagnostic
 archives automatically.
 
