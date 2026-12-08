@@ -41,40 +41,41 @@ _:
           partial: true
           algorithm: "fuzzy"
         }
-
-        keybindings: [
-          # Word navigation with Ctrl+Arrow keys
-          {
-            name: forward_word
-            modifier: control
-            keycode: right
-            mode: [emacs, vi_normal, vi_insert]
-            event: { edit: movewordright }
-          }
-          {
-            name: backward_word
-            modifier: control
-            keycode: left
-            mode: [emacs, vi_normal, vi_insert]
-            event: { edit: movewordleft }
-          }
-          # Alt+B/F for word navigation (emacs style)
-          {
-            name: forward_word_alt
-            modifier: alt
-            keycode: char_f
-            mode: [emacs, vi_normal, vi_insert]
-            event: { edit: movewordright }
-          }
-          {
-            name: backward_word_alt
-            modifier: alt
-            keycode: char_b
-            mode: [emacs, vi_normal, vi_insert]
-            event: { edit: movewordleft }
-          }
-        ]
       }
+
+      # Append so Nushell 0.117+ keeps its default bindings, including Tab.
+      $env.config.keybindings ++= [
+        # Word navigation with Ctrl+Arrow keys
+        {
+          name: forward_word
+          modifier: control
+          keycode: right
+          mode: [emacs, vi_normal, vi_insert]
+          event: { edit: movewordright }
+        }
+        {
+          name: backward_word
+          modifier: control
+          keycode: left
+          mode: [emacs, vi_normal, vi_insert]
+          event: { edit: movewordleft }
+        }
+        # Alt+B/F for word navigation (emacs style)
+        {
+          name: forward_word_alt
+          modifier: alt
+          keycode: char_f
+          mode: [emacs, vi_normal, vi_insert]
+          event: { edit: movewordright }
+        }
+        {
+          name: backward_word_alt
+          modifier: alt
+          keycode: char_b
+          mode: [emacs, vi_normal, vi_insert]
+          event: { edit: movewordleft }
+        }
+      ]
 
       # Navi widget for Ctrl+G cheatsheet access
       # (home-manager navi module doesn't have enableNushellIntegration)
@@ -111,7 +112,7 @@ _:
         }
       }
 
-      $env.config.keybindings = ($env.config.keybindings | append $navi_keybinding)
+      $env.config.keybindings ++= [$navi_keybinding]
 
       # Worktrunk shell integration for directory switching
       # Wraps the wt binary to enable `wt switch` to change the shell's directory
