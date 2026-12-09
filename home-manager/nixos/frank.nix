@@ -20,6 +20,7 @@
 
     ./desktop-tools
     ./intellij
+    ./luciole.nix
     ./noctalia
     ./nushell.nix
     ./obsidian.nix

@@ -481,6 +481,19 @@ Existing tuned Framework profiles are retained; do not enable power-profiles-dae
   add a declarative ExecStartPre bus-wait — bump past that commit instead.
 - See `docs/noctalia-overview.md` for troubleshooting and rollback.
 
+### Luciole (file manager)
+- `luciole.nix` imports the pinned upstream Home Manager module (`inputs.luciole`,
+  `cachix` ref for noctalia.cachix.org). Never add `inputs.nixpkgs.follows`:
+  the cached paths are built against the flake's own nixpkgs pin.
+- `programs.luciole.enable` installs the app; settings are left unmanaged so GUI
+  preferences stay writable in `settings.toml`. `services.gvfs.enable` lives in
+  `hosts/framework/default.nix` for Trash and remote folders (the package
+  wrapper only supplies the GIO modules).
+- Luciole is not selected as the FileChooser portal backend: `umbriel/default.nix`
+  owns `xdg.portal.config.umbriel` and keeps its routing invariant. Enabling it
+  needs an explicit request and an `xdg.portal.extraPortals` entry in
+  `modules/desktop/umbriel.nix`.
+
 ### Profile-sync-daemon (`profile-sync-daemon.nix`)
 - Syncs browser profiles to tmpfs (faster I/O, less SSD writes)
 - **Zen Browser support via overlay** (`overlays/profile-sync-daemon.nix`)

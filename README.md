@@ -149,6 +149,15 @@ removed after the dual-session trial; the [trial guide](./docs/umbriel-trial.md)
 documents the entry launcher wrapper that loads the declarative Home Manager
 session environment before the native launcher.
 
+### Luciole (File Manager)
+
+[Luciole](https://github.com/noctalia-dev/luciole) is the native Wayland file
+manager, with tabs, split view and fast previews. It comes from the pinned
+`luciole` flake input (upstream's cached `cachix` ref) through its Home Manager
+module, while `services.gvfs` on the Framework supplies Trash and remote-folder
+support. GUI preferences stay writable in `settings.toml`. Selecting Luciole as
+the FileChooser portal backend is a separate, optional step.
+
 ## Keyboard Shortcuts
 
 ### Essential
@@ -445,6 +454,7 @@ Installed via Home Manager in the platform-specific package sets:
 - **powertop** - Monitor system power usage
 
 #### File Management
+- **luciole** - Native Wayland file manager (tabs, split view, previews)
 - **nautilus** - GNOME file manager
 - **sushi** - Quick file previewer
 
@@ -706,6 +716,7 @@ This configuration uses Nix flakes for reproducible builds. The `flake.nix` file
 - `stylix` - System-wide theming
 - `umbriel` - Window manager
 - `noctalia` - Native C++ desktop shell
+- `luciole` - Native Wayland file manager
 - `vicinae` - Application launcher
 
 ### Declarative Configuration

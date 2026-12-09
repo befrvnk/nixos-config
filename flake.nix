@@ -61,6 +61,11 @@
     # Do not add an inputs.nixpkgs.follows: the cache paths are built against the
     # flake's own nixpkgs pin and would otherwise miss.
     umbriel.url = "github:noctalia-dev/umbriel/cachix";
+    # Native Wayland file manager from the Noctalia family. Track the `cachix`
+    # ref: CI moves it to the last commit pushed to noctalia.cachix.org, so bumps
+    # substitute instead of compiling. Do not add an inputs.nixpkgs.follows:
+    # the cached paths are built against the flake's own nixpkgs pin.
+    luciole.url = "github:noctalia-dev/luciole/cachix";
     claude-code = {
       url = "github:sadjow/claude-code-nix";
       inputs.nixpkgs.follows = "nixpkgs";

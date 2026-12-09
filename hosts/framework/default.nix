@@ -98,6 +98,9 @@
   services = {
     bootvine.enable = true;
     fwupd.enable = true;
+    # Luciole needs the GIO/GVfs services for Trash and remote folders; the
+    # package wrapper alone only supplies the GIO modules.
+    gvfs.enable = true;
     hardware.bolt.enable = false;
   };
 
