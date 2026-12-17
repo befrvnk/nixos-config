@@ -15,6 +15,7 @@ type Dependencies struct {
 	Ignores       cleanup.IgnoreChecker
 	CurrentStatus func() cleanup.Status
 	Remove        cleanup.RemoveFunc
+	NixRoots      NixRootsFunc
 }
 
 type parsedArgs struct {
@@ -22,21 +23,31 @@ type parsedArgs struct {
 	options   cleanup.Options
 	assumeYes bool
 	help      bool
+	staleDays int
+	verbose   bool
 }
 
 const usage = `Usage:
   home-cleanup [dry-run]
   home-cleanup clean [--all-gradle] [--projects] [--yes]
+  home-cleanup nix-roots [--stale-days N] [--verbose]
 
 Commands:
   dry-run      Show reclaimable space without deleting anything (default)
   clean        Show the dry-run report, ask for confirmation, then remove safe caches
+  nix-roots    Read-only report of Nix GC roots held by .devenv, .direnv and result
+               links in projects and worktrees; never removes roots or runs GC
 
 Options for clean:
   --all-gradle Remove all ~/.gradle/caches instead of only build-cache-1
   --projects   Also remove Git-ignored build/ directories under ~/projects
   --yes, -y    Skip the confirmation prompt
   --help, -h   Show this help
+
+Options for nix-roots:
+  --stale-days N Flag environments whose newest root is at least N days old
+                 (default 30, 0 disables the age check)
+  --verbose, -v  List every owner, every root and every stale root link
 
 The standard cleanup removes Android Studio generated indexes/caches,
 Gradle's local build cache, Homebrew downloads, the contents of ~/.cache, and npm caches.
@@ -65,6 +76,8 @@ func parseArgs(args []string) (parsedArgs, error) {
 			return parsedArgs{}, fmt.Errorf("%s does not accept options", parsed.command)
 		}
 		return parsed, nil
+	case "nix-roots":
+		return parseNixRootsArgs(parsed, args)
 	case "clean":
 	default:
 		return parsedArgs{}, fmt.Errorf("unknown command: %s", parsed.command)
@@ -97,6 +110,10 @@ func Run(args []string, input io.Reader, output, errorOutput io.Writer, dependen
 	if parsed.help {
 		fmt.Fprint(output, usage)
 		return 0
+	}
+
+	if parsed.command == "nix-roots" {
+		return runNixRoots(parsed, output, errorOutput, dependencies)
 	}
 
 	home, err := cleanup.CanonicalHome(dependencies.Home)
