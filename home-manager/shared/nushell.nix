@@ -10,7 +10,7 @@
 # - Carapace: Tab completions for external commands
 # - Navi: Cheatsheet widget with Ctrl+G (manual integration below)
 # - Worktrunk: `wt` directory switching (via enableNushellIntegration in worktrunk.nix)
-#              User config with direnv hook is in xdg.configFile (worktrunk.nix)
+#              User config (hooks) is in xdg.configFile (worktrunk.nix)
 #
 # Keybindings:
 # - Ctrl+Left/Right: Word navigation

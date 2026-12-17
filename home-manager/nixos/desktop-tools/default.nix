@@ -34,6 +34,7 @@ in
           pkgs.coreutils
           pkgs.ddcutil
           pkgs.gawk
+          pkgs.util-linux
           config.programs.noctalia.package
         ]
       }"

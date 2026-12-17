@@ -336,7 +336,7 @@ sys | get host
 | **Atuin** | `Ctrl+R` | Search shell history with fuzzy matching and sync |
 | **Carapace** | `Tab` | Completions for 1000+ commands (git, docker, kubectl, etc.) |
 | **Navi** | `Ctrl+G` | Interactive cheatsheet browser |
-| **Direnv** | - | Auto-loads `.envrc` files when entering directories |
+| **Direnv** | - | Auto-loads `.envrc` files after explicit `direnv allow` (per directory/worktree) |
 
 ### Shell Keybindings
 
@@ -423,6 +423,11 @@ Installed via Home Manager in the platform-specific package sets:
 #### Development
 - **zed-editor** - Modern code editor
 - **helix** - Modal terminal editor
+- **doom-emacs**, **spacemacs** (NixOS) - Home Manager installs the launchers
+  without cloning either profile. Run `emacs-distro-setup` for both, or
+  `emacs-distro-setup doom` or `emacs-distro-setup spacemacs` for one.
+  Run `doom install` before launching `doom-emacs`; `spacemacs` installs its
+  packages on first launch. Setup leaves existing checkouts untouched.
 - **jetbrains.idea-community-bin** - Android development
 - **gh** - GitHub CLI
 - **nil**, **nixd** - Nix language servers

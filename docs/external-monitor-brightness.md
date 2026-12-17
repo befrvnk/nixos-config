@@ -12,7 +12,7 @@ External monitor brightness control is fully integrated with the standard bright
 
 The `brightness-ctl` script (`home-manager/nixos/desktop-tools/default.nix`) provides unified control:
 
-1. **Internal display**: Adjusted via `brightnessctl` (synchronous) with swayosd OSD feedback
+1. **Internal display**: Adjusted via `brightnessctl` (synchronous) with Noctalia OSD feedback
 2. **External monitors**: Synced to internal brightness via `ddcutil` in background
 
 The external monitor always catches up to match the internal display's brightness percentage. Rapid keypresses are handled gracefully - the external monitor syncs to the final value.
@@ -20,16 +20,23 @@ The external monitor always catches up to match the internal display's brightnes
 ### Sync Mechanism
 
 ```
-Keypress → brightnessctl (sync) → Read % → Write target file → Show OSD
-                                              ↓
-                              Background: ddcutil syncs to target
-                                              ↓
-                              Loop until target stops changing
+Keypress → lock → brightnessctl → Read % → Publish target → unlock → Show OSD
+                                                                        ↓
+                                             Background: lock → read target → ddcutil
+                                                                        ↓
+                                             Unlock → retry if the target changed
 ```
 
-- A lock file prevents multiple ddcutil processes from running simultaneously
-- If target changes while ddcutil is running, it syncs again after completion
-- This ensures the external monitor always reaches the final brightness value
+- A short lock on `$XDG_RUNTIME_DIR/brightness-ctl/internal.lock` keeps target
+  updates in the same order as internal brightness changes. It is released
+  before the OSD call, so a delayed OSD cannot overwrite a newer value.
+- An atomic `flock` on `$XDG_RUNTIME_DIR/brightness-ctl/ddc.lock` lets only one
+  ddcutil worker run at a time; the kernel releases it even if a worker is killed
+- Each keypress atomically replaces the target before trying the lock. A busy
+  lock means the current worker will check for the new target after unlocking.
+- On each acquisition the worker reads and applies the latest target, even if
+  it matches a value that worker sent earlier. Another worker may have changed
+  the monitor in between.
 
 ### Configuration
 
@@ -63,7 +70,8 @@ ddcutil capabilities
 
 The script uses `brightnessctl` to change brightness because it's **synchronous** - it returns only after sysfs is updated. This avoids a race condition where reading brightness immediately after `swayosd-client --brightness raise` could return a stale value.
 
-The OSD is then shown via `swayosd-client --custom-progress` with the actual brightness value.
+`noctalia msg brightness-osd` displays the measured percentage without changing
+the hardware. DDC sync still runs if the OSD is unavailable.
 
 ### How DDC/CI Works
 - Uses I2C bus to communicate with monitors
@@ -112,16 +120,15 @@ ddcutil detect
 Ensure `hardware.i2c.enable = true` is set and user is in `i2c` group. Reboot after changes.
 
 ### External monitor not syncing
-Check the target file and lock file:
+Check the target file and whether a sync worker currently holds the lock:
 ```bash
-cat /tmp/brightness-ctl-target
-ls -la /tmp/brightness-ctl-ddc.lock
+cat "$XDG_RUNTIME_DIR/brightness-ctl/target"
+flock -n "$XDG_RUNTIME_DIR/brightness-ctl/ddc.lock" true && echo "lock free"
 ```
 
-If lock file exists but no ddcutil is running, remove it:
-```bash
-rm /tmp/brightness-ctl-ddc.lock
-```
+The lock file is expected to persist; it is not a stale lock. The lock itself
+is released automatically when its worker exits, so there is nothing to remove.
+If the lock stays held, look for a hung `ddcutil` process.
 
 ## References
 

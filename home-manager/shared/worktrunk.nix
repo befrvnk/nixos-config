@@ -125,10 +125,6 @@ in
     [commit]
     stage = "tracked"
 
-    # Auto-allow direnv when new worktrees contain an .envrc.
-    [pre-start]
-    direnv = "test ! -e .envrc || direnv allow"
-
     # Personal Gradle worktree warm-up: copy ignored **/build/* artifacts from
     # existing worktrees into newly-created Gradle worktrees. This intentionally
     # avoids requiring per-repository .worktreeinclude or .gitignore changes.
