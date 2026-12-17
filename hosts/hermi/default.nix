@@ -124,8 +124,12 @@ in
 
       # The server is reachable from the LAN and runs agent sessions; keep its
       # system view read-only except for its own state directory.
+      # Leave RestrictNamespaces unset: even the headless AppImage uses bubblewrap.
       NoNewPrivileges = true;
       PrivateTmp = true;
+      ProtectControlGroups = true;
+      ProtectKernelModules = true;
+      ProtectKernelTunables = true;
       ProtectSystem = "strict";
       ReadWritePaths = [ "/var/lib/openchamber" ];
       RestrictAddressFamilies = [
