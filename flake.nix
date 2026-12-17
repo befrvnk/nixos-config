@@ -89,11 +89,6 @@
       url = "github:modem-dev/hunk";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Git worktree management CLI
-    worktrunk = {
-      url = "github:max-sixty/worktrunk/v0.36.0";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     # Live systemd boot dependency tree on the boot console
     bootvine = {
       url = "git+https://codeberg.org/wvhulle/bootvine";
