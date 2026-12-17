@@ -20,16 +20,11 @@
 
   inherit (pkgs)
     cliamp
-    gh-enhance
     kleinanzeigen
     kotlin-lsp
     pi-coding-agent
-    user-scanner
     ;
 }
 // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-  inherit (pkgs)
-    domain-check
-    idea-community
-    ;
+  inherit (pkgs) idea-community;
 }

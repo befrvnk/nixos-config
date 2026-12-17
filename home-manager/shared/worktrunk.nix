@@ -112,10 +112,14 @@ let
   };
 in
 {
-  home.packages = [
-    pkgs.worktrunk
-    worktrunkCopyGradleBuildCache
-  ];
+  # Nushell is the interactive shell; leave the minimal Darwin zsh without `wt`.
+  programs.worktrunk = {
+    enable = true;
+    enableNushellIntegration = true;
+    enableZshIntegration = false;
+  };
+
+  home.packages = [ worktrunkCopyGradleBuildCache ];
 
   xdg.configFile."worktrunk/config.toml".text = ''
     [commit]

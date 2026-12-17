@@ -351,10 +351,6 @@ in
       ./scripts/update-android-studio-canary.sh || echo "⚠️  Android Studio Canary update failed (may already be up to date)"
 
       echo ""
-      echo "Updating gh-enhance package..."
-      ./scripts/update-gh-enhance.sh || echo "⚠️  gh-enhance update failed (may already be up to date)"
-
-      echo ""
       echo "Updating OpenChamber package..."
       ./scripts/update-openchamber.sh || echo "⚠️  OpenChamber update failed (may already be up to date)"
 
