@@ -20,7 +20,8 @@ in
 (import ./cache.nix args)
 // (import ./packages.nix args)
 // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
-  (import ./kernel.nix args)
+  (import ./hermi.nix args)
+  // (import ./kernel.nix args)
   // (import ./luciole.nix args)
   // (import ./umbriel.nix args)
   // (import ./noctalia.nix args)

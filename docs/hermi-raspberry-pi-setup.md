@@ -29,7 +29,10 @@ firewall, and OpenChamber service. The service runs the packaged
 `openchamber-web` binary from `pkgs/openchamber/package.nix`; the same
 derivation provides the desktop AppImage and the headless server, so a NixOS
 rebuild installs the pinned version without npm or network access. Mutable
-state remains under `/var/lib/openchamber`.
+state remains under `/var/lib/openchamber`. The systemd sandbox makes kernel
+tunables and the cgroup hierarchy read-only and blocks explicit kernel module
+loading. It leaves namespace creation available because the headless AppImage
+wrapper uses bubblewrap.
 
 `hermi` uses the Raspberry Pi flake's Nixpkgs input, separately from the top-level
 unstable pin. `flake.nix` overrides that input to `nixos-26.11` while upstream
