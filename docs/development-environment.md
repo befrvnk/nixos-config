@@ -41,6 +41,19 @@ cd ~/nixos-config
 
 The shell activates automatically.
 
+### Git worktrees
+
+Worktrunk does not approve `.envrc` files. direnv checks both the file path and
+its contents. After `wt switch --create my-branch`, review the new worktree's
+`.envrc` and any scripts it loads. If you trust them, run in that worktree:
+
+```bash
+direnv allow
+```
+
+Review changes before approving a blocked `.envrc` again. Removing the hook
+does not revoke previous approvals; use `direnv deny` in a worktree to revoke one.
+
 ## Available Commands
 
 ### General

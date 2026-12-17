@@ -1,24 +1,40 @@
-{
-  pkgs,
-  lib,
-  config,
-  ...
-}:
+{ pkgs, ... }:
 
 let
+  # Don't let Emacs create an empty profile in place of a missing checkout.
+  requireProfile = profile: marker: ''
+    if [ ! -f "$HOME/.config/emacs-${profile}/${marker}" ]; then
+      echo "Missing ${profile} profile. Run: emacs-distro-setup ${profile}" >&2
+      exit 1
+    fi
+  '';
+  requireDoom = requireProfile "doom" "bin/doom";
+
   # Wrapper scripts using --init-directory for profile switching
   doom-emacs = pkgs.writeShellScriptBin "doom-emacs" ''
+    ${requireDoom}
     exec ${pkgs.emacs-pgtk}/bin/emacs --init-directory="$HOME/.config/emacs-doom" "$@"
   '';
 
   spacemacs = pkgs.writeShellScriptBin "spacemacs" ''
+    ${requireProfile "spacemacs" "init.el"}
     exec ${pkgs.emacs-pgtk}/bin/emacs --init-directory="$HOME/.config/emacs-spacemacs" "$@"
   '';
 
   # Doom CLI wrapper for doom sync, doom upgrade, etc.
   doom = pkgs.writeShellScriptBin "doom" ''
+    ${requireDoom}
     exec "$HOME/.config/emacs-doom/bin/doom" "$@"
   '';
+
+  emacs-distro-setup = pkgs.writeShellApplication {
+    name = "emacs-distro-setup";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.git
+    ];
+    text = builtins.readFile ./emacs-distro-setup.sh;
+  };
 in
 {
   programs.emacs = {
@@ -28,9 +44,10 @@ in
 
   home.packages = [
     # Wrapper scripts
-    doom-emacs
-    spacemacs
     doom
+    doom-emacs
+    emacs-distro-setup
+    spacemacs
 
     # Dependencies for all distributions
     pkgs.ripgrep
@@ -44,23 +61,4 @@ in
     pkgs.libtool
     pkgs.libvterm
   ];
-
-  # Auto-clone Emacs distributions on first activation
-  home.activation = {
-    cloneDoomEmacs = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      if [ ! -d "${config.home.homeDirectory}/.config/emacs-doom" ]; then
-        ${pkgs.git}/bin/git clone --depth 1 https://github.com/doomemacs/doomemacs \
-          "${config.home.homeDirectory}/.config/emacs-doom"
-        echo "Doom Emacs cloned. Run 'doom install' to complete setup."
-      fi
-    '';
-
-    cloneSpacemacs = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      if [ ! -d "${config.home.homeDirectory}/.config/emacs-spacemacs" ]; then
-        ${pkgs.git}/bin/git clone https://github.com/syl20bnr/spacemacs \
-          "${config.home.homeDirectory}/.config/emacs-spacemacs"
-        echo "Spacemacs cloned. First run will bootstrap automatically."
-      fi
-    '';
-  };
 }

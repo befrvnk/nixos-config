@@ -1,50 +1,42 @@
 # shellcheck shell=bash
+set -o pipefail
 action="${1:-}"
 runtime_dir="${XDG_RUNTIME_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}}/brightness-ctl"
-mkdir -p "$runtime_dir"
+mkdir -p "$runtime_dir" || exit 1
 target_file="$runtime_dir/target"
 lock_file="$runtime_dir/ddc.lock"
 
-# Internal display: use brightnessctl (synchronous, no race condition)
 case "$action" in
-  raise) brightnessctl -q set 5%+ || exit $? ;;
-  lower) brightnessctl -q set 5%- || exit $? ;;
+  raise) step=5%+ ;;
+  lower) step=5%- ;;
   *) echo "Usage: brightness-ctl <raise|lower>"; exit 1 ;;
 esac
 
-# Read current brightness percentage
-target=$(brightnessctl -m | awk -F, '{gsub(/%/,""); print $4}')
+# Publish in the same order as internal changes. Neither OSD nor DDC should
+# hold up the next keypress, so release this lock before calling either.
+{
+  flock 8 || exit 1
+  brightnessctl -q set "$step" || exit $?
+  target=$(brightnessctl -m | awk -F, '{gsub(/%/,""); print $4}') || exit $?
+  printf '%s\n' "$target" > "$target_file.$$" || exit 1
+  mv -f "$target_file.$$" "$target_file"
+} 8>>"$runtime_dir/internal.lock" || exit 1
 
 # Display only; hardware changes remain with brightnessctl/DDC. A missing shell
 # must not prevent the external monitor from receiving its brightness update.
 noctalia msg brightness-osd "${target}%" || true
 
-# Write target for external monitor
-echo "$target" > "$target_file"
-
-# Sync external monitor in background
 (
-  # If another sync is running, it will pick up the new target when done
-  if [[ -f "$lock_file" ]]; then
-    exit 0
-  fi
+  while flock -n 9; do
+    # Another worker may have changed the monitor since our last acquisition.
+    read -r current < "$target_file" || exit 1
+    [[ -n "$current" ]] || break
+    ddcutil setvcp 10 "$current" 2>/dev/null
 
-  touch "$lock_file"
-  trap 'rm -f "$lock_file"' EXIT
-
-  # Keep syncing until target stops changing
-  while true; do
-    current_target=$(cat "$target_file" 2>/dev/null || echo "")
-    [[ -z "$current_target" ]] && break
-
-    # Set external monitor to target brightness
-    ddcutil setvcp 10 "$current_target" 2>/dev/null
-
-    # Check if target changed while we were running
-    new_target=$(cat "$target_file" 2>/dev/null || echo "")
-    if [[ "$new_target" == "$current_target" ]]; then
-      break  # Target unchanged, we're done
-    fi
-    # Target changed, loop to sync again
+    # Check after unlocking: a press that lost the lock already published its
+    # target, and a later press can now take the lock itself.
+    flock -u 9 || exit 1
+    read -r latest < "$target_file" || exit 1
+    [[ "$latest" == "$current" ]] && break
   done
-) &
+) 9>>"$lock_file" &

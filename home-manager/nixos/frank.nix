@@ -13,7 +13,7 @@
     ./android
     ./audio-idle-inhibit
     ./audio-keep-alive
-    ./emacs.nix
+    ./emacs
     ./gammastep.nix
     ./antigravity-cli.nix
     ./ghostty.nix

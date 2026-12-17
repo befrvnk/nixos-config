@@ -5,19 +5,18 @@
 # development shells.
 #
 # How it works:
-# - When you cd into a directory with a .envrc file, direnv automatically executes it
+# - When you cd into a directory with an approved .envrc, direnv executes it
 # - When you cd out, it unloads the environment
 # - Also works when opening a terminal directly in a directory with .envrc
 #
 # For this nixos-config repository:
-# - The .envrc file contains "use flake"
-# - This automatically runs "nix develop" when entering the directory
+# - The .envrc file contains "use devenv"
 # - The dev shell installs pre-commit hooks for nixfmt
-# - No manual commands needed - everything is automatic
 #
 # Security:
 # - direnv requires explicit approval (direnv allow) before loading a new .envrc
 # - This prevents arbitrary code execution from untrusted directories
+# - Worktrunk leaves approval to direnv, which checks both path and content
 
 _:
 
