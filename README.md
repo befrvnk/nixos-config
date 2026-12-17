@@ -751,6 +751,9 @@ nh clean all --keep 5
 home-cleanup
 home-cleanup clean
 
+# Read-only report of Nix GC roots held by .devenv/.direnv/result links (macOS)
+home-cleanup nix-roots
+
 # Check the automatic Gradle/Falcon observer (macOS)
 sudo launchctl print system/dev.befrvnk.falcon-observer
 falcon-observer scan

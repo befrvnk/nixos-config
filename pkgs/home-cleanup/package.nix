@@ -8,12 +8,10 @@
 
 buildGoModule {
   pname = "home-cleanup";
-  version = "0.2.1";
+  version = "0.3.0";
 
   src = ./.;
   vendorHash = null;
-
-  subPackages = [ "cmd/home-cleanup" ];
 
   nativeBuildInputs = [ makeWrapper ];
   nativeCheckInputs = [

@@ -132,6 +132,9 @@ home-cleanup clean                   # Dry run, confirm, then clear standard cac
 home-cleanup clean --projects        # Also clear Git-ignored build/ directories
 home-cleanup clean --all-gradle      # Clear every Gradle cache
 home-cleanup clean --all-gradle --projects --yes
+home-cleanup nix-roots               # Read-only report of Nix GC roots held by dev environments
+home-cleanup nix-roots --verbose     # Also list every root, owner and stale link
+home-cleanup nix-roots --stale-days 14
 ```
 
 The standard cleanup removes Android Studio's generated `caches/` and `index/`
@@ -141,6 +144,50 @@ JDKs, project sources, emulator data, and application support data. Android
 Studio and Gradle caches are skipped while their processes are running. The
 `--projects` option only removes `build/` directories that Git confirms are
 ignored.
+
+#### Finding Nix roots that keep development environments alive
+
+Most of the space used by old devenv/direnv shells is not in the project
+directory but in `/nix/store`, kept alive by GC roots such as
+`<project>/.devenv/gc/*`, `.direnv/flake-profile-*` and `result*` symlinks.
+`home-cleanup nix-roots` is a strictly read-only report: it never removes roots,
+never runs garbage collection and never changes caches, and `clean` does not
+act on it.
+
+It reads the persistent roots below `/nix/var/nix/gcroots` and
+`/nix/var/nix/profiles` (`NIX_STATE_DIR` is honoured), groups the ones that
+live in `.devenv`, `.direnv` or `result*` links below `$HOME` by project or
+worktree directory, and asks `nix-store --query` for each group's closure and
+NAR sizes. For every owner it shows:
+
+- **Nix closure**: everything the roots reference, including dependencies shared
+  with other roots. This is *not* reclaimable.
+- **Held only by this owner**: closure paths that no other persistent root
+  reaches, i.e. what could become unreachable if the owner's roots went away.
+  Data shared between several development owners only frees up once every owner
+  is removed, so these figures do not add up to the union; the totals show both.
+- **Status**: `orphaned Git worktree` (the registration directory named by
+  `.git` is gone), `not inside a Git checkout` (a leftover directory), and the
+  age of the newest root link. Owners with such evidence, or whose newest root
+  is at least `--stale-days` old (default 30, `0` disables), are listed first as
+  review candidates. This is a hint, not proof of abandonment; check
+  `git worktree list` before deleting anything.
+
+The "held only by" figures are NAR sizes and upper bounds: they ignore running
+processes, temporary roots, roots that could not be read (for example root's
+`~/.cache/nix/flake-registry.json`, which is reported as a warning), and the
+`keep-derivations`/`keep-outputs` settings, and they are not disk usage. Stale
+links in `gcroots/auto` whose project directory is gone retain nothing and are
+listed separately.
+
+The report deliberately avoids `nix-store --gc --print-roots`: Nix's root
+scanner unlinks stale `gcroots/auto` links while listing them, which would
+modify the roots being observed. To actually release space, remove the roots
+yourself (for example delete a leftover worktree directory or its `.devenv`
+folder), then run plain Nix garbage collection (`nix store gc`) and run the
+report again to measure the result. Avoid `nh clean all` for this: unless
+invoked with `--no-gcroots` it also deletes the `.direnv` and `result*` roots of
+projects you still use (try `--dry` first).
 
 ### Monitoring Falcon During Local Builds
 
