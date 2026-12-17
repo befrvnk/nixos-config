@@ -177,8 +177,10 @@ scripts/
 - `checks.<system>.*` for cache policy, kernel-provider compatibility, Noctalia
   theme/lock invariants, Umbriel, Pi packaging and host-specific runtime tests
 
-The checks are currently defined directly in `flake.nix`; `nix flake check`
-evaluates them, while CI builds the cheap subset explicitly.
+The checks live in `checks/` and are wired up by `flake.nix`; `nix flake check`
+evaluates them. CI (`.github/workflows/build-check.yml`) evaluates every check
+for all systems, lints with nixfmt, statix, deadnix and shellcheck, and builds
+the cheap Linux subset plus the Darwin package and test checks explicitly.
 
 ## Configuration Flow
 
