@@ -87,6 +87,7 @@ in
           zoom = 0.5;
           background_blur = false;
           workspace_wallpaper = false;
+          close_buttons = false;
         };
         output = {
           "eDP-1" = {
