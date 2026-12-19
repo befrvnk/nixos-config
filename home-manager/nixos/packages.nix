@@ -8,6 +8,7 @@
   home.packages =
     (with pkgs; [
       adw-bluetooth
+      antigravity-hub
       antigravity-ide
       celluloid
       chromium
