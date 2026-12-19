@@ -70,7 +70,7 @@ Theme switching without full rebuilds:
 ```
 
 ### Theme Switching (Noctalia)
-- The pinned Noctalia's (5.6.0 + 101) theme-mode GUI controls are inert (2026-12-01):
+- On the 5.6.0 + 101 pin (2026-12-01), Noctalia's theme-mode GUI controls were inert:
   the Settings theme segmented control and the control-center dark-mode pill reload
   the config but never write `[theme].mode`, change the resolved mode or fire
   `theme_mode_changed`. Upstream defect that predates the Go bridge migration; the
@@ -429,8 +429,8 @@ Existing tuned Framework profiles are retained; do not enable power-profiles-dae
 ## Desktop Gotchas
 
 ### Noctalia V5
-- Native C++ Noctalia via `inputs.noctalia`, pinned to commit `65ad12f` (5.6.0 + 101 commits,
-  upstream `cachix` branch). Do not use V4 QML settings/plugins. Bump with
+- Native C++ Noctalia via `inputs.noctalia`, pinned to the `v5.8.0` release tag
+  (`102ad37`). Do not use V4 QML settings/plugins. Bump with
   `scripts/update-noctalia.sh`, which reruns the patch checks and restores the pin on failure.
 - The lock-screen PAM service comes from upstream's `pam_service` meson option, set in
   `noctalia/default.nix` via `mesonFlags`. Do not reintroduce a PAM source patch.

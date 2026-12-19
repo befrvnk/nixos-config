@@ -13,13 +13,13 @@ compositor, portal, lock or authentication action.
 Umbriel comes from its upstream flake, overlaid in `lib/overlays.nix`:
 
 - `umbriel` input: `github:noctalia-dev/umbriel/cachix` at the revision pinned in
-  `flake.lock` (currently `814d761`). Upstream has no tags or GitHub releases yet:
-  the `0.1.0` package version comes from the repo's `VERSION` file, and the exact
-  code is the commit (`umbriel --version` prints `0.1.0 (814d761)`). The `cachix`
-  ref is force-pushed to the latest commit whose x86_64/aarch64 builds upstream CI
-  pushed, so routine bumps substitute from `umbriel.cachix.org` instead of
-  compiling. Older revisions are not retained; pinning one compiles locally
-  (measured ~100 s here).
+  `flake.lock` (currently `34c6ef0`, version `1.1.0`). Upstream now publishes
+  releases, but the input tracks the `cachix` ref: the `VERSION` file provides
+  the package version, and the exact code is the commit (`umbriel --version`
+  prints `1.1.0 (34c6ef0)`). The `cachix` ref is force-pushed to the latest commit
+  whose x86_64/aarch64 builds upstream CI pushed, so routine bumps substitute from
+  `umbriel.cachix.org` instead of compiling. Older revisions are not retained;
+  pinning one compiles locally (measured ~100 s here).
 - Compositor and `xdg-desktop-portal-umbriel` come from that same input, so the
   portal protocol surface (including InputCapture) matches the compositor.
 - nixpkgs still supplies the native NixOS module and `programs.umbriel` options;
@@ -199,7 +199,7 @@ The previous nixpkgs pin (`0-unstable-2026-10-16`, `5cea311`) predated upstream
 fixes `5b66788` (avoid redraws for unchanged surface commits), `e65cc65` (suspend
 hidden windows and stop their frame callbacks) and `a2462e71` (latch explicit-sync
 commits until the acquire point signals; frame pacing with VRR and direct
-scanout). The flake pin (`814d761`) includes all three. Upstream issue #473
+scanout). The flake pin (`34c6ef0`) includes all three. Upstream issue #473
 documents idle CPU/GPU work scaling with output refresh rate; the fix reduced one
 reported idle case to roughly 1%.
 

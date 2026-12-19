@@ -77,9 +77,9 @@ active security problem as routine backlog.
 
 ## NOC-06: Noctalia theme-mode GUI controls have no effect (upstream)
 
-- **Status:** Deferred, owner decision 2026-12-01. The Settings theme-mode segmented
-  control and the control-center dark-mode pill are inert in the pin (`cachix` @
-  `65ad12f`, 5.6.0 + 101): clicks produce config reloads but never write
+- **Status:** Deferred, owner decision 2026-12-01. Observed on the 5.6.0 pin
+  (`cachix` @ `65ad12f`, 5.6.0 + 101): the Settings theme-mode segmented
+  control and the control-center dark-mode pill were inert. Clicks produce config reloads but never write
   `[theme].mode` to `~/.local/state/noctalia/settings.toml`, never change the
   resolved mode and never fire `theme_mode_changed`. Not reported upstream yet.
 - **Evidence:** Upstream defect, not the bridge or the Go migration. Ten days of
