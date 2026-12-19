@@ -222,23 +222,6 @@
         "type": "github"
       }
     },
-    "cliamp": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1797603320,
-        "narHash": "sha256-o3odaNlRy3FrQSAkMy/HzpEYtnyvQu3bg2OyAGL59bE=",
-        "owner": "bjarneo",
-        "repo": "cliamp",
-        "rev": "9849f81ff310f1d99c8ea9f0f08e8469429180ec",
-        "type": "github"
-      },
-      "original": {
-        "owner": "bjarneo",
-        "ref": "main",
-        "repo": "cliamp",
-        "type": "github"
-      }
-    },
     "crane": {
       "locked": {
         "lastModified": 1793836618,
@@ -1027,7 +1010,6 @@
         "bootvine": "bootvine",
         "chaotic": "chaotic",
         "claude-code": "claude-code",
-        "cliamp": "cliamp",
         "home-manager": "home-manager_2",
         "hunk": "hunk",
         "lanzaboote": "lanzaboote",

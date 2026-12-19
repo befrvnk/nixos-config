@@ -19,7 +19,6 @@
   runtime-tools = pkgs.callPackage ../pkgs/runtime-tools/package.nix { };
 
   inherit (pkgs)
-    cliamp
     kleinanzeigen
     kotlin-lsp
     pi-coding-agent

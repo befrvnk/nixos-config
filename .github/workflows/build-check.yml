@@ -134,8 +134,6 @@ jobs:
       # - cache-trust only asserts during evaluation, which linux-checks already
       #   runs for all systems via `nix flake check --all-systems`.
       # - pi-coding-agent is built as part of pi-package-smoke.
-      # - cliamp tracks upstream main and its ~5 min test suite includes a
-      #   timing-sensitive yt-dlp pipe test that failed under parallel builds.
       # - kotlin-lsp's pinned upstream archive (261.13587.0) returns HTTP 404, so
       #   it cannot be fetched on a fresh runner; re-add it after a version bump.
       - name: Build Darwin checks

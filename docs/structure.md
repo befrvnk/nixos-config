@@ -142,12 +142,10 @@ overlays/
 ├── claude-code.nix            # Claude Code customizations
 ├── profile-sync-daemon.nix  # PSD with Zen Browser support
 ├── openchamber.nix          # OpenChamber desktop/web build
-├── cliamp.nix               # CLI music player from its flake input
 └── */                       # Other overlays
 
 pkgs/
 ├── openchamber/             # Desktop release packaging (Darwin/x86_64-linux)
-├── cliamp/                  # CLI music player
 ├── pi-coding-agent/         # Pi coding agent
 └── */                       # Other local packages
 ```

@@ -20,7 +20,6 @@
     inputs.zen-browser.homeModules.beta
     ./agent-signing.nix
     ./calibre.nix
-    ./cliamp.nix
     ./ghostty.nix
     ./home-cleanup.nix
     ./zed.nix

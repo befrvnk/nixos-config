@@ -70,10 +70,6 @@
       url = "github:sadjow/claude-code-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    cliamp = {
-      url = "github:bjarneo/cliamp/main";
-      flake = false;
-    };
     # CachyOS kernels with a maintained binary cache (nyx-cache.chaotic.cx), replacing
     # nix-cachyos-kernel whose only cache died with the Lantian endpoint (see
     # docs/security-hardening.md). No inputs.nixpkgs.follows: the kernel must be
