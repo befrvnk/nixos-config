@@ -2,6 +2,7 @@
 let
   sharedOverlays = [
     inputs.claude-code.overlays.default
+    (import ../overlays/google-antigravity.nix)
     (import ../overlays/kleinanzeigen.nix)
     (import ../overlays/kotlin-lsp.nix)
     (import ../overlays/pi-bolt.nix)
@@ -36,7 +37,6 @@ let
 
   darwinOverlays = sharedOverlays ++ [
     # Desktop AI agent apps
-    (import ../overlays/google-antigravity.nix)
     (import ../overlays/openchamber.nix)
     (import ../overlays/supacode.nix)
   ];

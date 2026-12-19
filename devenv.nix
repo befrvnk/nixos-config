@@ -355,6 +355,10 @@ in
       ./scripts/update-supacode.sh || echo "⚠️  Supacode update failed (may already be up to date)"
 
       echo ""
+      echo "Updating Google Antigravity package..."
+      ./scripts/update-google-antigravity.sh || echo "⚠️  Google Antigravity update failed (may already be up to date)"
+
+      echo ""
       echo "Updating pi coding agent package..."
       ./scripts/update-pi-coding-agent.sh || echo "⚠️  pi coding agent update failed (may already be up to date)"
 

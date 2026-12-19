@@ -8,7 +8,6 @@
   home.packages =
     (with pkgs; [
       adw-bluetooth
-      antigravity-hub
       antigravity-ide
       celluloid
       chromium
@@ -16,6 +15,7 @@
       domain-check
       github-copilot-app
       gnome-disk-utility
+      google-antigravity
       mission-center
       nautilus
       openchamber
