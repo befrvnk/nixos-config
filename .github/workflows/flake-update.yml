@@ -1,0 +1,142 @@
+name: Daily Flake Update
+
+on:
+  schedule:
+    # 04:00 UTC (05:00 CET / 06:00 CEST)
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      base-sha: ${{ steps.check.outputs.base-sha }}
+      changed: ${{ steps.check.outputs.changed }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: main
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+
+      - name: Run flake-update
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FLAKE_UPDATE_RETRY_DELAY: "60"
+        run: ./scripts/flake-update.sh
+
+      - name: Format modified Nix files
+        run: |
+          if [[ -n "$(git diff --name-only -- '*.nix')" ]]; then
+            nix fmt --accept-flake-config
+          fi
+
+      - name: Capture update patch
+        id: check
+        run: |
+          base_sha=$(git rev-parse HEAD)
+          echo "base-sha=$base_sha" >> "$GITHUB_OUTPUT"
+
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No updates available." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          out_dir="${{ runner.temp }}/flake-update"
+          mkdir -p "$out_dir"
+          git diff --binary HEAD > "$out_dir/update.patch"
+
+          {
+            echo "chore: flake-update"
+            echo ""
+            echo "Automated daily flake and package update verified by CI."
+            echo ""
+            git diff --stat
+          } > "$out_dir/commit-message.txt"
+
+          {
+            echo "### Updated files"
+            echo '```'
+            git diff --stat
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload update patch
+        if: steps.check.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flake-update
+          path: |
+            ${{ runner.temp }}/flake-update/update.patch
+            ${{ runner.temp }}/flake-update/commit-message.txt
+          if-no-files-found: error
+          retention-days: 3
+
+  verify:
+    needs: update
+    if: needs.update.outputs.changed == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-check.yml
+    with:
+      ref: ${{ needs.update.outputs.base-sha }}
+      patch-artifact: flake-update
+
+  commit:
+    needs: [update, verify]
+    if: needs.update.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: main
+
+      - name: Verify main did not advance during CI
+        env:
+          BASE_SHA: ${{ needs.update.outputs.base-sha }}
+        run: |
+          current_sha=$(git rev-parse HEAD)
+          if [[ "$current_sha" != "$BASE_SHA" ]]; then
+            echo "::error::main moved from $BASE_SHA to $current_sha while checks were running; skipping push so an untested tree is not committed."
+            exit 1
+          fi
+
+      - name: Download update patch
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: flake-update
+          path: ${{ runner.temp }}/flake-update
+
+      - name: Apply, commit, and push updates
+        run: |
+          patch_dir="${{ runner.temp }}/flake-update"
+          git apply --whitespace=nowarn "$patch_dir/update.patch"
+
+          if git diff --quiet; then
+            echo "Nothing to commit after applying patch."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -u
+          git commit -F "$patch_dir/commit-message.txt"
+          git push origin HEAD:main

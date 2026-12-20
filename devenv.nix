@@ -322,46 +322,7 @@ in
     '';
 
     flake-update.exec = ''
-      echo "Updating flake inputs..."
-      github_token="''${GITHUB_TOKEN:-}"
-      if [ -z "$github_token" ]; then
-        github_token="$(${pkgs.gh}/bin/gh auth token 2>/dev/null || true)"
-      fi
-
-      if [ -n "$github_token" ]; then
-        export GITHUB_TOKEN="$github_token"
-        export NIX_CONFIG="$(printf '%s\naccess-tokens = github.com=%s\n' "''${NIX_CONFIG:-}" "$github_token")"
-        nix flake update --accept-flake-config
-      else
-        echo "GitHub CLI is not authenticated; GitHub API rate limits may apply."
-        echo "Run 'gh auth login' to enable authenticated updates."
-        nix flake update --accept-flake-config
-      fi
-
-      echo ""
-      echo "Updating IntelliJ IDEA Community package..."
-      ./scripts/update-idea-community.sh || echo "⚠️  IntelliJ update failed (may already be up to date)"
-
-      echo ""
-      echo "Updating Android Studio Canary package..."
-      ./scripts/update-android-studio-canary.sh || echo "⚠️  Android Studio Canary update failed (may already be up to date)"
-
-      echo ""
-      echo "Updating OpenChamber package..."
-      ./scripts/update-openchamber.sh || echo "⚠️  OpenChamber update failed (may already be up to date)"
-
-      echo ""
-      echo "Updating Supacode package..."
-      ./scripts/update-supacode.sh || echo "⚠️  Supacode update failed (may already be up to date)"
-
-      echo ""
-      echo "Updating Google Antigravity package..."
-      ./scripts/update-google-antigravity.sh || echo "⚠️  Google Antigravity update failed (may already be up to date)"
-
-      echo ""
-      echo "Updating pi coding agent package..."
-      ./scripts/update-pi-coding-agent.sh || echo "⚠️  pi coding agent update failed (may already be up to date)"
-
+      PATH="${pkgs.gh}/bin:$PATH" ./scripts/flake-update.sh
     '';
 
   }

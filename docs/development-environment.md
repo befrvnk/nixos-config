@@ -66,8 +66,13 @@ statix check .            # Lint Nix files
 shellcheck scripts/*.sh   # Lint top-level helper scripts
 ```
 
-`flake-update` uses the token from `GITHUB_TOKEN`, or the token stored by
-`gh auth login`, to avoid GitHub's low unauthenticated API rate limit.
+`flake-update` invokes `scripts/flake-update.sh` and uses the token from
+`GITHUB_TOKEN`, or the token stored by `gh auth login`, to avoid GitHub's low
+unauthenticated API rate limit. The same script runs automatically in GitHub
+Actions (`.github/workflows/flake-update.yml`) every day at 04:00 UTC (and via
+manual dispatch); it runs the full Linux and Darwin checks from
+`.github/workflows/build-check.yml` against the updated tree and pushes a
+`chore: flake-update` commit to `main` only when all checks pass.
 
 ### NixOS-only helpers
 ```bash

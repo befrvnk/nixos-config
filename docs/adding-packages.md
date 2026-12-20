@@ -175,8 +175,8 @@ For packages that track GitHub releases, follow the existing scripts:
    `scripts/update-openchamber.sh`). For GitHub tag sources,
    `github_tag_archive_sri_hash` uses `nurl` and falls back to
    `nix-prefetch-url` when nurl is unavailable.
-2. Call it from the `flake-update` command in `devenv.nix`, next to the other
-   `./scripts/update-*.sh` lines.
+2. Add it to `package_updaters` in `scripts/flake-update.sh` (used by both the
+   `flake-update` devenv command and the daily CI workflow).
 
 ## Rebuild Commands
 
