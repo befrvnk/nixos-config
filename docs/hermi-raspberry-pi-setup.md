@@ -39,10 +39,46 @@ unstable pin. `flake.nix` overrides that input to `nixos-26.11` while upstream
 `nixos-raspberrypi/main` still defaults to 26.05. This also supplies Nixpkgs for
 the Pi's vendor packages; an override can reduce hits in the upstream binary cache.
 
-Run `flake-update` from this repository to update flake inputs, the shared
-OpenChamber desktop/server version and hashes, and the corresponding hermi
-deployment in one step. OpenChamber does not self-update outside a NixOS
-rebuild.
+Run `flake-update` from this repository to update flake inputs and the shared
+OpenChamber desktop/server version and hashes, or let the automated overnight
+pipeline handle updates end-to-end. OpenChamber does not self-update outside a
+NixOS rebuild.
+
+### Automated Overnight Updates (CI Build + Pull via Cachix)
+
+`hermi` stays outbound-only — GitHub Actions never connects into the home LAN.
+Instead, native ARM64 runners build and sign the closure and `hermi` pulls it
+overnight:
+
+1. **Daily flake update (`01:00 UTC` / `02:00 CET` / `03:00 CEST`)**:
+   `.github/workflows/flake-update.yml` updates `flake.lock` and
+   `pkgs/openchamber/package.nix`, then calls `.github/workflows/build-check.yml`,
+   whose `hermi-check` job builds `nixosConfigurations.hermi.config.system.build.toplevel`
+   natively on `ubuntu-24.04-arm` without secrets.
+2. **Signed cache publish (`main` only)**:
+   After `flake-update.yml` pushes to `main` — or on any manual push to `main`
+   touching `hosts/hermi/**`, `pkgs/openchamber/**`, `flake.nix`, or `flake.lock` —
+   `.github/workflows/hermi-publish.yml` builds the `hermi` toplevel on
+   `ubuntu-24.04-arm` inside the `main`-only GitHub Environment `hermi-deploy`,
+   signs the runtime closure with the self-managed `CACHIX_SIGNING_KEY`, and
+   pushes the delta to `https://befrvnk-hermi.cachix.org` using `CACHIX_AUTH_TOKEN`.
+3. **Nightly pull on `hermi` (`05:00` `Europe/Berlin`, + up to 15 min jitter)**:
+   `system.autoUpgrade` evaluates `github:befrvnk/nixos-config#hermi` with
+   `--refresh --option max-jobs 0` and `accept-flake-config = false`, fetching
+   substitutes from `cache.nixos.org` (priority 40), `nixos-raspberrypi.cachix.org`
+   (priority 41), and `befrvnk-hermi.cachix.org` (priority 50). If any path is
+   uncached, `max-jobs = 0` aborts cleanly instead of compiling on the Pi.
+   `allowReboot = true` reboots automatically inside `04:30`–`06:00` only when
+   the kernel, initrd, or kernel modules changed; userland-only updates switch
+   without rebooting.
+
+To verify or trigger an upgrade manually on `hermi`:
+
+```bash
+systemctl status nixos-upgrade.timer nixos-upgrade.service
+journalctl -u nixos-upgrade -n 100
+sudo systemctl start nixos-upgrade.service
+```
 
 The previous npm tree at `/var/lib/openchamber/app` is no longer used. Remove it
 after the packaged server has started successfully.
@@ -54,7 +90,8 @@ nix build .#nixosConfigurations.hermi.config.system.build.sdImage \
   --accept-flake-config
 ```
 
-For an installed Pi, deploy from the Framework:
+For an installed Pi, deploy manually from the Framework (required once to
+bootstrap `system.autoUpgrade`, or anytime you want an immediate local deploy):
 
 ```bash
 hermi-update

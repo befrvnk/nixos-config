@@ -1,0 +1,70 @@
+name: Publish Hermi Binary Cache
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "hosts/hermi/**"
+      - "pkgs/openchamber/**"
+      - "flake.nix"
+      - "flake.lock"
+      - ".github/workflows/hermi-publish.yml"
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Git ref or SHA on main to build and publish (defaults to caller SHA)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hermi-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    # Restricts CACHIX_AUTH_TOKEN and CACHIX_SIGNING_KEY to protected main runs only.
+    environment: hermi-deploy
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+        with:
+          extra-conf: |
+            accept-flake-config = false
+            extra-substituters = https://nixos-raspberrypi.cachix.org?priority=41 https://befrvnk-hermi.cachix.org?priority=50
+            extra-trusted-public-keys = nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI= befrvnk-hermi.cachix.org-1:/TY9OrSSZGxN0AvtjoP5LXYYkt3dIb2Mojqdfvsq+XA=
+
+      - name: Build hermi system closure
+        run: |
+          nix build .#nixosConfigurations.hermi.config.system.build.toplevel \
+            --out-link ./result
+
+      - name: Sign and push runtime closure to Cachix
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+          CACHIX_SIGNING_KEY: ${{ secrets.CACHIX_SIGNING_KEY }}
+        run: |
+          nix shell --inputs-from . nixpkgs#cachix --command \
+            cachix push befrvnk-hermi ./result
+
+      - name: Record published closure
+        run: |
+          store_path=$(readlink -f ./result)
+          {
+            echo "### Published hermi closure"
+            echo "- Commit: \`$(git rev-parse HEAD)\`"
+            echo "- Store path: \`$store_path\`"
+            echo "- Cache: \`https://befrvnk-hermi.cachix.org\`"
+          } >> "$GITHUB_STEP_SUMMARY"

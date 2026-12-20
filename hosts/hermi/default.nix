@@ -31,14 +31,31 @@ in
     };
   };
 
+  time.timeZone = "Europe/Berlin";
+
   nix = {
-    # Trust the Framework's signing key so plain remote deploys work
-    # (nh os switch --target-host). See docs/hermi-raspberry-pi-setup.md.
-    settings."trusted-public-keys" = [
-      "hermi-signing:Me8nPXnFEi62cG/h0k4ZjJmnWFT3kzsbWTWpW+YPoHI="
-      "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
-      "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
-    ];
+    settings = {
+      accept-flake-config = false;
+      experimental-features = [
+        "nix-command"
+        "flakes"
+      ];
+
+      # Prefer official caches over the CI cache (cache.nixos.org defaults to 40).
+      extra-substituters = [
+        "https://nixos-raspberrypi.cachix.org?priority=41"
+        "https://befrvnk-hermi.cachix.org?priority=50"
+      ];
+
+      # Trust the Framework's local deploy key, upstream caches, and the
+      # self-managed GitHub Actions CI signing key. See docs/hermi-raspberry-pi-setup.md.
+      trusted-public-keys = [
+        "befrvnk-hermi.cachix.org-1:/TY9OrSSZGxN0AvtjoP5LXYYkt3dIb2Mojqdfvsq+XA="
+        "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+        "hermi-signing:Me8nPXnFEi62cG/h0k4ZjJmnWFT3kzsbWTWpW+YPoHI="
+        "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
+      ];
+    };
 
     # The SD card is small and remote deploys add store paths on every switch.
     # Persistent timers catch up after the Pi has been offline.
@@ -154,5 +171,30 @@ in
     opencode
   ]);
 
-  system.stateVersion = "25.05";
+  # Pull prebuilt closures published by GitHub Actions during the overnight
+  # window. Omit --accept-flake-config so hermi never inherits desktop caches
+  # from flake.nix, and force max-jobs = 0 so cache misses abort instead of
+  # compiling on the Pi.
+  system = {
+    autoUpgrade = {
+      enable = true;
+      flake = "github:befrvnk/nixos-config#hermi";
+      flags = [
+        "--refresh"
+        "--option"
+        "max-jobs"
+        "0"
+      ];
+      dates = "05:00";
+      randomizedDelaySec = "15min";
+      persistent = false;
+      allowReboot = true;
+      rebootWindow = {
+        lower = "04:30";
+        upper = "06:00";
+      };
+    };
+
+    stateVersion = "25.05";
+  };
 }

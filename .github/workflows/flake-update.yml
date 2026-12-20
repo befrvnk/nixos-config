@@ -2,8 +2,9 @@ name: Daily Flake Update
 
 on:
   schedule:
-    # 04:00 UTC (05:00 CET / 06:00 CEST)
-    - cron: "0 4 * * *"
+    # 01:00 UTC (02:00 CET / 03:00 CEST) so CI + hermi cache publish finish
+    # well before hermi's 05:00 local overnight auto-upgrade window.
+    - cron: "0 1 * * *"
   workflow_dispatch:
 
 permissions:
@@ -102,6 +103,9 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    outputs:
+      pushed: ${{ steps.push.outputs.pushed }}
+      sha: ${{ steps.push.outputs.sha }}
     steps:
       - name: Checkout main
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -125,12 +129,14 @@ jobs:
           path: ${{ runner.temp }}/flake-update
 
       - name: Apply, commit, and push updates
+        id: push
         run: |
           patch_dir="${{ runner.temp }}/flake-update"
           git apply --whitespace=nowarn "$patch_dir/update.patch"
 
           if git diff --quiet; then
             echo "Nothing to commit after applying patch."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -140,3 +146,16 @@ jobs:
           git add -u
           git commit -F "$patch_dir/commit-message.txt"
           git push origin HEAD:main
+
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  publish-hermi:
+    needs: [update, verify, commit]
+    if: needs.commit.outputs.pushed == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/hermi-publish.yml
+    with:
+      ref: ${{ needs.commit.outputs.sha }}
+    secrets: inherit
