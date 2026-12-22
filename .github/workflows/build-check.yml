@@ -126,12 +126,14 @@ jobs:
       # noctalia-overview is deliberately excluded: it builds Qt probes plus the
       # VS Code/Emacs closures and is intended as a local pre-push check.
       # runtime-tools runs `go test` against the golden files in tools/*/testdata;
-      # nothing else built here depends on it.
+      # nothing else built here depends on it. kotlin-lsp exercises autoPatchelf
+      # and the launcher (`--version`) on Linux, which no Mac can build.
       - name: Build fast checks
         run: |
           nix build --no-link --accept-flake-config \
             .#checks.x86_64-linux.cache-trust \
             .#checks.x86_64-linux.kernel-provider-compat \
+            .#checks.x86_64-linux.kotlin-lsp \
             .#checks.x86_64-linux.umbriel \
             .#checks.x86_64-linux.noctalia-greeter \
             .#checks.x86_64-linux.noctalia-lock-auth \
@@ -180,8 +182,6 @@ jobs:
       # - cache-trust only asserts during evaluation, which linux-checks already
       #   runs for all systems via `nix flake check --all-systems`.
       # - pi-coding-agent is built as part of pi-package-smoke.
-      # - kotlin-lsp's pinned upstream archive (261.13587.0) returns HTTP 404, so
-      #   it cannot be fetched on a fresh runner; re-add it after a version bump.
       - name: Build Darwin checks
         run: |
           nix build --no-link --accept-flake-config \
@@ -189,6 +189,7 @@ jobs:
             .#checks.aarch64-darwin.google-antigravity \
             .#checks.aarch64-darwin.home-cleanup \
             .#checks.aarch64-darwin.kleinanzeigen \
+            .#checks.aarch64-darwin.kotlin-lsp \
             .#checks.aarch64-darwin.openchamber \
             .#checks.aarch64-darwin.pi-extension-tests \
             .#checks.aarch64-darwin.pi-package-smoke \

@@ -52,6 +52,7 @@ package_updaters=(
   "Supacode:./scripts/update-supacode.sh"
   "Google Antigravity:./scripts/update-google-antigravity.sh"
   "pi coding agent:./scripts/update-pi-coding-agent.sh"
+  "Kotlin LSP:./scripts/update-kotlin-lsp.sh"
 )
 
 failed_updaters=()

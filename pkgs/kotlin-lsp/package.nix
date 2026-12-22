@@ -1,5 +1,5 @@
 # Kotlin Language Server - official LSP from JetBrains
-# Pre-built binary distribution with bundled JetBrains Runtime
+# Standalone IntelliJ server distribution with a bundled JetBrains Runtime
 # https://github.com/Kotlin/kotlin-lsp
 {
   lib,
@@ -8,38 +8,39 @@
   autoPatchelfHook,
   makeWrapper,
   unzip,
-  # Linux runtime dependencies for bundled JRE
+  # Linux runtime dependencies for the native launcher and bundled JBR
   alsa-lib,
-  fontconfig,
   freetype,
   libX11,
   libXext,
   libXi,
   libXrender,
   libXtst,
+  libxkbcommon,
   wayland,
   zlib,
 }:
 
 let
-  version = "261.13587.0";
+  version = "271.4960.0";
 
+  # Each archive's SHA-256 is published next to it as <archive>.sha256.
   platformInfo = {
     x86_64-linux = {
-      platform = "linux-x64";
-      sha256 = "dc0ed2e70cb0d61fdabb26aefce8299b7a75c0dcfffb9413715e92caec6e83ec";
+      suffix = ".tar.gz";
+      sha256 = "97f7b150f2e5fa99ef6839f9aa6c1d2a66a9abcce04b1a6d5ba1379f9ee5ebaf";
     };
     aarch64-linux = {
-      platform = "linux-aarch64";
-      sha256 = "d1dceb000fe06c5e2c30b95e7f4ab01d05101bd03ed448167feeb544a9f1d651";
+      suffix = "-aarch64.tar.gz";
+      sha256 = "d65821b18221e2bcdcc6a482d0567ac178c3e3047d3491f2fead9fc23e55bb56";
     };
     x86_64-darwin = {
-      platform = "mac-x64";
-      sha256 = "a3972f27229eba2c226060e54baea1c958c82c326dfc971bf53f72a74d0564a3";
+      suffix = ".sit";
+      sha256 = "e82dea84a057592512e4073b396a483dbaf98846fe007d27d0a4dd6d82e82a18";
     };
     aarch64-darwin = {
-      platform = "mac-aarch64";
-      sha256 = "d4ea28b22b29cf906fe16d23698a8468f11646a6a66dcb15584f306aaefbee6c";
+      suffix = "-aarch64.sit";
+      sha256 = "075d383fb5401de7c57e71599ea141b83e242f1cf73280676bf742ced5169c7e";
     };
   };
 
@@ -50,155 +51,63 @@ stdenv.mkDerivation {
   inherit version;
 
   src = fetchurl {
-    url = "https://download-cdn.jetbrains.com/kotlin-lsp/${version}/kotlin-lsp-${version}-${info.platform}.zip";
+    url = "https://download.jetbrains.com/language-server/kotlin-server/${version}/kotlin-server-${version}${info.suffix}";
     inherit (info) sha256;
   };
 
   nativeBuildInputs = [
-    unzip
-  ]
-  ++ lib.optionals stdenv.hostPlatform.isLinux [
-    autoPatchelfHook
     makeWrapper
-  ];
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isDarwin [ unzip ]
+  ++ lib.optionals stdenv.hostPlatform.isLinux [ autoPatchelfHook ];
 
   buildInputs = lib.optionals stdenv.hostPlatform.isLinux [
     alsa-lib
-    fontconfig
     freetype
     libX11
     libXext
     libXi
     libXrender
     libXtst
+    libxkbcommon
     stdenv.cc.cc.lib
     wayland
     zlib
   ];
 
-  sourceRoot = ".";
+  # The macOS .sit archives are plain zip files.
+  unpackCmd = lib.optionalString stdenv.hostPlatform.isDarwin ''unzip -q "$curSrc"'';
 
+  sourceRoot = "kotlin-server-${version}";
+
+  # bin/intellij-server is a native launcher that locates the bundled JBR,
+  # VM options and classpath relative to its own (store) path.
   installPhase = ''
-        runHook preInstall
+    runHook preInstall
 
-        mkdir -p $out/libexec/kotlin-lsp
-        cp -r . $out/libexec/kotlin-lsp/
+    mkdir -p $out/libexec
+    cp -r . $out/libexec/kotlin-lsp
+    makeWrapper $out/libexec/kotlin-lsp/bin/intellij-server $out/bin/kotlin-lsp
 
-        # Fix permissions on bundled JRE and launch script
-        chmod +x $out/libexec/kotlin-lsp/kotlin-lsp.sh
-        find $out/libexec/kotlin-lsp/jre -type f -name "*.dylib" -exec chmod +x {} + 2>/dev/null || true
-        find $out/libexec/kotlin-lsp/jre -type f \( -name "java" -o -name "javac" -o -name "keytool" \) -exec chmod +x {} +
-
-        mkdir -p $out/bin
-        cat > $out/bin/kotlin-lsp <<'EOF'
-    #!${stdenv.shell}
-    set -eu
-
-    DIR="@out@/libexec/kotlin-lsp"
-
-    if [ ! -d "$DIR/lib" ]; then
-      echo >&2 "The 'lib' directory does not exist."
-      exit 1
-    fi
-
-    ${
-      if stdenv.hostPlatform.isDarwin then
-        ''
-          LOCAL_JRE_PATH="$DIR/jre/Contents/Home"
-        ''
-      else
-        ''
-          LOCAL_JRE_PATH="$DIR/jre"
-        ''
-    }
-
-    if [ -d "$LOCAL_JRE_PATH" ] && [ -f "$LOCAL_JRE_PATH/bin/java" ]; then
-      JAVA_BIN="$LOCAL_JRE_PATH/bin/java"
-    else
-      echo >&2 "'java' was not found at $LOCAL_JRE_PATH, installation corrupted"
-      exit 1
-    fi
-
-    exec "$JAVA_BIN" \
-      --add-opens java.base/java.io=ALL-UNNAMED \
-      --add-opens java.base/java.lang=ALL-UNNAMED \
-      --add-opens java.base/java.lang.ref=ALL-UNNAMED \
-      --add-opens java.base/java.lang.reflect=ALL-UNNAMED \
-      --add-opens java.base/java.net=ALL-UNNAMED \
-      --add-opens java.base/java.nio=ALL-UNNAMED \
-      --add-opens java.base/java.nio.charset=ALL-UNNAMED \
-      --add-opens java.base/java.text=ALL-UNNAMED \
-      --add-opens java.base/java.time=ALL-UNNAMED \
-      --add-opens java.base/java.util=ALL-UNNAMED \
-      --add-opens java.base/java.util.concurrent=ALL-UNNAMED \
-      --add-opens java.base/java.util.concurrent.atomic=ALL-UNNAMED \
-      --add-opens java.base/java.util.concurrent.locks=ALL-UNNAMED \
-      --add-opens java.base/jdk.internal.vm=ALL-UNNAMED \
-      --add-opens java.base/sun.net.dns=ALL-UNNAMED \
-      --add-opens java.base/sun.nio.ch=ALL-UNNAMED \
-      --add-opens java.base/sun.nio.fs=ALL-UNNAMED \
-      --add-opens java.base/sun.security.ssl=ALL-UNNAMED \
-      --add-opens java.base/sun.security.util=ALL-UNNAMED \
-      --add-opens java.desktop/com.apple.eawt=ALL-UNNAMED \
-      --add-opens java.desktop/com.apple.eawt.event=ALL-UNNAMED \
-      --add-opens java.desktop/com.apple.laf=ALL-UNNAMED \
-      --add-opens java.desktop/com.sun.java.swing=ALL-UNNAMED \
-      --add-opens java.desktop/com.sun.java.swing.plaf.gtk=ALL-UNNAMED \
-      --add-opens java.desktop/java.awt=ALL-UNNAMED \
-      --add-opens java.desktop/java.awt.dnd.peer=ALL-UNNAMED \
-      --add-opens java.desktop/java.awt.event=ALL-UNNAMED \
-      --add-opens java.desktop/java.awt.font=ALL-UNNAMED \
-      --add-opens java.desktop/java.awt.image=ALL-UNNAMED \
-      --add-opens java.desktop/java.awt.peer=ALL-UNNAMED \
-      --add-opens java.desktop/javax.swing=ALL-UNNAMED \
-      --add-opens java.desktop/javax.swing.plaf.basic=ALL-UNNAMED \
-      --add-opens java.desktop/javax.swing.text=ALL-UNNAMED \
-      --add-opens java.desktop/javax.swing.text.html=ALL-UNNAMED \
-      --add-opens java.desktop/sun.awt=ALL-UNNAMED \
-      --add-opens java.desktop/sun.awt.X11=ALL-UNNAMED \
-      --add-opens java.desktop/sun.awt.datatransfer=ALL-UNNAMED \
-      --add-opens java.desktop/sun.awt.image=ALL-UNNAMED \
-      --add-opens java.desktop/sun.awt.windows=ALL-UNNAMED \
-      --add-opens java.desktop/sun.font=ALL-UNNAMED \
-      --add-opens java.desktop/sun.java2d=ALL-UNNAMED \
-      --add-opens java.desktop/sun.lwawt=ALL-UNNAMED \
-      --add-opens java.desktop/sun.lwawt.macosx=ALL-UNNAMED \
-      --add-opens java.desktop/sun.swing=ALL-UNNAMED \
-      --add-opens java.management/sun.management=ALL-UNNAMED \
-      --add-opens jdk.attach/sun.tools.attach=ALL-UNNAMED \
-      --add-opens jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED \
-      --add-opens jdk.internal.jvmstat/sun.jvmstat.monitor=ALL-UNNAMED \
-      --add-opens jdk.jdi/com.sun.tools.jdi=ALL-UNNAMED \
-      --enable-native-access=ALL-UNNAMED \
-      -Djdk.lang.Process.launchMechanism=FORK \
-      -Djava.awt.headless=true \
-      -cp "$DIR/lib/*" com.jetbrains.ls.kotlinLsp.KotlinLspServerKt "$@"
-    EOF
-        substituteInPlace $out/bin/kotlin-lsp --replace-fail '@out@' "$out"
-        chmod +x $out/bin/kotlin-lsp
-
-        runHook postInstall
+    runHook postInstall
   '';
 
-  # Don't strip the bundled JRE
+  # Don't strip the bundled JBR or the signed macOS launchers
   dontStrip = true;
 
   doInstallCheck = true;
   installCheckPhase = ''
-    test -x "$out/bin/kotlin-lsp"
-    test -f "$out/libexec/kotlin-lsp/kotlin-lsp.sh"
+    runHook preInstallCheck
+    $out/bin/kotlin-lsp --version | grep -F "${version}"
+    runHook postInstallCheck
   '';
 
   meta = {
     description = "Official Kotlin Language Server from JetBrains";
     homepage = "https://github.com/Kotlin/kotlin-lsp";
     license = lib.licenses.asl20;
-    platforms = [
-      "x86_64-linux"
-      "aarch64-linux"
-      "x86_64-darwin"
-      "aarch64-darwin"
-    ];
+    platforms = builtins.attrNames platformInfo;
     mainProgram = "kotlin-lsp";
+    sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
   };
 }
