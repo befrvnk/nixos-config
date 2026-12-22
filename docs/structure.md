@@ -179,7 +179,9 @@ scripts/
 The checks live in `checks/` and are wired up by `flake.nix`; `nix flake check`
 evaluates them. CI (`.github/workflows/build-check.yml`) evaluates every check
 for all systems, lints with nixfmt, statix, deadnix and shellcheck, and builds
-the cheap Linux subset plus the Darwin package and test checks explicitly.
+the cheap Linux subset plus the Darwin package and test checks explicitly. On a
+push to `main`, its final job calls `hermi-publish.yml` to push the `hermi`
+closure to Cachix, but only after every check has passed.
 `.github/workflows/flake-update.yml` runs `scripts/flake-update.sh` daily at
 04:00 UTC (and on manual dispatch), verifies the resulting patch through
 `build-check.yml` on both Linux and Darwin, and commits to `main` only if all

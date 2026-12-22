@@ -57,10 +57,10 @@ overnight:
    `pkgs/openchamber/package.nix`, then calls `.github/workflows/build-check.yml`,
    whose `hermi-check` job builds `nixosConfigurations.hermi.config.system.build.toplevel`
    natively on `ubuntu-24.04-arm` without secrets.
-2. **Signed cache publish (`main` only)**:
-   After `flake-update.yml` pushes to `main` — or on any manual push to `main`
-   touching `hosts/hermi/**`, `pkgs/openchamber/**`, `flake.nix`, or `flake.lock` —
-   `.github/workflows/hermi-publish.yml` builds the `hermi` toplevel on
+2. **Signed cache publish (`main` only, after CI passes)**:
+   After `flake-update.yml` pushes to `main`, or after every check in
+   `build-check.yml` (Linux, Darwin and `hermi-check`) passes for a manual push
+   to `main`, `.github/workflows/hermi-publish.yml` builds the `hermi` toplevel on
    `ubuntu-24.04-arm` inside the `main`-only GitHub Environment `hermi-deploy`,
    signs the runtime closure with the self-managed `CACHIX_SIGNING_KEY`, and
    pushes the delta to `https://befrvnk-hermi.cachix.org` using `CACHIX_AUTH_TOKEN`.

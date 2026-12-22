@@ -23,7 +23,9 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
+  # Pushes to main queue instead of cancelling: publish-hermi runs inside this
+  # run, and cancelling it mid-publish would leave main's closure unpublished.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   linux-checks:
@@ -229,3 +231,15 @@ jobs:
 
       - name: Build hermi NixOS configuration
         run: nix build .#nixosConfigurations.hermi.config.system.build.toplevel --no-link
+
+  publish-hermi:
+    # Publish only commits that passed every check. Flake-update calls this
+    # workflow from a schedule/dispatch event and publishes after committing.
+    needs: [linux-checks, darwin-checks, hermi-check]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/hermi-publish.yml
+    with:
+      ref: ${{ github.sha }}
+    secrets: inherit

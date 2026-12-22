@@ -1,15 +1,9 @@
 name: Publish Hermi Binary Cache
 
+# Called by build-check.yml after all checks pass on a push to main, and by
+# flake-update.yml after it commits. A plain push trigger would publish
+# commits whose checks failed.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "hosts/hermi/**"
-      - "pkgs/openchamber/**"
-      - "flake.nix"
-      - "flake.lock"
-      - ".github/workflows/hermi-publish.yml"
   workflow_dispatch:
   workflow_call:
     inputs:
