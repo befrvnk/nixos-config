@@ -92,10 +92,11 @@ gh api -X POST repos/befrvnk/nixos-config/environments/hermi-deploy/deployment-b
   -f name=main -f type=branch
 ```
 
-To trigger a cached upgrade manually from your Framework or MacBook (available
-both globally in Nushell and in the devenv shell):
+To check `hermi`'s status or trigger a cached upgrade manually from your
+Framework or MacBook (available both globally and in the devenv shell):
 
 ```bash
+hermi-status
 hermi-update
 ```
 

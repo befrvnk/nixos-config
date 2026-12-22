@@ -248,6 +248,7 @@ in
       echo "  hermi-deploy              - Build locally and deploy hermi config via nh"
       echo "  hermi-image               - Build hermi SD image"
     ''}
+    echo "  hermi-status [host]       - Show hermi generation, kernel, uptime & hardware stats"
     echo "  hermi-update [host]       - Trigger hermi's cached nixos-upgrade over SSH"
     echo "  clean [N]                 - Clean old generations (default: keep 5)"
     echo "  flake-update              - Update flake inputs and package metadata"
@@ -324,6 +325,12 @@ in
 
     flake-update.exec = ''
       PATH="${pkgs.gh}/bin:$PATH" ./scripts/flake-update.sh
+    '';
+
+    # Show hermi's running generation, kernel, uptime, hardware stats, and service status.
+    # Usage: hermi-status [host]  (default target: hermi)
+    hermi-status.exec = ''
+      ./scripts/hermi-status.sh "$@"
     '';
 
     # Trigger hermi's cached nixos-upgrade.service over SSH and show status.
