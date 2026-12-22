@@ -43,10 +43,12 @@ The upload logic lives in `scripts/publish-r2-cache.sh`:
    in seconds.
 2. Builds only uncached targets, walks their runtime closure, and filters out
    any store path already served by `cache.nixos.org` or `nix-cache.befrvnk.dev`.
-3. Signs and uploads the remaining paths directly to R2 via `nix copy`
-   (`s3://nix-cache`, `region=auto`, `compression=zstd`), setting
-   `AWS_REQUEST_CHECKSUM_CALCULATION=when_required` and
-   `AWS_RESPONSE_CHECKSUM_VALIDATION=when_required` for R2 compatibility.
+3. Stages signed `zstd`-compressed NARs into a local `file://` binary cache via
+   `nix copy` (avoiding `nix copy --no-recursive` reference-integrity errors
+   against upstream `cache.nixos.org` dependencies), then uploads only the
+   filtered `.nar.zst` and `.narinfo` pairs to R2 with `aws s3 cp` (NAR before
+   `.narinfo` for atomic visibility, with `AWS_REQUEST_CHECKSUM_CALCULATION=when_required`
+   and `AWS_RESPONSE_CHECKSUM_VALIDATION=when_required`).
 
 ## GitHub Environment Secrets & Variables
 

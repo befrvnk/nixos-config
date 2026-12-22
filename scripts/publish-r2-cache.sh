@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Build missing flake targets and upload their non-upstream runtime closure
-# paths to the Cloudflare R2 Nix binary cache (signed with NIX_CACHE_SIGNING_KEY).
+# Build missing flake targets, stage signed zstd NARs locally, and upload only
+# non-upstream runtime closure paths to the Cloudflare R2 Nix binary cache.
 set -euo pipefail
 
 if [ "$#" -lt 1 ]; then
@@ -15,7 +15,6 @@ fi
 
 R2_BUCKET="${R2_BUCKET:-nix-cache}"
 R2_PUBLIC_URL="${R2_PUBLIC_URL:-https://nix-cache.befrvnk.dev}"
-R2_PRIORITY="${R2_PRIORITY:-42}"
 
 narinfo_exists() {
   local base_url="$1"
@@ -23,6 +22,14 @@ narinfo_exists() {
   local hash="${store_path#/nix/store/}"
   hash="${hash%%-*}"
   curl -fsI --max-time 15 --retry 2 --retry-delay 2 "${base_url}/${hash}.narinfo" >/dev/null 2>&1
+}
+
+run_aws() {
+  if command -v aws >/dev/null 2>&1; then
+    aws "$@"
+  else
+    nix shell --accept-flake-config --inputs-from . nixpkgs#awscli2 --command aws "$@"
+  fi
 }
 
 missing_refs=()
@@ -89,23 +96,58 @@ if [ "${#to_upload[@]}" -eq 0 ]; then
   exit 0
 fi
 
-echo "Signing and uploading ${#to_upload[@]} store path(s) to s3://${R2_BUCKET}..."
+# Determinate Nix enforces referential integrity on `nix copy --no-recursive`
+# into a remote binary cache even when references live in cache.nixos.org.
+# Stage the closure into a local file:// binary cache so Nix handles NAR
+# compression and signing natively, then upload only the non-upstream paths.
 umask 077
-key_file="$(mktemp)"
-trap 'rm -f "${key_file}"' EXIT
+work_dir="$(mktemp -d)"
+trap 'rm -rf "${work_dir}"' EXIT
+key_file="${work_dir}/signing.key"
+stage_dir="${work_dir}/cache"
 printf '%s\n' "${NIX_CACHE_SIGNING_KEY}" >"${key_file}"
+
+echo "Staging signed binary cache artifacts for ${#missing_paths[@]} target(s)..."
+nix copy \
+  --to "file://${stage_dir}?compression=zstd&parallel-compression=true&secret-key=${key_file}" \
+  "${missing_paths[@]}"
+rm -f "${key_file}"
 
 export AWS_ACCESS_KEY_ID="${R2_ACCESS_KEY_ID}"
 export AWS_SECRET_ACCESS_KEY="${R2_SECRET_ACCESS_KEY}"
 # Cloudflare R2 rejects AWS SDK v2 default flexible checksum trailers on PUT.
 export AWS_REQUEST_CHECKSUM_CALCULATION="when_required"
 export AWS_RESPONSE_CHECKSUM_VALIDATION="when_required"
+endpoint_url="https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
 
-store_uri="s3://${R2_BUCKET}?scheme=https&endpoint=${R2_ACCOUNT_ID}.r2.cloudflarestorage.com&region=auto&compression=zstd&parallel-compression=true&priority=${R2_PRIORITY}&secret-key=${key_file}"
+echo "Uploading ${#to_upload[@]} non-upstream store path(s) to s3://${R2_BUCKET}..."
+for path in "${to_upload[@]}"; do
+  hash="${path#/nix/store/}"
+  hash="${hash%%-*}"
+  narinfo="${stage_dir}/${hash}.narinfo"
+  nar_url="$(awk '/^URL: / { print $2; exit }' "${narinfo}")"
+  if [ -z "${nar_url}" ] || [ ! -f "${stage_dir}/${nar_url}" ]; then
+    echo "Error: missing staged NAR for ${path}" >&2
+    exit 1
+  fi
 
-nix copy --no-recursive --to "${store_uri}" "${to_upload[@]}"
+  # Upload NAR before .narinfo so clients never observe a dangling .narinfo.
+  run_aws s3 cp \
+    --endpoint-url "${endpoint_url}" \
+    --region auto \
+    --content-type "application/x-nix-nar" \
+    --only-show-errors \
+    "${stage_dir}/${nar_url}" \
+    "s3://${R2_BUCKET}/${nar_url}"
 
-rm -f "${key_file}"
+  run_aws s3 cp \
+    --endpoint-url "${endpoint_url}" \
+    --region auto \
+    --content-type "text/x-nix-narinfo" \
+    --only-show-errors \
+    "${narinfo}" \
+    "s3://${R2_BUCKET}/${hash}.narinfo"
+done
 
 echo "Verifying public availability at ${R2_PUBLIC_URL}..."
 for path in "${to_upload[@]}"; do
