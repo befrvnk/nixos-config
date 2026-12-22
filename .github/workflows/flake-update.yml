@@ -2,9 +2,10 @@ name: Daily Flake Update
 
 on:
   schedule:
-    # 01:00 UTC (02:00 CET / 03:00 CEST) so CI + hermi cache publish finish
-    # well before hermi's 05:00 local overnight auto-upgrade window.
-    - cron: "0 1 * * *"
+    # 21:37 UTC (22:37 CET / 23:37 CEST). GitHub delays top-of-hour schedules
+    # under load (01:00 runs started ~6 h late), so use an off-hour minute and
+    # leave hours of slack before hermi's 05:00 Europe/Berlin auto-upgrade.
+    - cron: "37 21 * * *"
   workflow_dispatch:
 
 permissions:

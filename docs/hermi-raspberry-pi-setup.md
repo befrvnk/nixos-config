@@ -52,11 +52,14 @@ NixOS rebuild.
 Instead, native ARM64 runners build and sign the closure and `hermi` pulls it
 overnight:
 
-1. **Daily flake update (`01:00 UTC` / `02:00 CET` / `03:00 CEST`)**:
+1. **Daily flake update (`21:37 UTC` / `22:37 CET` / `23:37 CEST`)**:
    `.github/workflows/flake-update.yml` updates `flake.lock` and
    `pkgs/openchamber/package.nix`, then calls `.github/workflows/build-check.yml`,
    whose `hermi-check` job builds `nixosConfigurations.hermi.config.system.build.toplevel`
-   natively on `ubuntu-24.04-arm` without secrets.
+   natively on `ubuntu-24.04-arm` without secrets. GitHub can start scheduled
+   runs hours late; if the publish has not finished by 05:00, `hermi` either
+   stays on the previous published commit or aborts on the cache miss and
+   retries the next night.
 2. **Signed cache publish (`main` only, after CI passes)**:
    After `flake-update.yml` pushes to `main`, or after every check in
    `build-check.yml` (Linux, Darwin and `hermi-check`) passes for a manual push
