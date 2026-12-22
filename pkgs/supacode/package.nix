@@ -11,11 +11,11 @@ let
 in
 stdenvNoCC.mkDerivation rec {
   pname = "supacode";
-  version = "0.11.11";
+  version = "0.11.12";
 
   src = fetchzip {
     url = "https://github.com/supabitapp/supacode/releases/download/v${version}/supacode.app.zip";
-    hash = "sha256-BZ89sReFBI6RohxijlnrQjVQgpn8Jmcy9w1eGg2Xa98=";
+    hash = "sha256-T7JdvTdzTIF8UK4jv14LIjpXnm8RF+CyPgEGNZ10O6s=";
     stripRoot = false;
   };
 
