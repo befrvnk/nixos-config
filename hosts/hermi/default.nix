@@ -36,6 +36,11 @@ in
   nix = {
     settings = {
       accept-flake-config = false;
+      # NixOS marks the system toplevel (and other trivial builders)
+      # allowSubstitutes = false. With autoUpgrade's max-jobs = 0 Nix would then
+      # refuse to realise it ("Cannot build") instead of fetching it from
+      # befrvnk-hermi.cachix.org, where hermi-publish pushes the whole closure.
+      always-allow-substitutes = true;
       experimental-features = [
         "nix-command"
         "flakes"
@@ -174,7 +179,7 @@ in
   # Pull prebuilt closures published by GitHub Actions during the overnight
   # window. Omit --accept-flake-config so hermi never inherits desktop caches
   # from flake.nix, and force max-jobs = 0 so cache misses abort instead of
-  # compiling on the Pi.
+  # compiling on the Pi (needs nix.settings.always-allow-substitutes above).
   system = {
     autoUpgrade = {
       enable = true;

@@ -70,6 +70,9 @@ overnight:
    substitutes from `cache.nixos.org` (priority 40), `nixos-raspberrypi.cachix.org`
    (priority 41), and `befrvnk-hermi.cachix.org` (priority 50). If any path is
    uncached, `max-jobs = 0` aborts cleanly instead of compiling on the Pi.
+   `always-allow-substitutes = true` is required for this: NixOS marks the
+   system toplevel `allowSubstitutes = false`, so without it Nix fails with
+   `Cannot build '…-nixos-system-hermi-….drv'` even when the cache has it.
    `allowReboot = true` reboots automatically inside `04:30`–`06:00` only when
    the kernel, initrd, or kernel modules changed; userland-only updates switch
    without rebooting.

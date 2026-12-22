@@ -33,9 +33,10 @@ in
         && autoUpgrade.rebootWindow.upper == "06:00"
         && builtins.elem "max-jobs" autoUpgrade.flags
         && builtins.elem "0" autoUpgrade.flags
+        && (nixSettings.always-allow-substitutes or false)
         && !(builtins.elem "--accept-flake-config" autoUpgrade.flags)
       )
-      "hermi autoUpgrade must pull from main overnight with max-jobs=0, rebootWindow, and without --accept-flake-config";
+      "hermi autoUpgrade must pull from main overnight with max-jobs=0 and always-allow-substitutes, rebootWindow, and without --accept-flake-config";
     assert pkgs.lib.assertMsg
       (
         hermi.time.timeZone == "Europe/Berlin"
