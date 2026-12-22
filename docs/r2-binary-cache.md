@@ -50,6 +50,23 @@ The upload logic lives in `scripts/publish-r2-cache.sh`:
    `.narinfo` for atomic visibility, with `AWS_REQUEST_CHECKSUM_CALCULATION=when_required`
    and `AWS_RESPONSE_CHECKSUM_VALIDATION=when_required`).
 
+## Garbage Collection
+
+`.github/workflows/r2-cache-gc.yml` runs `scripts/gc-r2-cache.sh` weekly
+(Sundays at `03:23 UTC`, and on manual `workflow_dispatch` with optional
+`dry-run` and `retention-days` inputs) inside `nix-cache-publish` (without
+passing `NIX_CACHE_SIGNING_KEY`):
+
+1. Evaluates the shared active `main` targets from `scripts/r2-cache-targets.sh`
+   (both Linux and Darwin) and marks their `.narinfo` entries in R2 as roots.
+2. Marks every `.narinfo` newer than `retention-days` (default `30` days) as a
+   root so recent rollbacks and in-flight PRs stay cached.
+3. Walks transitive `References:` inside R2 to mark all reachable `.narinfo`
+   and `nar/*.nar.zst` objects, always preserving `nix-cache-info` and any
+   unreferenced `nar/*` younger than 24 hours (protects in-flight uploads).
+4. Sweeps unreferenced `.narinfo` files first, then unreferenced `nar/*`
+   objects, so clients never observe a `.narinfo` pointing to a missing NAR.
+
 ## GitHub Environment Secrets & Variables
 
 The `nix-cache-publish` environment (`Settings -> Environments`) requires:

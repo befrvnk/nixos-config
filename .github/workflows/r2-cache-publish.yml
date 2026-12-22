@@ -84,13 +84,8 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
         run: |
-          ./scripts/publish-r2-cache.sh \
-            .#nixosConfigurations.framework.config.home-manager.users.frank.programs.noctalia.package \
-            .#nixosConfigurations.framework.config.home-manager.users.frank.programs.hunk.package \
-            .#nixosConfigurations.framework.config.services.bootvine.package \
-            .#checks.x86_64-linux.runtime-tools \
-            .#checks.x86_64-linux.home-cleanup \
-            .#checks.x86_64-linux.kleinanzeigen
+          source ./scripts/r2-cache-targets.sh
+          ./scripts/publish-r2-cache.sh "${R2_LINUX_TARGETS[@]}"
 
   publish-darwin:
     if: ${{ inputs.darwin != false }}
@@ -116,9 +111,5 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
         run: |
-          ./scripts/publish-r2-cache.sh \
-            .#checks.aarch64-darwin.falcon-observer \
-            .#checks.aarch64-darwin.runtime-tools \
-            .#checks.aarch64-darwin.home-cleanup \
-            .#checks.aarch64-darwin.kleinanzeigen \
-            .#darwinConfigurations.macbook.config.home-manager.users.frank.programs.hunk.package
+          source ./scripts/r2-cache-targets.sh
+          ./scripts/publish-r2-cache.sh "${R2_DARWIN_TARGETS[@]}"

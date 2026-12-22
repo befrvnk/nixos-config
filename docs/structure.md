@@ -163,7 +163,9 @@ shared/
 ```text
 scripts/
 ├── flake-update.sh            # Shared runner for `flake-update` (devenv + daily CI)
+├── gc-r2-cache.sh             # Weekly mark-and-sweep GC for the Cloudflare R2 cache
 ├── publish-r2-cache.sh        # Signs and uploads compiled FOSS packages to Cloudflare R2
+├── r2-cache-targets.sh        # Shared Linux/Darwin target list for R2 publish and GC
 ├── update-*.sh                # Package update scripts called by `flake-update.sh`
 ├── smoke-test-pi-package.sh   # Pi package smoke test
 ├── falcon-report.sh           # Falcon observer session report

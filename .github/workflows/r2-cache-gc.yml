@@ -1,0 +1,71 @@
+name: Garbage Collect R2 Binary Cache
+
+# Weekly mark-and-sweep GC for https://nix-cache.befrvnk.dev. Keeps
+# nix-cache-info, every active main target (Linux + Darwin) plus its transitive
+# R2 references, and any object newer than the retention grace window.
+on:
+  schedule:
+    # Sundays at 03:23 UTC (off-hour minute to avoid top-of-hour runner queues).
+    - cron: "23 3 * * 0"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Report objects that would be deleted without removing them"
+        required: false
+        type: boolean
+        default: false
+      retention-days:
+        description: "Keep unreferenced objects newer than this many days"
+        required: false
+        type: string
+        default: "30"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r2-cache-gc
+  cancel-in-progress: false
+
+jobs:
+  gc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Uses the same main-only environment as publishing; NIX_CACHE_SIGNING_KEY
+    # is intentionally not passed into this job.
+    environment: nix-cache-publish
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: main
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+
+      # Evaluating framework's Home Manager profile references hunk's bun2nix
+      # subdirectory, which must exist in the store on a fresh Linux runner.
+      - name: Realise bun2nix cache-entry-creator source
+        run: |
+          for i in 1 2 3; do
+            if nix eval --raw --impure --accept-flake-config --expr '
+              builtins.path {
+                path = (builtins.getFlake (toString ./.)).inputs.hunk.inputs.bun2nix + "/programs/cache-entry-creator";
+                name = "cache-entry-creator";
+              }
+            '; then
+              exit 0
+            fi
+            echo "flake input fetch failed (attempt $i of 3)"
+            [ "$i" -lt 3 ] && sleep 60
+          done
+          exit 1
+
+      - name: Garbage collect unreferenced R2 cache entries
+        env:
+          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_GC_DRY_RUN: ${{ inputs.dry-run == true && 'true' || 'false' }}
+          R2_GC_RETENTION_DAYS: ${{ inputs.retention-days || '30' }}
+        run: ./scripts/gc-r2-cache.sh
