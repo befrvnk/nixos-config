@@ -245,9 +245,10 @@ in
       echo "  generations               - List NixOS generations"
       echo "  tpm-rekey                 - Re-enroll TPM key for LUKS auto-unlock"
       echo "  wifi-debug                - Capture WiFi debug logs (run if WiFi fails)"
-      echo "  hermi-update             - Deploy updated hermi (Raspberry Pi) config"
-      echo "  hermi-image              - Build hermi SD image"
+      echo "  hermi-deploy              - Build locally and deploy hermi config via nh"
+      echo "  hermi-image               - Build hermi SD image"
     ''}
+    echo "  hermi-update [host]       - Trigger hermi's cached nixos-upgrade over SSH"
     echo "  clean [N]                 - Clean old generations (default: keep 5)"
     echo "  flake-update              - Update flake inputs and package metadata"
     echo "  test-pi-extensions        - Run pi extension tests"
@@ -323,6 +324,15 @@ in
 
     flake-update.exec = ''
       PATH="${pkgs.gh}/bin:$PATH" ./scripts/flake-update.sh
+    '';
+
+    # Trigger hermi's cached nixos-upgrade.service over SSH and show status.
+    # Works from both NixOS and Darwin without building locally.
+    # Usage: hermi-update [host]  (default target: hermi)
+    hermi-update.exec = ''
+      target="''${1:-hermi}"
+      echo "+ ssh $target 'sudo systemctl start nixos-upgrade.service ...'"
+      ssh "$target" 'sudo systemctl start nixos-upgrade.service; rc=$?; journalctl -u nixos-upgrade -n 30 --no-pager; echo "openchamber: $(systemctl is-active openchamber.service)"; exit $rc'
     '';
 
   }
@@ -433,11 +443,11 @@ in
       sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=0+2+7+12 --wipe-slot=tpm2 /dev/nvme0n1p2
     '';
 
-    # Deploy the hermi Raspberry Pi configuration from this machine.
+    # Build and deploy the hermi Raspberry Pi configuration directly from this machine.
     # The build runs locally (aarch64 via QEMU/binfmt emulation), the closure
     # is copied to the Pi and activated there under its passwordless sudo.
-    # Usage: hermi-update [user@host]  (default target: frank@hermi)
-    hermi-update.exec = ''
+    # Usage: hermi-deploy [user@host]  (default target: frank@hermi)
+    hermi-deploy.exec = ''
       target="''${1:-frank@hermi}"
       echo "+ ${pkgs.nh}/bin/nh os switch --hostname hermi --target-host $target --elevation-strategy passwordless --accept-flake-config $HOME/nixos-config"
       ${pkgs.nh}/bin/nh os switch \

@@ -269,6 +269,11 @@ _:
         bash -c $"nohup ($cmd) >/dev/null 2>&1 & disown"
         print $"($app) launched"
       }
+
+      # Trigger hermi's cached NixOS auto-upgrade over SSH and report status
+      def hermi-update [target: string = "hermi"] {
+        ^ssh $target 'sudo systemctl start nixos-upgrade.service; rc=$?; journalctl -u nixos-upgrade -n 30 --no-pager; echo "openchamber: $(systemctl is-active openchamber.service)"; exit $rc'
+      }
     '';
   };
 

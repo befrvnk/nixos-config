@@ -92,7 +92,14 @@ gh api -X POST repos/befrvnk/nixos-config/environments/hermi-deploy/deployment-b
   -f name=main -f type=branch
 ```
 
-To verify or trigger an upgrade manually on `hermi`:
+To trigger a cached upgrade manually from your Framework or MacBook (available
+both globally in Nushell and in the devenv shell):
+
+```bash
+hermi-update
+```
+
+Or inspect/trigger it directly on `hermi`:
 
 ```bash
 systemctl status nixos-upgrade.timer nixos-upgrade.service
@@ -110,11 +117,10 @@ nix build .#nixosConfigurations.hermi.config.system.build.sdImage \
   --accept-flake-config
 ```
 
-For an installed Pi, deploy manually from the Framework (required once to
-bootstrap `system.autoUpgrade`, or anytime you want an immediate local deploy):
+For an installed Pi, build and deploy uncommitted changes directly from the Framework:
 
 ```bash
-hermi-update
+hermi-deploy
 ```
 
 Or rebuild from a checkout on hermi:
