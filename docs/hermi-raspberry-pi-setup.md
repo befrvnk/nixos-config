@@ -77,6 +77,18 @@ overnight:
    the kernel, initrd, or kernel modules changed; userland-only updates switch
    without rebooting.
 
+The `hermi-deploy` environment (repository Settings → Environments) holds the
+`CACHIX_AUTH_TOKEN` and `CACHIX_SIGNING_KEY` secrets. Its deployment branch
+policy allows only `main`, so runs from other branches or pull requests cannot
+read them. Recreate the policy with:
+
+```bash
+gh api -X PUT repos/befrvnk/nixos-config/environments/hermi-deploy \
+  --input - <<<'{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+gh api -X POST repos/befrvnk/nixos-config/environments/hermi-deploy/deployment-branch-policies \
+  -f name=main -f type=branch
+```
+
 To verify or trigger an upgrade manually on `hermi`:
 
 ```bash

@@ -31,7 +31,8 @@ jobs:
     runs-on: ubuntu-24.04-arm
     # Matches hermi-check: room for a kernel compile on an upstream cache miss.
     timeout-minutes: 180
-    # Restricts CACHIX_AUTH_TOKEN and CACHIX_SIGNING_KEY to protected main runs only.
+    # The environment's deployment branch policy allows only `main`, so the
+    # Cachix secrets are unavailable to runs from any other branch or PR.
     environment: hermi-deploy
     steps:
       - name: Checkout repository
