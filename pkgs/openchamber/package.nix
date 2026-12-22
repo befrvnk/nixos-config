@@ -104,9 +104,11 @@ else
           cp -a ${appimageContents}/resources/app.asar.unpacked/. $out/
         '';
 
+    webCli = "${webAsar}/node_modules/@openchamber/web/build/bin/cli.js";
+
     webWrapper = writeShellScriptBin "openchamber-web" ''
       export ELECTRON_RUN_AS_NODE=1
-      exec ${unwrapped}/bin/${pname} ${webAsar}/node_modules/@openchamber/web/bin/cli.js "$@"
+      exec ${unwrapped}/bin/${pname} ${webCli} "$@"
     '';
 
     unwrapped = appimageTools.wrapType2 {
@@ -140,5 +142,6 @@ else
       test -e $out/share/applications/${pname}.desktop
       test -e $out/share/icons/hicolor/512x512/apps/${pname}.png
       test -x $out/bin/openchamber-web
+      test -f ${webCli}
     '';
   }
