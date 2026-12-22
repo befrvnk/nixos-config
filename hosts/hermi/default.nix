@@ -39,7 +39,7 @@ in
       # NixOS marks the system toplevel (and other trivial builders)
       # allowSubstitutes = false. With autoUpgrade's max-jobs = 0 Nix would then
       # refuse to realise it ("Cannot build") instead of fetching it from
-      # befrvnk-hermi.cachix.org, where hermi-publish pushes the whole closure.
+      # nix-cache.befrvnk.dev, where hermi-publish pushes the closure delta.
       always-allow-substitutes = true;
       experimental-features = [
         "nix-command"
@@ -49,15 +49,15 @@ in
       # Prefer official caches over the CI cache (cache.nixos.org defaults to 40).
       extra-substituters = [
         "https://nixos-raspberrypi.cachix.org?priority=41"
-        "https://befrvnk-hermi.cachix.org?priority=50"
+        "https://nix-cache.befrvnk.dev?priority=50"
       ];
 
       # Trust the Framework's local deploy key, upstream caches, and the
-      # self-managed GitHub Actions CI signing key. See docs/hermi-raspberry-pi-setup.md.
+      # self-managed Cloudflare R2 CI signing key. See docs/hermi-raspberry-pi-setup.md.
       trusted-public-keys = [
-        "befrvnk-hermi.cachix.org-1:/TY9OrSSZGxN0AvtjoP5LXYYkt3dIb2Mojqdfvsq+XA="
         "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
         "hermi-signing:Me8nPXnFEi62cG/h0k4ZjJmnWFT3kzsbWTWpW+YPoHI="
+        "nix-cache.befrvnk.dev-1:GV3GIMduyAOH+SEGNr6kCS8xxQnjAYfhFg0IMJM2XBo="
         "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
       ];
     };

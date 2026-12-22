@@ -6,7 +6,7 @@ let
   nixSettings = hermi.nix.settings;
   substituters = nixSettings.extra-substituters or [ ];
   publicKeys = nixSettings.trusted-public-keys or [ ];
-  ciPublicKey = "befrvnk-hermi.cachix.org-1:/TY9OrSSZGxN0AvtjoP5LXYYkt3dIb2Mojqdfvsq+XA=";
+  ciPublicKey = "nix-cache.befrvnk.dev-1:GV3GIMduyAOH+SEGNr6kCS8xxQnjAYfhFg0IMJM2XBo=";
 in
 {
   openchamber-sandbox =
@@ -42,7 +42,7 @@ in
         hermi.time.timeZone == "Europe/Berlin"
         && !(nixSettings.accept-flake-config or true)
         && builtins.elem "https://nixos-raspberrypi.cachix.org?priority=41" substituters
-        && builtins.elem "https://befrvnk-hermi.cachix.org?priority=50" substituters
+        && builtins.elem "https://nix-cache.befrvnk.dev?priority=50" substituters
         && builtins.elem ciPublicKey publicKeys
       )
       "hermi must pin Europe/Berlin timezone, disable flake nixConfig acceptance, and trust prioritized binary caches";

@@ -15,6 +15,15 @@ fi
 
 R2_BUCKET="${R2_BUCKET:-nix-cache}"
 R2_PUBLIC_URL="${R2_PUBLIC_URL:-https://nix-cache.befrvnk.dev}"
+# Space-separated list of upstream caches whose paths should not be mirrored
+# into R2 (e.g. add https://nixos-raspberrypi.cachix.org for hermi).
+R2_UPSTREAM_CACHES="${R2_UPSTREAM_CACHES:-https://cache.nixos.org}"
+NIX_ACCEPT_FLAKE_CONFIG="${NIX_ACCEPT_FLAKE_CONFIG:-true}"
+
+nix_flake_flags=()
+if [ "${NIX_ACCEPT_FLAKE_CONFIG}" = "true" ]; then
+  nix_flake_flags+=(--accept-flake-config)
+fi
 
 narinfo_exists() {
   local base_url="$1"
@@ -24,11 +33,22 @@ narinfo_exists() {
   curl -fsI --max-time 15 --retry 2 --retry-delay 2 "${base_url}/${hash}.narinfo" >/dev/null 2>&1
 }
 
+in_any_upstream() {
+  local store_path="$1"
+  local cache
+  for cache in ${R2_UPSTREAM_CACHES}; do
+    if narinfo_exists "${cache}" "${store_path}"; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 run_aws() {
   if command -v aws >/dev/null 2>&1; then
     aws "$@"
   else
-    nix shell --accept-flake-config --inputs-from . nixpkgs#awscli2 --command aws "$@"
+    nix shell "${nix_flake_flags[@]}" --inputs-from . nixpkgs#awscli2 --command aws "$@"
   fi
 }
 
@@ -37,12 +57,12 @@ missing_paths=()
 cached_paths=()
 
 for ref in "$@"; do
-  out_path="$(nix eval --raw --accept-flake-config "${ref}.outPath")"
+  out_path="$(nix eval --raw "${nix_flake_flags[@]}" "${ref}.outPath")"
   if narinfo_exists "${R2_PUBLIC_URL}" "${out_path}"; then
     echo "Already cached in R2: ${out_path}"
     cached_paths+=("${out_path}")
-  elif narinfo_exists "https://cache.nixos.org" "${out_path}"; then
-    echo "Already cached in cache.nixos.org: ${out_path}"
+  elif in_any_upstream "${out_path}"; then
+    echo "Already cached upstream: ${out_path}"
     cached_paths+=("${out_path}")
   else
     echo "Missing from R2: ${out_path} (${ref})"
@@ -52,7 +72,7 @@ for ref in "$@"; do
 done
 
 if [ "${#missing_refs[@]}" -eq 0 ]; then
-  echo "All ${#cached_paths[@]} target(s) are already cached at ${R2_PUBLIC_URL}."
+  echo "All ${#cached_paths[@]} target(s) are already cached."
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     {
       echo "### R2 binary cache (${R2_PUBLIC_URL})"
@@ -63,7 +83,7 @@ if [ "${#missing_refs[@]}" -eq 0 ]; then
 fi
 
 echo "Building ${#missing_refs[@]} uncached target(s)..."
-nix build --no-link --accept-flake-config "${missing_refs[@]}"
+nix build --no-link "${nix_flake_flags[@]}" "${missing_refs[@]}"
 
 closure_paths=()
 while IFS= read -r path; do
@@ -78,26 +98,29 @@ done < <(
   # shellcheck disable=SC2016
   printf '%s\0' "${closure_paths[@]}" | xargs -0 -P 16 -I{} bash -c '
     r2_url="$1"
-    store_path="$2"
+    upstreams="$2"
+    store_path="$3"
     hash="${store_path#/nix/store/}"
     hash="${hash%%-*}"
     if curl -fsI --max-time 15 "${r2_url}/${hash}.narinfo" >/dev/null 2>&1; then
       exit 0
     fi
-    if curl -fsI --max-time 15 "https://cache.nixos.org/${hash}.narinfo" >/dev/null 2>&1; then
-      exit 0
-    fi
+    for cache in ${upstreams}; do
+      if curl -fsI --max-time 15 "${cache}/${hash}.narinfo" >/dev/null 2>&1; then
+        exit 0
+      fi
+    done
     printf "%s\n" "${store_path}"
-  ' _ "${R2_PUBLIC_URL}" {}
+  ' _ "${R2_PUBLIC_URL}" "${R2_UPSTREAM_CACHES}" {}
 )
 
 if [ "${#to_upload[@]}" -eq 0 ]; then
-  echo "All runtime closure paths are already available in cache.nixos.org or ${R2_PUBLIC_URL}."
+  echo "All runtime closure paths are already available upstream or at ${R2_PUBLIC_URL}."
   exit 0
 fi
 
 # Determinate Nix enforces referential integrity on `nix copy --no-recursive`
-# into a remote binary cache even when references live in cache.nixos.org.
+# into a remote binary cache even when references live in upstream caches.
 # Stage the closure into a local file:// binary cache so Nix handles NAR
 # compression and signing natively, then upload only the non-upstream paths.
 umask 077

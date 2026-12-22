@@ -130,9 +130,9 @@ enqueue_narinfo() {
   fi
 }
 
-echo "Evaluating active main targets (Linux + Darwin)..."
+echo "Evaluating active main targets (Linux + Darwin + hermi)..."
 active_matched=0
-for ref in "${R2_LINUX_TARGETS[@]}" "${R2_DARWIN_TARGETS[@]}"; do
+for ref in "${R2_LINUX_TARGETS[@]}" "${R2_DARWIN_TARGETS[@]}" "${R2_HERMI_TARGETS[@]}"; do
   out_path="$(nix eval --raw --accept-flake-config "${ref}.outPath")"
   hash="${out_path#/nix/store/}"
   hash="${hash%%-*}"

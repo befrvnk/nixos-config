@@ -183,10 +183,9 @@ The checks live in `checks/` and are wired up by `flake.nix`; `nix flake check`
 evaluates them. CI (`.github/workflows/build-check.yml`) evaluates every check
 for all systems, lints with nixfmt, statix, deadnix and shellcheck, and builds
 the cheap Linux subset plus the Darwin package and test checks explicitly. On a
-push to `main`, it calls `hermi-publish.yml` to push the `hermi` closure to
-Cachix (after `linux-checks` and `hermi-check` pass) and `r2-cache-publish.yml`
-to push compiled open-source packages to `https://nix-cache.befrvnk.dev` (see
-`docs/r2-binary-cache.md`). `.github/workflows/flake-update.yml` runs
+push to `main`, it calls `hermi-publish.yml` to push the `hermi` closure delta
+and `r2-cache-publish.yml` to push compiled open-source desktop packages to
+`https://nix-cache.befrvnk.dev` (see `docs/r2-binary-cache.md`). `.github/workflows/flake-update.yml` runs
 `scripts/flake-update.sh` daily at 21:37 UTC (and on manual dispatch), verifies
 the resulting patch through `build-check.yml` on both Linux and Darwin, commits
 to `main` only if all checks pass, and then publishes both caches.

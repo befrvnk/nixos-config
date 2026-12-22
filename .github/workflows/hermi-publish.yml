@@ -1,8 +1,8 @@
 name: Publish Hermi Binary Cache
 
-# Called by build-check.yml after all checks pass on a push to main, and by
-# flake-update.yml after it commits. A plain push trigger would publish
-# commits whose checks failed.
+# Called by build-check.yml after linux-checks and hermi-check pass on a push
+# to main, and by flake-update.yml after it commits. Publishes the hermi system
+# closure delta to https://nix-cache.befrvnk.dev.
 on:
   workflow_dispatch:
   workflow_call:
@@ -26,8 +26,8 @@ jobs:
     # Matches hermi-check: room for a kernel compile on an upstream cache miss.
     timeout-minutes: 180
     # The environment's deployment branch policy allows only `main`, so the
-    # Cachix secrets are unavailable to runs from any other branch or PR.
-    environment: hermi-deploy
+    # R2 upload and signing secrets are unavailable to runs from other branches or PRs.
+    environment: nix-cache-publish
     steps:
       - name: Checkout repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -39,28 +39,17 @@ jobs:
         with:
           extra-conf: |
             accept-flake-config = false
-            extra-substituters = https://nixos-raspberrypi.cachix.org?priority=41 https://befrvnk-hermi.cachix.org?priority=50
-            extra-trusted-public-keys = nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI= befrvnk-hermi.cachix.org-1:/TY9OrSSZGxN0AvtjoP5LXYYkt3dIb2Mojqdfvsq+XA=
+            extra-substituters = https://nixos-raspberrypi.cachix.org?priority=41 https://nix-cache.befrvnk.dev?priority=50
+            extra-trusted-public-keys = nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI= nix-cache.befrvnk.dev-1:GV3GIMduyAOH+SEGNr6kCS8xxQnjAYfhFg0IMJM2XBo=
 
-      - name: Build hermi system closure
-        run: |
-          nix build .#nixosConfigurations.hermi.config.system.build.toplevel \
-            --out-link ./result
-
-      - name: Sign and push runtime closure to Cachix
+      - name: Build, sign, and push hermi runtime closure to Cloudflare R2
         env:
-          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
-          CACHIX_SIGNING_KEY: ${{ secrets.CACHIX_SIGNING_KEY }}
+          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
+          R2_UPSTREAM_CACHES: "https://cache.nixos.org https://nixos-raspberrypi.cachix.org"
+          NIX_ACCEPT_FLAKE_CONFIG: "false"
         run: |
-          nix shell --inputs-from . nixpkgs#cachix --command \
-            cachix push befrvnk-hermi ./result
-
-      - name: Record published closure
-        run: |
-          store_path=$(readlink -f ./result)
-          {
-            echo "### Published hermi closure"
-            echo "- Commit: \`$(git rev-parse HEAD)\`"
-            echo "- Store path: \`$store_path\`"
-            echo "- Cache: \`https://befrvnk-hermi.cachix.org\`"
-          } >> "$GITHUB_STEP_SUMMARY"
+          source ./scripts/r2-cache-targets.sh
+          ./scripts/publish-r2-cache.sh "${R2_HERMI_TARGETS[@]}"

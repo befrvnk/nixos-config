@@ -92,6 +92,7 @@ jobs:
     if: needs.update.outputs.changed == 'true'
     permissions:
       contents: read
+      actions: write
     uses: ./.github/workflows/build-check.yml
     with:
       ref: ${{ needs.update.outputs.base-sha }}

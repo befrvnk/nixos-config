@@ -46,7 +46,7 @@ OpenChamber desktop/server version and hashes, or let the automated overnight
 pipeline handle updates end-to-end. OpenChamber does not self-update outside a
 NixOS rebuild.
 
-### Automated Overnight Updates (CI Build + Pull via Cachix)
+### Automated Overnight Updates (CI Build + Pull via Cloudflare R2)
 
 `hermi` stays outbound-only — GitHub Actions never connects into the home LAN.
 Instead, native ARM64 runners build and sign the closure and `hermi` pulls it
@@ -66,14 +66,15 @@ overnight:
    gated on `darwin-checks`, so macOS runner queue cancellations do not block
    Pi publishes), `.github/workflows/hermi-publish.yml` builds the `hermi`
    toplevel on `ubuntu-24.04-arm` inside the `main`-only GitHub Environment
-   `hermi-deploy`, signs the runtime closure with the self-managed
-   `CACHIX_SIGNING_KEY`, and pushes the delta to
-   `https://befrvnk-hermi.cachix.org` using `CACHIX_AUTH_TOKEN`.
+   `nix-cache-publish`, signs the runtime closure with `NIX_CACHE_SIGNING_KEY`,
+   and pushes only paths missing from `cache.nixos.org` and
+   `nixos-raspberrypi.cachix.org` to `https://nix-cache.befrvnk.dev` (see
+   `docs/r2-binary-cache.md`).
 3. **Nightly pull on `hermi` (`05:00` `Europe/Berlin`, + up to 15 min jitter)**:
    `system.autoUpgrade` evaluates `github:befrvnk/nixos-config#hermi` with
    `--refresh --option max-jobs 0` and `accept-flake-config = false`, fetching
    substitutes from `cache.nixos.org` (priority 40), `nixos-raspberrypi.cachix.org`
-   (priority 41), and `befrvnk-hermi.cachix.org` (priority 50). If any path is
+   (priority 41), and `nix-cache.befrvnk.dev` (priority 50). If any path is
    uncached, `max-jobs = 0` aborts cleanly instead of compiling on the Pi.
    `always-allow-substitutes = true` is required for this: NixOS marks the
    system toplevel `allowSubstitutes = false`, so without it Nix fails with
@@ -82,17 +83,10 @@ overnight:
    the kernel, initrd, or kernel modules changed; userland-only updates switch
    without rebooting.
 
-The `hermi-deploy` environment (repository Settings → Environments) holds the
-`CACHIX_AUTH_TOKEN` and `CACHIX_SIGNING_KEY` secrets. Its deployment branch
-policy allows only `main`, so runs from other branches or pull requests cannot
-read them. Recreate the policy with:
-
-```bash
-gh api -X PUT repos/befrvnk/nixos-config/environments/hermi-deploy \
-  --input - <<<'{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
-gh api -X POST repos/befrvnk/nixos-config/environments/hermi-deploy/deployment-branch-policies \
-  -f name=main -f type=branch
-```
+The `nix-cache-publish` environment (repository Settings → Environments) holds
+`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and
+`NIX_CACHE_SIGNING_KEY` and restricts deployment strictly to `main` (see
+`docs/r2-binary-cache.md`).
 
 To check `hermi`'s status or trigger a cached upgrade manually from your
 Framework or MacBook (available both globally and in the devenv shell):

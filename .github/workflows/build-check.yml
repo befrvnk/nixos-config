@@ -30,8 +30,12 @@ concurrency:
 jobs:
   linux-checks:
     runs-on: ubuntu-latest
-    # Successful runs take ~23-35 min; cap well above that so a hung action
-    # (seen once with nix-installer) cannot burn the 6h platform default.
+    permissions:
+      contents: read
+      actions: write
+    # With R2 + cache-nix-action warm, runs take ~2-4 min; keep generous
+    # headroom for a fresh patched Noctalia build (~30 min) after a Noctalia
+    # bump or patch change so a hung action cannot burn the 6h platform default.
     timeout-minutes: 90
     steps:
       - name: Checkout repository
@@ -54,6 +58,17 @@ jobs:
 
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+
+      - name: Cache Nix store
+        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-linux-${{ hashFiles('flake.lock') }}
+          restore-prefixes-first-match: nix-linux-
+          gc-max-store-size-linux: 4G
+          purge: ${{ github.ref == 'refs/heads/main' }}
+          purge-primary-key: never
+          purge-prefixes: nix-linux-
+          purge-created: 0
 
       # Hunk's pinned bun2nix evaluates cache-entry-creator from a flake-input
       # subdirectory. On a fresh Linux runner, that subdirectory can be referenced
@@ -149,6 +164,9 @@ jobs:
 
   darwin-checks:
     runs-on: macos-latest
+    permissions:
+      contents: read
+      actions: write
     # The dry-run takes ~2-4 min; the package checks are mostly substituted
     # dependencies plus short leaf builds, so this still ends before linux-checks.
     timeout-minutes: 45
@@ -173,6 +191,17 @@ jobs:
 
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+
+      - name: Cache Nix store
+        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+        with:
+          primary-key: nix-darwin-${{ hashFiles('flake.lock') }}
+          restore-prefixes-first-match: nix-darwin-
+          gc-max-store-size-macos: 4G
+          purge: ${{ github.ref == 'refs/heads/main' }}
+          purge-primary-key: never
+          purge-prefixes: nix-darwin-
+          purge-created: 0
 
       - name: Verify Darwin configuration (dry-run)
         run: nix build .#darwinConfigurations.macbook.system --dry-run --accept-flake-config
@@ -227,8 +256,8 @@ jobs:
         with:
           extra-conf: |
             accept-flake-config = false
-            extra-substituters = https://nixos-raspberrypi.cachix.org?priority=41 https://befrvnk-hermi.cachix.org?priority=50
-            extra-trusted-public-keys = nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI= befrvnk-hermi.cachix.org-1:/TY9OrSSZGxN0AvtjoP5LXYYkt3dIb2Mojqdfvsq+XA=
+            extra-substituters = https://nixos-raspberrypi.cachix.org?priority=41 https://nix-cache.befrvnk.dev?priority=50
+            extra-trusted-public-keys = nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI= nix-cache.befrvnk.dev-1:GV3GIMduyAOH+SEGNr6kCS8xxQnjAYfhFg0IMJM2XBo=
 
       - name: Build hermi NixOS configuration
         run: nix build .#nixosConfigurations.hermi.config.system.build.toplevel --no-link

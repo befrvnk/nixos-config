@@ -1,24 +1,34 @@
 # Cloudflare R2 Nix Binary Cache
 
 This repository publishes compiled open-source packages (such as patched
-Noctalia, `runtime-tools`, `bootvine`, `home-cleanup`, `kleinanzeigen`, and
-`falcon-observer`) to a self-hosted Nix binary cache backed by Cloudflare R2
-at `https://nix-cache.befrvnk.dev`.
+Noctalia, `umbriel`, `xdg-desktop-portal-umbriel`, `luciole`, `runtime-tools`,
+`bootvine`, `home-cleanup`, `kleinanzeigen`, and `falcon-observer`) plus
+`hermi`'s Raspberry Pi system closure delta to a self-hosted Nix binary cache
+backed by Cloudflare R2 at `https://nix-cache.befrvnk.dev`.
 
-Both GitHub Actions runners and local hosts (`framework` and `macbook`) pull
-signed NARs over public HTTPS with zero egress fees and zero client secrets.
-Unfree/proprietary packages are deliberately excluded so no proprietary
-binaries are redistributed publicly.
+Both GitHub Actions runners and local hosts (`framework`, `macbook`, and
+`hermi`) pull signed NARs over public HTTPS with zero egress fees and zero
+client secrets. Unfree/proprietary desktop packages are deliberately excluded
+so no proprietary binaries are redistributed publicly.
 
 ## Architecture
 
 - **Bucket:** `nix-cache` (Cloudflare R2, `WEUR`, Standard storage, 10 GB/month free tier)
 - **Public URL:** `https://nix-cache.befrvnk.dev` (R2 Custom Domain, TLS >= 1.2)
+- **Edge caching:** Cloudflare Cache Rule on `befrvnk.dev` caches immutable
+  `https://nix-cache.befrvnk.dev/nar/*` archives at the edge (`max-age=31536000`),
+  leaving `*.narinfo` and `nix-cache-info` uncached so publishes and GC take
+  effect immediately.
 - **Priority:** `42` in `nix-cache-info` (behind `nixos.snix.store` at `39` and
-  `cache.nixos.org` at `40`, so official caches always take precedence)
+  `cache.nixos.org` at `40`, so official caches always take precedence); `hermi`
+  overrides to `priority=50` so `nixos-raspberrypi.cachix.org` (`41`) stays ahead.
 - **Public signing key:** `nix-cache.befrvnk.dev-1:GV3GIMduyAOH+SEGNr6kCS8xxQnjAYfhFg0IMJM2XBo=`
 - **Trust configuration:** Declared in `shared/caches.nix` and mirrored in
-  `flake.nix` (`checks.<system>.cache-trust` keeps both synchronized)
+  `flake.nix` (`checks.<system>.cache-trust` keeps both synchronized); `hermi`
+  declares it explicitly in `hosts/hermi/default.nix` (`accept-flake-config = false`).
+- **CI runner store cache:** `.github/workflows/build-check.yml` layers
+  `nix-community/cache-nix-action` (4 GB cap per OS, auto-purging stale keys on
+  `main`) on top of R2 to keep flake inputs and linter/test toolchains warm.
 - **Lifecycle rule:** `abort-incomplete-multipart-uploads` aborts stalled
   multipart uploads after 24 hours.
 
@@ -58,7 +68,7 @@ The upload logic lives in `scripts/publish-r2-cache.sh`:
 passing `NIX_CACHE_SIGNING_KEY`):
 
 1. Evaluates the shared active `main` targets from `scripts/r2-cache-targets.sh`
-   (both Linux and Darwin) and marks their `.narinfo` entries in R2 as roots.
+   (Linux, Darwin, and `hermi`) and marks their `.narinfo` entries in R2 as roots.
 2. Marks every `.narinfo` newer than `retention-days` (default `30` days) as a
    root so recent rollbacks and in-flight PRs stay cached.
 3. Walks transitive `References:` inside R2 to mark all reachable `.narinfo`
