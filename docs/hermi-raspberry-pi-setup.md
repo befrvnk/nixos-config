@@ -35,9 +35,11 @@ loading. It leaves namespace creation available because the headless AppImage
 wrapper uses bubblewrap.
 
 `hermi` uses the Raspberry Pi flake's Nixpkgs input, separately from the top-level
-unstable pin. `flake.nix` overrides that input to `nixos-26.11` while upstream
-`nixos-raspberrypi/main` still defaults to 26.05. This also supplies Nixpkgs for
-the Pi's vendor packages; an override can reduce hits in the upstream binary cache.
+unstable pin. `flake.nix` follows upstream `nixos-raspberrypi/develop`, which
+targets `nixos-26.11` (upstream `main` is still on 26.05), and keeps its Nixpkgs
+lock unchanged. Upstream CI builds and caches the Pi kernels against exactly that
+pin, so do not override `nixos-raspberrypi`'s `nixpkgs` input: a different pin
+changes the kernel hash and forces a kernel compile in CI and on the Pi.
 
 Run `flake-update` from this repository to update flake inputs and the shared
 OpenChamber desktop/server version and hashes, or let the automated overnight

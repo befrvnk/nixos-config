@@ -197,7 +197,9 @@ jobs:
     runs-on: ubuntu-24.04-arm
     # Builds the Raspberry Pi toplevel natively without any secrets so broken
     # hermi configs or OpenChamber updates block PRs and flake-update commits.
-    timeout-minutes: 90
+    # Normally minutes; the headroom covers a kernel compile (~65 min) if
+    # upstream has not yet cached the kernel for a new nixos-raspberrypi lock.
+    timeout-minutes: 180
     steps:
       - name: Checkout repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
