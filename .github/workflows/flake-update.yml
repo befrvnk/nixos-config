@@ -160,3 +160,13 @@ jobs:
     with:
       ref: ${{ needs.commit.outputs.sha }}
     secrets: inherit
+
+  publish-r2:
+    needs: [update, verify, commit]
+    if: needs.commit.outputs.pushed == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/r2-cache-publish.yml
+    with:
+      ref: ${{ needs.commit.outputs.sha }}
+    secrets: inherit

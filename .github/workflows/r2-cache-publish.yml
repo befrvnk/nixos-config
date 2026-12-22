@@ -1,0 +1,124 @@
+name: Publish R2 Binary Cache
+
+# Called by build-check.yml after checks pass on a push to main, and by
+# flake-update.yml after it commits. Publishes compiled open-source packages
+# (such as patched Noctalia and runtime-tools) to https://nix-cache.befrvnk.dev.
+on:
+  workflow_dispatch:
+    inputs:
+      linux:
+        description: "Publish x86_64-linux compiled packages"
+        required: false
+        type: boolean
+        default: true
+      darwin:
+        description: "Publish aarch64-darwin compiled packages"
+        required: false
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      ref:
+        description: "Git ref or SHA on main to build and publish (defaults to caller SHA)"
+        required: false
+        type: string
+        default: ""
+      linux:
+        description: "Publish x86_64-linux compiled packages"
+        required: false
+        type: boolean
+        default: true
+      darwin:
+        description: "Publish aarch64-darwin compiled packages"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish-linux:
+    if: ${{ inputs.linux != false }}
+    runs-on: ubuntu-latest
+    # Usually <1 min when all targets are already cached; headroom covers a
+    # fresh patched Noctalia build (~30 min) after a Noctalia bump or patch change.
+    timeout-minutes: 90
+    concurrency:
+      group: r2-cache-publish-linux
+      cancel-in-progress: false
+    # The environment's deployment branch policy allows only `main`, so the
+    # R2 upload and signing secrets are unavailable to PRs or other branches.
+    environment: nix-cache-publish
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+
+      # Matches build-check.yml: evaluating framework's Home Manager profile
+      # references hunk's bun2nix subdirectory, which must exist in the store.
+      - name: Realise bun2nix cache-entry-creator source
+        run: |
+          for i in 1 2 3; do
+            if nix eval --raw --impure --accept-flake-config --expr '
+              builtins.path {
+                path = (builtins.getFlake (toString ./.)).inputs.hunk.inputs.bun2nix + "/programs/cache-entry-creator";
+                name = "cache-entry-creator";
+              }
+            '; then
+              exit 0
+            fi
+            echo "flake input fetch failed (attempt $i of 3)"
+            [ "$i" -lt 3 ] && sleep 60
+          done
+          exit 1
+
+      - name: Publish x86_64-linux packages to Cloudflare R2
+        env:
+          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
+        run: |
+          ./scripts/publish-r2-cache.sh \
+            .#nixosConfigurations.framework.config.home-manager.users.frank.programs.noctalia.package \
+            .#nixosConfigurations.framework.config.home-manager.users.frank.programs.hunk.package \
+            .#nixosConfigurations.framework.config.services.bootvine.package \
+            .#checks.x86_64-linux.runtime-tools \
+            .#checks.x86_64-linux.home-cleanup \
+            .#checks.x86_64-linux.kleinanzeigen
+
+  publish-darwin:
+    if: ${{ inputs.darwin != false }}
+    runs-on: macos-latest
+    timeout-minutes: 45
+    concurrency:
+      group: r2-cache-publish-darwin
+      cancel-in-progress: false
+    environment: nix-cache-publish
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+
+      - name: Publish aarch64-darwin packages to Cloudflare R2
+        env:
+          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
+        run: |
+          ./scripts/publish-r2-cache.sh \
+            .#checks.aarch64-darwin.falcon-observer \
+            .#checks.aarch64-darwin.runtime-tools \
+            .#checks.aarch64-darwin.home-cleanup \
+            .#checks.aarch64-darwin.kleinanzeigen \
+            .#darwinConfigurations.macbook.config.home-manager.users.frank.programs.hunk.package

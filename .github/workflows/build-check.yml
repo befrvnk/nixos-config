@@ -247,3 +247,32 @@ jobs:
     with:
       ref: ${{ github.sha }}
     secrets: inherit
+
+  publish-r2-linux:
+    # Publish compiled x86_64-linux open-source packages (notably patched
+    # Noctalia and runtime-tools) to https://nix-cache.befrvnk.dev once
+    # linux-checks passes on main, independent of macOS runner scheduling.
+    needs: [linux-checks]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/r2-cache-publish.yml
+    with:
+      ref: ${{ github.sha }}
+      linux: true
+      darwin: false
+    secrets: inherit
+
+  publish-r2-darwin:
+    # Publish compiled aarch64-darwin open-source packages once darwin-checks
+    # passes on main.
+    needs: [darwin-checks]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/r2-cache-publish.yml
+    with:
+      ref: ${{ github.sha }}
+      linux: false
+      darwin: true
+    secrets: inherit

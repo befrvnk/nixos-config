@@ -15,6 +15,10 @@
     "https://nixos.snix.store"
     "https://claude-code.cachix.org"
     "https://devenv.cachix.org"
+    # Self-hosted Cloudflare R2 binary cache (Priority 42 in nix-cache-info,
+    # below cache.nixos.org at 40) for locally compiled open-source packages
+    # such as patched Noctalia and runtime-tools.
+    "https://nix-cache.befrvnk.dev"
     "https://nix-community.cachix.org"
     "https://noctalia.cachix.org"
     "https://nixos-raspberrypi.cachix.org"
@@ -30,6 +34,7 @@
   publicKeys = [
     "claude-code.cachix.org-1:YeXf2aNu7UTX8Vwrze0za1WEDS+4DuI2kVeWEE4fsRk="
     "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
+    "nix-cache.befrvnk.dev-1:GV3GIMduyAOH+SEGNr6kCS8xxQnjAYfhFg0IMJM2XBo="
     "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
     "nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="
     "umbriel.cachix.org-1:JfNq/2yg2S6D6z4Z2dVSZrZlDPQTKtexB6GAVLD98nw="

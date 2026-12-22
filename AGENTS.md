@@ -135,7 +135,7 @@ Update docs when making changes:
 3. AGENTS.md files - patterns and gotchas
 
 Detailed guides in docs/:
-- structure.md, adding-packages.md, new-host.md
+- structure.md, adding-packages.md, new-host.md, r2-binary-cache.md
 - secure-boot.md, fingerprint-setup.md (NixOS)
 - noctalia-overview.md, screen-lock-and-suspend.md (NixOS)
 - macbook-darwin-setup.md (Darwin)
