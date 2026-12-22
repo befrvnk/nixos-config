@@ -234,9 +234,12 @@ jobs:
         run: nix build .#nixosConfigurations.hermi.config.system.build.toplevel --no-link
 
   publish-hermi:
-    # Publish only commits that passed every check. Flake-update calls this
+    # Publish after the Linux and hermi checks pass on a push to main.
+    # Deliberately omit darwin-checks so macOS runner queue cancellations do not
+    # block Raspberry Pi cache publishing (linux-checks already evaluates all
+    # systems via `nix flake check --all-systems`). Flake-update calls this
     # workflow from a schedule/dispatch event and publishes after committing.
-    needs: [linux-checks, darwin-checks, hermi-check]
+    needs: [linux-checks, hermi-check]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read

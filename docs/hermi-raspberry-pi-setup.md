@@ -61,12 +61,14 @@ overnight:
    stays on the previous published commit or aborts on the cache miss and
    retries the next night.
 2. **Signed cache publish (`main` only, after CI passes)**:
-   After `flake-update.yml` pushes to `main`, or after every check in
-   `build-check.yml` (Linux, Darwin and `hermi-check`) passes for a manual push
-   to `main`, `.github/workflows/hermi-publish.yml` builds the `hermi` toplevel on
-   `ubuntu-24.04-arm` inside the `main`-only GitHub Environment `hermi-deploy`,
-   signs the runtime closure with the self-managed `CACHIX_SIGNING_KEY`, and
-   pushes the delta to `https://befrvnk-hermi.cachix.org` using `CACHIX_AUTH_TOKEN`.
+   After `flake-update.yml` pushes to `main`, or after `linux-checks` and
+   `hermi-check` pass in `build-check.yml` for a manual push to `main` (not
+   gated on `darwin-checks`, so macOS runner queue cancellations do not block
+   Pi publishes), `.github/workflows/hermi-publish.yml` builds the `hermi`
+   toplevel on `ubuntu-24.04-arm` inside the `main`-only GitHub Environment
+   `hermi-deploy`, signs the runtime closure with the self-managed
+   `CACHIX_SIGNING_KEY`, and pushes the delta to
+   `https://befrvnk-hermi.cachix.org` using `CACHIX_AUTH_TOKEN`.
 3. **Nightly pull on `hermi` (`05:00` `Europe/Berlin`, + up to 15 min jitter)**:
    `system.autoUpgrade` evaluates `github:befrvnk/nixos-config#hermi` with
    `--refresh --option max-jobs 0` and `accept-flake-config = false`, fetching
