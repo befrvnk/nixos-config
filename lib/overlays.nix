@@ -38,7 +38,6 @@ let
   darwinOverlays = sharedOverlays ++ [
     # Desktop AI agent apps
     (import ../overlays/openchamber.nix)
-    (import ../overlays/supacode.nix)
   ];
 in
 {

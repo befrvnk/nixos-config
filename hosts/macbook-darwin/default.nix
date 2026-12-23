@@ -151,15 +151,7 @@ in
         trusted = true;
       }
       {
-        name = "muxy-app/tap";
-        trusted = true;
-      }
-      {
         name = "raine/draftmux";
-        trusted = true;
-      }
-      {
-        name = "stablyai/orca";
         trusted = true;
       }
     ];
@@ -179,7 +171,6 @@ in
               "github-copilot-app"
               "jetbrains-toolbox"
               "miro"
-              "muxy"
               "notion"
               "opencode-desktop"
               "openscreen"
@@ -199,7 +190,6 @@ in
           "claude"
           "raine/draftmux/draftmux"
           "slack"
-          "stablyai/orca/orca"
           "visual-studio-code"
         ];
       in
@@ -323,36 +313,6 @@ in
       };
     };
   };
-
-  # Supacode's GitHub integration currently expects the GitHub CLI in the
-  # Homebrew prefix. gh is installed by Home Manager via nixpkgs, so expose a
-  # stable compatibility symlink without installing gh through Homebrew.
-  system.activationScripts.postActivation.text = lib.mkAfter ''
-    gh_link="/opt/homebrew/bin/gh"
-    gh_target="/etc/profiles/per-user/${hostConfig.primaryUser}/bin/gh"
-
-    if [ -L "$gh_link" ]; then
-      current_target="$(readlink "$gh_link")"
-      if [ "$current_target" != "$gh_target" ]; then
-        case "$current_target" in
-          /nix/store/*|/etc/profiles/per-user/*)
-            echo "updating $gh_link -> $gh_target"
-            ln -sfn "$gh_target" "$gh_link"
-            ;;
-          *)
-            echo "leaving existing $gh_link -> $current_target"
-            ;;
-        esac
-      fi
-    elif [ -e "$gh_link" ]; then
-      echo "warning: $gh_link exists and is not a symlink; leaving it untouched"
-    else
-      echo "linking $gh_link -> $gh_target"
-      mkdir -p "$(dirname "$gh_link")"
-      ln -s "$gh_target" "$gh_link"
-    fi
-
-  '';
 
   # Touch ID for sudo
   security.pam.services.sudo_local.touchIdAuth = true;

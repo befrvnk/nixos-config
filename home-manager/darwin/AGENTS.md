@@ -137,7 +137,6 @@ Current Homebrew-managed packages/exceptions:
 - `ghostty` - Linux only in nixpkgs
 - `miro` - Not in nixpkgs
 - `notion` - Needs native macOS self-update support
-- `orca` - ADE for parallel agents; installed from `stablyai/orca` tap as `stablyai/orca/orca` with self-updating behavior
 - `slack` - Needs native macOS self-update support
 - `spotify` - Needs native macOS self-update support
 - `vicinae` - Signed app with stable Accessibility identity; `vicinae.nix` only deploys extensions, not a Nix-built app or launchd service

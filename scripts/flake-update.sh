@@ -49,7 +49,6 @@ package_updaters=(
   "IntelliJ IDEA Community:./scripts/update-idea-community.sh"
   "Android Studio Canary:./scripts/update-android-studio-canary.sh"
   "OpenChamber:./scripts/update-openchamber.sh"
-  "Supacode:./scripts/update-supacode.sh"
   "Google Antigravity:./scripts/update-google-antigravity.sh"
   "pi coding agent:./scripts/update-pi-coding-agent.sh"
   "Kotlin LSP:./scripts/update-kotlin-lsp.sh"

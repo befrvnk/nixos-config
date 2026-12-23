@@ -194,8 +194,7 @@ jobs:
             .#checks.aarch64-darwin.openchamber \
             .#checks.aarch64-darwin.pi-extension-tests \
             .#checks.aarch64-darwin.pi-package-smoke \
-            .#checks.aarch64-darwin.runtime-tools \
-            .#checks.aarch64-darwin.supacode
+            .#checks.aarch64-darwin.runtime-tools
 
   hermi-check:
     runs-on: ubuntu-24.04-arm
