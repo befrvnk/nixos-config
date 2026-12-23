@@ -292,12 +292,14 @@ in
       if isDarwin then
         ''
           ${wrapperFirst}
-          echo "+ ${pkgs.nh}/bin/nh darwin switch --accept-flake-config $HOME/nixos-config $@"
-          ${pkgs.nh}/bin/nh darwin switch --accept-flake-config "$HOME/nixos-config" "$@"
+          flake_dir="''${DEVENV_ROOT:-$PWD}"
+          echo "+ ${pkgs.nh}/bin/nh darwin switch --accept-flake-config $flake_dir $*"
+          ${pkgs.nh}/bin/nh darwin switch --accept-flake-config "$flake_dir" "$@"
         ''
       else
         ''
           ${wrapperFirst}
+          flake_dir="''${DEVENV_ROOT:-$PWD}"
           action="boot"
 
           # If first arg is 'switch', change action
@@ -306,8 +308,8 @@ in
             shift
           fi
 
-          echo "+ ${pkgs.nh}/bin/nh os $action --accept-flake-config $HOME/nixos-config $@"
-          ${pkgs.nh}/bin/nh os "$action" --accept-flake-config "$HOME/nixos-config" "$@"
+          echo "+ ${pkgs.nh}/bin/nh os $action --accept-flake-config $flake_dir $*"
+          ${pkgs.nh}/bin/nh os "$action" --accept-flake-config "$flake_dir" "$@"
         '';
 
     # Clean up old generations using nh
@@ -455,14 +457,15 @@ in
     # is copied to the Pi and activated there under its passwordless sudo.
     # Usage: hermi-deploy [user@host]  (default target: frank@hermi)
     hermi-deploy.exec = ''
+      flake_dir="''${DEVENV_ROOT:-$PWD}"
       target="''${1:-frank@hermi}"
-      echo "+ ${pkgs.nh}/bin/nh os switch --hostname hermi --target-host $target --elevation-strategy passwordless --accept-flake-config $HOME/nixos-config"
+      echo "+ ${pkgs.nh}/bin/nh os switch --hostname hermi --target-host $target --elevation-strategy passwordless --accept-flake-config $flake_dir"
       ${pkgs.nh}/bin/nh os switch \
         --hostname hermi \
         --target-host "$target" \
         --elevation-strategy passwordless \
         --accept-flake-config \
-        "$HOME/nixos-config"
+        "$flake_dir"
     '';
 
     # Build the hermi Raspberry Pi SD image on this machine.
@@ -470,7 +473,8 @@ in
     # so nothing is compiled through QEMU/binfmt emulation.
     # Usage: hermi-image
     hermi-image.exec = ''
-      flake="$HOME/nixos-config#nixosConfigurations.hermi.config.system.build.sdImage"
+      flake_dir="''${DEVENV_ROOT:-$PWD}"
+      flake="$flake_dir#nixosConfigurations.hermi.config.system.build.sdImage"
       echo "+ nix build $flake (with nixos-raspberrypi cachix)"
       ${pkgs.nix}/bin/nix build "$flake" \
         --accept-flake-config \

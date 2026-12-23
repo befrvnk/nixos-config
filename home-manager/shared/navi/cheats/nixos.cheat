@@ -1,7 +1,7 @@
 % nixos, system
 
 # Rebuild NixOS system configuration (using nh)
-nh os switch ~/nixos-config
+nh os switch ~/projects/nixos-config
 
 # Update flake inputs
 nix flake update
@@ -16,13 +16,13 @@ nix flake show
 nix flake check
 
 # Build NixOS configuration without switching (using nh)
-nh os build ~/nixos-config
+nh os build ~/projects/nixos-config
 
 # Test NixOS configuration (temporary until reboot, using nh)
-nh os test ~/nixos-config
+nh os test ~/projects/nixos-config
 
 # Boot into new configuration on next reboot (using nh)
-nh os boot ~/nixos-config
+nh os boot ~/projects/nixos-config
 
 # View NixOS generation history
 sudo nix-env --list-generations --profile /nix/var/nix/profiles/system
