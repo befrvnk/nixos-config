@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Prevent idle/suspend while audio is actually playing
-# Uses the same detection logic as the bar: count [active] streams > 2
-# (baseline of 2 accounts for the Framework speaker filter-chain)
+# Counts [active] PipeWire streams in `wpctl status`
 
 inhibitor_pid=""
 
@@ -16,7 +15,6 @@ cleanup() {
 trap cleanup EXIT
 
 # Check if audio is actually playing via wpctl
-# >2 active channels means actual audio (baseline is 2 from filter-chain)
 is_audio_playing() {
   local status
   status=$(wpctl status 2>/dev/null)
@@ -24,8 +22,8 @@ is_audio_playing() {
   if echo "$status" | grep -q '\[paused\]'; then
     return 1
   fi
-  # >2 active channels means actual audio playing
-  [ "$(echo "$status" | grep -c '\[active\]')" -gt 2 ]
+  # Any [active] stream channel means actual audio is playing
+  [ "$(echo "$status" | grep -c '\[active\]')" -gt 0 ]
 }
 
 while true; do

@@ -373,13 +373,10 @@ Theme switching without full rebuilds:
 - Without it, `wpctl set-volume` appears to work but doesn't change volume
 - Configured in `umbriel/default.nix` autostart as the sole general.autostart entry
 
-### Audio Keep-Alive (`audio-keep-alive/`)
-- Prevents speaker amplifier pops (hardware limitation)
-- Plays inaudible silence via `pacat` at 1% volume
-- Minimal resource usage (~1.6MB, negligible CPU)
-- Trade-off: ~0.1-0.3W extra power
-- Check: `systemctl --user status audio-keep-alive`
-- See: https://docs.kernel.org/sound/soc/pops-clicks.html
+### Audio Keep-Alive (removed)
+- Removed after fixing `tuned`'s `[audio] reset_controller = false` override (previously `tuned` reset `snd_hda_intel/parameters/power_save_controller` back to `Y` after boot).
+- Routing silence through the default sink also kept `wireplumber`'s 48 kHz Framework speaker convolver DSP running 24/7 (~3.3% continuous CPU across PipeWire/WirePlumber).
+- `audio-idle-inhibit.sh` now checks `[active]` count `> 0` instead of `> 2`.
 
 ### PipeWire Socket Activation
 - `services.pipewire.socketActivation` (default on) enables `pipewire.socket` in the system generation. Don't enable it by hand with `systemctl --user enable pipewire.socket`.
@@ -533,7 +530,6 @@ Existing tuned Framework profiles are retained; do not enable power-profiles-dae
 | `android/` | Emulator environment variables |
 | `1password-session/` | Lock 1Password's SSH keys on suspend (auto-lock stays off) |
 | `1password-app.nix` | Launch the 1Password app in the initial user namespace (CLI integration requirement) |
-| `audio-keep-alive/` | Amplifier pop prevention |
 | `battery-notifications/` | Legacy warning monitor (inactive; Noctalia owns alerts) |
 | `profile-sync-daemon.nix` | Browser profile sync |
 | `vicinae.nix` | Application launcher |

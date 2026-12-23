@@ -115,10 +115,12 @@ in
           cpu = {
             energy_performance_preference = "power";
           };
-          # Disable audio power saving (causes pops on pause/resume)
-          # Override powersave profile's timeout=10 setting
+          # Disable audio power saving (causes pops on pause/resume).
+          # Override powersave's timeout=10 and AudioPlugin's reset_controller=True
+          # default (which otherwise resets power_save_controller back to Y).
           audio = {
             timeout = "0";
+            reset_controller = "false";
           };
           # Script must be in profile dir (tuned security restriction)
           script = {
@@ -141,6 +143,7 @@ in
           # Disable audio power saving (causes pops on pause/resume)
           audio = {
             timeout = "0";
+            reset_controller = "false";
           };
           # Script must be in profile dir (tuned security restriction)
           script = {
@@ -163,6 +166,7 @@ in
           };
           audio = {
             timeout = "0";
+            reset_controller = "false";
           };
           script = {
             script = "script.sh";
@@ -184,6 +188,7 @@ in
           };
           audio = {
             timeout = "0";
+            reset_controller = "false";
           };
           script = {
             script = "script.sh";
@@ -237,8 +242,16 @@ in
   };
 
   systemd.services = {
-    # Reduce tuned stop timeout to avoid long shutdown delays
-    tuned.serviceConfig.TimeoutStopSec = 10;
+    # Reduce tuned stop timeout to avoid long shutdown delays, and restart tuned
+    # when any custom profile or script changes so edits apply on rebuild switch
+    # without requiring a manual restart or profile toggle.
+    tuned = {
+      serviceConfig.TimeoutStopSec = 10;
+      restartTriggers = lib.concatMap (name: [
+        config.environment.etc."tuned/profiles/${name}/tuned.conf".source
+        config.environment.etc."tuned/profiles/${name}/script.sh".source
+      ]) (builtins.attrNames config.services.tuned.profiles);
+    };
 
     # tuned-ppd caches ppd.conf at startup and does not watch it. Restart it
     # when the PPD profile mapping changes so Noctalia picks up new mappings

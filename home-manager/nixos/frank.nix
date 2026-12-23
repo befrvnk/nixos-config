@@ -12,7 +12,6 @@
     ./agent-signing.nix
     ./android
     ./audio-idle-inhibit
-    ./audio-keep-alive
     ./emacs
     ./gammastep.nix
     ./antigravity-cli.nix

@@ -184,8 +184,7 @@ echo 3 > /sys/class/drm/card1-eDP-1/amdgpu/panel_power_savings
 ### Audio Power Saving (snd_hda_intel)
 - `power_save=0` disables low-power timeout
 - `power_save_controller=N` disables controller (critical for pops)
-- Must be set via systemd service (`audio-power-save-controller`), not kernel param
-- tuned profiles must set `[audio] timeout=0`
+- Set at boot via `audio-power-save-controller` service and kept disabled by `tuned` profiles (`[audio] timeout=0`, `reset_controller=false` — without `reset_controller=false`, `tuned`'s AudioPlugin defaults to resetting it back to `Y`)
 - See: https://www.kernel.org/doc/html/latest/sound/designs/powersave.html
 
 ### ALSA Master Volume (Framework)
