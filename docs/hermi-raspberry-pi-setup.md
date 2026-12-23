@@ -18,9 +18,11 @@ Relay; no router port-forward is required.
 - **LAN identity:** fixed lease `192.168.178.71`, hostname `hermi` (Wi-Fi MAC
   `dc:a6:32:cf:0e:46`)
 
-The firewall permits SSH (`22`) and OpenChamber (`3000`) on the LAN. Do not
-configure a FRITZ!Box port-forward. Paired Android devices use the Private
-Relay while away from home, and use the direct LAN connection while home.
+The firewall permits SSH (`22`), OpenChamber (`3000`), and LaraPaper (`4567`) on
+the LAN. Do not configure a FRITZ!Box port-forward. Paired Android devices use the
+Private Relay while away from home, and use the direct LAN connection while home.
+See [docs/hermi-trmnl-setup.md](./hermi-trmnl-setup.md) for the self-hosted TRMNL
+server setup.
 
 ## Configuration and Updates
 

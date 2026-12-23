@@ -10,6 +10,7 @@ let
 in
 {
   imports = [
+    ./larapaper.nix
     nixos-raspberrypi.nixosModules.raspberry-pi-4.base
     nixos-raspberrypi.nixosModules.sd-image
   ];

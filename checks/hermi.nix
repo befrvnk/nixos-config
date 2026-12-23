@@ -2,7 +2,11 @@
 let
   hermi = inputs.self.nixosConfigurations.hermi.config;
   service = hermi.systemd.services.openchamber.serviceConfig;
+  inherit (hermi.networking.firewall) allowedTCPPorts;
   inherit (hermi.system) autoUpgrade;
+  inherit (hermi.virtualisation) oci-containers podman;
+  inherit (oci-containers.containers) larapaper;
+  larapaperBackup = hermi.systemd.timers.larapaper-backup;
   nixSettings = hermi.nix.settings;
   substituters = nixSettings.extra-substituters or [ ];
   publicKeys = nixSettings.trusted-public-keys or [ ];
@@ -19,6 +23,31 @@ in
       )
       "OpenChamber must protect kernel settings, modules and cgroups while allowing bubblewrap namespaces";
     pkgs.runCommand "openchamber-sandbox-check" { } ''
+      touch $out
+    '';
+
+  hermi-larapaper =
+    assert pkgs.lib.assertMsg (
+      oci-containers.backend == "podman"
+      && podman.enable
+      && podman.autoPrune.enable
+      && pkgs.lib.hasPrefix "ghcr.io/usetrmnl/larapaper:" larapaper.image
+      && !(pkgs.lib.hasSuffix ":latest" larapaper.image)
+    ) "hermi LaraPaper must run via Podman with auto-prune and a pinned upstream image tag";
+    assert pkgs.lib.assertMsg
+      (
+        builtins.elem 3000 allowedTCPPorts
+        && builtins.elem 4567 allowedTCPPorts
+        && builtins.elem "4567:8080" larapaper.ports
+        && builtins.elem "/var/lib/larapaper/env" larapaper.environmentFiles
+        && !(larapaper.environment ? APP_KEY)
+        && !(builtins.elem "--init" larapaper.extraOptions)
+        && builtins.elem "--memory=2g" larapaper.extraOptions
+        && builtins.elem "--shm-size=256m" larapaper.extraOptions
+        && builtins.elem "timers.target" larapaperBackup.wantedBy
+      )
+      "hermi LaraPaper must listen on port 4567 without colliding with OpenChamber, load APP_KEY from /var/lib/larapaper/env, omit --init for s6-overlay PID 1, set memory/shm guardrails, and enable daily SQLite backups";
+    pkgs.runCommand "hermi-larapaper-check" { } ''
       touch $out
     '';
 

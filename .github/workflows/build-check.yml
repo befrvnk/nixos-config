@@ -142,6 +142,7 @@ jobs:
             .#checks.x86_64-linux.safe-suspend \
             .#checks.x86_64-linux.openchamber-sandbox \
             .#checks.x86_64-linux.hermi-autoupgrade \
+            .#checks.x86_64-linux.hermi-larapaper \
             .#checks.x86_64-linux.pi-bolt \
             .#checks.x86_64-linux.runtime-tools
 
