@@ -14,6 +14,7 @@ as a self-hosted TRMNL BYOS (Bring Your Own Server) for the **TRMNL OG**,
 - **Secrets:** `/var/lib/larapaper/env` (`0600`, outside Git and the Nix store)
 - **Backups:** Daily SQLite online `.backup` at `03:30` to `/var/lib/larapaper/backups` (14-day retention)
 - **Guardrails:** `--shm-size=256m`, `--memory=2g`, weekly `podman` image pruning (do not pass `--init`: the ServerSideUp base image runs `s6-overlay` as PID 1)
+- **DWD Weather Adapter:** `lp-weather-dwd.service` (`tools/cmd/lp-weather-dwd`) listens on port `4568`, reachable only from loopback and `podman0` (`http://host.containers.internal:4568`), and translates Open-Meteo's DWD ICON API (`https://api.open-meteo.com/v1/dwd-icon`) into LP Weather's `/api/v2/forecast` JSON schema with a 10-minute in-memory cache and stale-on-error fallback.
 
 The server stays LAN-only with no FRITZ!Box port-forwards. Use `http://192.168.178.71:4567`
 (fixed IP, no trailing slash) rather than mDNS hostnames so ESP32 devices waking from
@@ -48,9 +49,13 @@ device model definitions (TRMNL OG, TRMNL X, and Kindle Paperwhite 7th Gen) are 
 - **MVG – Munich Public Transport (for TRMNL OG):** Import recipe `37373` from the
   TRMNL catalog, configure **Daglfing** S-Bahn departures, and tune refresh intervals
   (for example, shorter intervals during morning commute hours).
-- **LP Weather with DWD ICON (for TRMNL X):** Import/fork recipe `46862`
-  (`lucaspimentel`) and switch its Open-Meteo endpoint to DWD's ICON API
-  (`https://api.open-meteo.com/v1/dwd-icon`, keeping the same JSON schema).
+- **LP Weather with DWD ICON (for TRMNL X):** Import recipe `46862`
+  (`lucaspimentel`) and replace the polling host `https://trmnl-plugins-prod.lucasp.net`
+  with the local `lp-weather-dwd` adapter (keeping the exact same query parameters and
+  leaving LP Weather's Liquid markup untouched):
+  ```text
+  http://host.containers.internal:4568/api/v2/forecast?place=48.146%2C+11.651&latitude=&longitude=&units=metric&hours=25&days=6&time_format=24h&show_place=yes&country=Auto&abbreviate_days=no&tz=UTC
+  ```
 
 ### 2. TRMNL OG (800×480)
 
@@ -86,8 +91,9 @@ device model definitions (TRMNL OG, TRMNL X, and Kindle Paperwhite 7th Gen) are 
 ## Routine Operations
 
 ```bash
-systemctl status podman-larapaper larapaper-backup.timer
-journalctl -u podman-larapaper -n 100
+systemctl status podman-larapaper lp-weather-dwd larapaper-backup.timer
+journalctl -u podman-larapaper -u lp-weather-dwd -n 100
+curl -sS http://127.0.0.1:4568/healthz
 sudo systemctl start larapaper-backup.service
 ls -lh /var/lib/larapaper/backups
 ```

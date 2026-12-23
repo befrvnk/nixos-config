@@ -10,7 +10,7 @@ buildGoModule {
   vendorHash = null;
 
   meta = {
-    description = "Runtime helpers ported from Python (statusline, later theme bridge, overview, theme output preparer)";
+    description = "Runtime helpers (statusline, theme bridge, overview, theme output preparer, lp-weather-dwd)";
     platforms = lib.platforms.all;
   };
 }

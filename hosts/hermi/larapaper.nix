@@ -9,11 +9,16 @@ let
   # breaking image. Bump deliberately after checking upstream release notes.
   larapaperImage = "ghcr.io/usetrmnl/larapaper:0.52.1";
   larapaperPort = 4567;
+  weatherPort = 4568;
   stateDir = "/var/lib/larapaper";
   envFile = "${stateDir}/env";
+  runtimeTools = pkgs.callPackage ../../pkgs/runtime-tools/package.nix { };
 in
 {
-  networking.firewall.allowedTCPPorts = [ larapaperPort ];
+  networking.firewall = {
+    allowedTCPPorts = [ larapaperPort ];
+    interfaces.podman0.allowedTCPPorts = [ weatherPort ];
+  };
 
   virtualisation = {
     podman = {
@@ -47,6 +52,7 @@ in
         # Do not pass `--init`: the ServerSideUp base image uses s6-overlay
         # (`/init`) which requires PID 1 and already reaps child processes.
         extraOptions = [
+          "--add-host=host.containers.internal:host-gateway"
           "--memory=2g"
           "--shm-size=256m"
         ];
@@ -65,12 +71,55 @@ in
     ];
 
     services = {
-      podman-larapaper.preStart = lib.mkBefore ''
-        if ! ${pkgs.gnugrep}/bin/grep -q '^APP_KEY=base64:.' ${envFile} 2>/dev/null; then
-          echo "Missing APP_KEY=base64:... in ${envFile} (see docs/hermi-trmnl-setup.md)" >&2
-          exit 1
-        fi
-      '';
+      lp-weather-dwd = {
+        description = "LP Weather adapter backed by Open-Meteo DWD ICON";
+        wantedBy = [ "multi-user.target" ];
+        after = [ "network-online.target" ];
+        wants = [ "network-online.target" ];
+        serviceConfig = {
+          DynamicUser = true;
+          ExecStart = "${runtimeTools}/bin/lp-weather-dwd -listen :${toString weatherPort}";
+          Restart = "on-failure";
+          RestartSec = 5;
+
+          CapabilityBoundingSet = "";
+          LockPersonality = true;
+          MemoryDenyWriteExecute = true;
+          NoNewPrivileges = true;
+          PrivateDevices = true;
+          PrivateTmp = true;
+          ProtectClock = true;
+          ProtectControlGroups = true;
+          ProtectHome = true;
+          ProtectHostname = true;
+          ProtectKernelLogs = true;
+          ProtectKernelModules = true;
+          ProtectKernelTunables = true;
+          ProtectProc = "invisible";
+          ProtectSystem = "strict";
+          RestrictAddressFamilies = [
+            "AF_UNIX"
+            "AF_INET"
+            "AF_INET6"
+          ];
+          RestrictNamespaces = true;
+          RestrictRealtime = true;
+          RestrictSUIDSGID = true;
+          SystemCallArchitectures = "native";
+          SystemCallFilter = [ "@system-service" ];
+        };
+      };
+
+      podman-larapaper = {
+        after = [ "lp-weather-dwd.service" ];
+        wants = [ "lp-weather-dwd.service" ];
+        preStart = lib.mkBefore ''
+          if ! ${pkgs.gnugrep}/bin/grep -q '^APP_KEY=base64:.' ${envFile} 2>/dev/null; then
+            echo "Missing APP_KEY=base64:... in ${envFile} (see docs/hermi-trmnl-setup.md)" >&2
+            exit 1
+          fi
+        '';
+      };
 
       larapaper-backup = {
         description = "Back up LaraPaper SQLite database";

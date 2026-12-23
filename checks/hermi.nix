@@ -3,10 +3,12 @@ let
   hermi = inputs.self.nixosConfigurations.hermi.config;
   service = hermi.systemd.services.openchamber.serviceConfig;
   inherit (hermi.networking.firewall) allowedTCPPorts;
+  podmanAllowedTCPPorts = hermi.networking.firewall.interfaces.podman0.allowedTCPPorts;
   inherit (hermi.system) autoUpgrade;
   inherit (hermi.virtualisation) oci-containers podman;
   inherit (oci-containers.containers) larapaper;
   larapaperBackup = hermi.systemd.timers.larapaper-backup;
+  weatherService = hermi.systemd.services.lp-weather-dwd.serviceConfig;
   nixSettings = hermi.nix.settings;
   substituters = nixSettings.extra-substituters or [ ];
   publicKeys = nixSettings.trusted-public-keys or [ ];
@@ -38,15 +40,22 @@ in
       (
         builtins.elem 3000 allowedTCPPorts
         && builtins.elem 4567 allowedTCPPorts
+        && !(builtins.elem 4568 allowedTCPPorts)
+        && builtins.elem 4568 podmanAllowedTCPPorts
         && builtins.elem "4567:8080" larapaper.ports
         && builtins.elem "/var/lib/larapaper/env" larapaper.environmentFiles
         && !(larapaper.environment ? APP_KEY)
         && !(builtins.elem "--init" larapaper.extraOptions)
+        && builtins.elem "--add-host=host.containers.internal:host-gateway" larapaper.extraOptions
         && builtins.elem "--memory=2g" larapaper.extraOptions
         && builtins.elem "--shm-size=256m" larapaper.extraOptions
         && builtins.elem "timers.target" larapaperBackup.wantedBy
+        && weatherService.DynamicUser
+        && weatherService.NoNewPrivileges
+        && weatherService.ProtectSystem == "strict"
+        && weatherService.RestrictNamespaces
       )
-      "hermi LaraPaper must listen on port 4567 without colliding with OpenChamber, load APP_KEY from /var/lib/larapaper/env, omit --init for s6-overlay PID 1, set memory/shm guardrails, and enable daily SQLite backups";
+      "hermi LaraPaper must listen on port 4567 without colliding with OpenChamber, expose lp-weather-dwd only to podman0 on port 4568 with systemd hardening, load APP_KEY from /var/lib/larapaper/env, omit --init for s6-overlay PID 1, set memory/shm guardrails, and enable daily SQLite backups";
     pkgs.runCommand "hermi-larapaper-check" { } ''
       touch $out
     '';
