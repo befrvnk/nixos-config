@@ -15,7 +15,10 @@ let
   output = "${config.xdg.configHome}/umbriel/noctalia.toml";
 in
 {
-  imports = [ umbrielHomeModule ];
+  imports = [
+    umbrielHomeModule
+    ./power-mode.nix
+  ];
 
   config = lib.mkIf enabled {
     programs.umbriel = {
@@ -93,7 +96,9 @@ in
           "eDP-1" = {
             scale = 1.4;
             min_workspaces = 9;
-            vrr = "always";
+            # Keep VRR off on the normal desktop so amdgpu can enter PSR/Panel
+            # Replay (vrr_active and PSR/Replay are mutually exclusive in amdgpu).
+            vrr = "fullscreen";
             workspace_axis = "vertical";
           };
           "DP-3" = {

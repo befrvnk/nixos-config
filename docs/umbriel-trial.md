@@ -104,10 +104,13 @@ power-button backlog remains deferred.
 
 - Scrolling layout, 12px gaps, half-width initial windows, 75/50/25% extent presets,
   4px borders, 16px corners, no compositor blur/shadow added.
-- Internal output scale 1.4 and DP-3 4K/120 scale 1.25 retained declaratively, VRR
-  always, vertical workspace axis. At least nine dynamic workspaces are reserved on
-  those outputs for existing numeric shortcuts; this can show more empty previews
-  than the runtime workspace list.
+- Internal output scale 1.4 (`vrr = "fullscreen"` so `amdgpu` PSR/Panel Replay can
+  engage on the desktop; `umbriel-power-mode.service` drops `eDP-1` to `60 Hz` and
+  disables VRR via runtime `umbriel config set` when the PPD profile is `power-saver`)
+  and DP-3 4K/120 scale 1.25 (`vrr = "always"`) retained declaratively, vertical
+  workspace axis. At least nine dynamic workspaces are reserved on those outputs for
+  existing numeric shortcuts; this can show more empty previews than the runtime
+  workspace list.
 - Overview zoom 0.5, no workspace wallpaper mirroring or background blur, and
   transparent workspace/tint colors. Native Noctalia remains the sole wallpaper
   renderer with its extra backdrop disabled.
@@ -204,8 +207,10 @@ documents idle CPU/GPU work scaling with output refresh rate; the fix reduced on
 reported idle case to roughly 1%.
 
 This is a compositor issue, not a tuned or power-profile failure. The panel itself
-supports VRR from 30–120 Hz, and Umbriel already reports adaptive sync enabled.
-Do not disable VRR or tune clocks to compensate.
+supports VRR from 30–120 Hz. Note that `eDP-1` uses `vrr = "fullscreen"` (and
+`disabled` + `60 Hz` under `power-saver`) specifically because `amdgpu` holds off
+PSR/Panel Replay whenever `vrr_active` is continuously engaged, not to work around
+compositor idle redraws.
 
 ## User-only recovery notes
 
