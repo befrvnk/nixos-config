@@ -243,13 +243,6 @@ _:
         ai ...$query
       }
 
-      def copilot-models [] {
-        ^pi --list-models github-copilot
-          | detect columns
-          | reject provider
-          | rename model context_limit output_limit thinking images
-      }
-
       def "??" [...query: string] {
         if ($query | is-empty) {
           print "Usage: ?? <command or shell question>"

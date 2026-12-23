@@ -23,6 +23,7 @@ in
     lf
     nh
     nmap
+    pi-bolt
     rsync
     superfile
     tree

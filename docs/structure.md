@@ -146,7 +146,7 @@ overlays/
 
 pkgs/
 ├── openchamber/             # Desktop release packaging (Darwin/x86_64-linux)
-├── pi-coding-agent/         # Pi coding agent
+├── pi-bolt/                 # Pi-Bolt coding agent
 └── */                       # Other local packages
 ```
 
@@ -167,9 +167,7 @@ scripts/
 ├── publish-r2-cache.sh        # Signs and uploads compiled FOSS packages to Cloudflare R2
 ├── r2-cache-targets.sh        # Shared Linux/Darwin target list for R2 publish and GC
 ├── update-*.sh                # Package update scripts called by `flake-update.sh`
-├── smoke-test-pi-package.sh   # Pi package smoke test
-├── falcon-report.sh           # Falcon observer session report
-└── test-pi-extensions.sh      # Pi extension test runner
+└── falcon-report.sh           # Falcon observer session report
 ```
 
 ## Flake Outputs and Checks
@@ -177,7 +175,7 @@ scripts/
 - `nixosConfigurations.framework` and `nixosConfigurations.hermi`
 - `darwinConfigurations.macbook`
 - `checks.<system>.*` for cache policy, kernel-provider compatibility, Noctalia
-  theme/lock invariants, Umbriel, Pi packaging and host-specific runtime tests
+  theme/lock invariants, Umbriel, local packages and host-specific runtime tests
 
 The checks live in `checks/` and are wired up by `flake.nix`; `nix flake check`
 evaluates them. CI (`.github/workflows/build-check.yml`) evaluates every check

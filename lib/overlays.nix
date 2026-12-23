@@ -6,7 +6,6 @@ let
     (import ../overlays/kleinanzeigen.nix)
     (import ../overlays/kotlin-lsp.nix)
     (import ../overlays/pi-bolt.nix)
-    (import ../overlays/pi-coding-agent.nix)
     (import ../overlays/runtime-tools.nix)
   ];
 

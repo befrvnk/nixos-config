@@ -21,7 +21,6 @@
     ./nix-index.nix
     ./nushell.nix
     ./packages.nix
-    ./pi
     ./shellpin.nix
     ./ssh.nix
     ./starship.nix

@@ -84,11 +84,6 @@ wifi-debug                # Capture WiFi debug logs
 tpm-rekey                 # Re-enroll TPM unlock material
 ```
 
-### Cross-platform test helper
-```bash
-test-pi-extensions
-```
-
 ## Git Hooks
 
 Configured in `devenv.nix`.

@@ -252,7 +252,6 @@ in
     echo "  hermi-update [host]       - Trigger hermi's cached nixos-upgrade over SSH"
     echo "  clean [N]                 - Clean old generations (default: keep 5)"
     echo "  flake-update              - Update flake inputs and package metadata"
-    echo "  test-pi-extensions        - Run pi extension tests"
     echo ""
     echo "Slash commands (Claude Code):"
     echo "  /rebuild  - Rebuild and switch configuration"
@@ -319,10 +318,6 @@ in
       keep="''${1:-5}"
       echo "+ ${pkgs.nh}/bin/nh clean all --keep $keep"
       ${pkgs.nh}/bin/nh clean all --keep "$keep"
-    '';
-
-    test-pi-extensions.exec = ''
-      ./scripts/test-pi-extensions.sh
     '';
 
     flake-update.exec = ''

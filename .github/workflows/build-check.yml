@@ -121,9 +121,6 @@ jobs:
       - name: Run home cleanup tests
         run: nix build .#checks.x86_64-linux.home-cleanup --accept-flake-config
 
-      - name: Run pi extension tests
-        run: nix build .#checks.x86_64-linux.pi-extension-tests --accept-flake-config
-
       # noctalia-overview is deliberately excluded: it builds Qt probes plus the
       # VS Code/Emacs closures and is intended as a local pre-push check.
       # runtime-tools runs `go test` against the golden files in tools/*/testdata;
@@ -145,7 +142,7 @@ jobs:
             .#checks.x86_64-linux.safe-suspend \
             .#checks.x86_64-linux.openchamber-sandbox \
             .#checks.x86_64-linux.hermi-autoupgrade \
-            .#checks.x86_64-linux.pi-package-smoke \
+            .#checks.x86_64-linux.pi-bolt \
             .#checks.x86_64-linux.runtime-tools
 
   darwin-checks:
@@ -179,10 +176,8 @@ jobs:
         run: nix build .#darwinConfigurations.macbook.system --dry-run --accept-flake-config
 
       # Every aarch64-darwin check is a leaf build on top of substitutable
-      # dependencies, except these deliberate omissions:
-      # - cache-trust only asserts during evaluation, which linux-checks already
-      #   runs for all systems via `nix flake check --all-systems`.
-      # - pi-coding-agent is built as part of pi-package-smoke.
+      # dependencies, except cache-trust, which only asserts during evaluation
+      # (already covered by linux-checks via `nix flake check --all-systems`).
       - name: Build Darwin checks
         run: |
           nix build --no-link --accept-flake-config \
@@ -192,8 +187,7 @@ jobs:
             .#checks.aarch64-darwin.kleinanzeigen \
             .#checks.aarch64-darwin.kotlin-lsp \
             .#checks.aarch64-darwin.openchamber \
-            .#checks.aarch64-darwin.pi-extension-tests \
-            .#checks.aarch64-darwin.pi-package-smoke \
+            .#checks.aarch64-darwin.pi-bolt \
             .#checks.aarch64-darwin.runtime-tools
 
   hermi-check:
