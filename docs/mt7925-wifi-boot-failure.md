@@ -119,6 +119,21 @@ non-rc default (`linuxPackages_cachyos` 7.4.x, with LTS-class maintenance)
 once 7.4 final is packaged; Bugzilla 221884 status remains stale and is not
 a signal either way.
 
+**Updated 2026-12-23 — promoted from `-rc` to stable `linuxPackages_cachyos-lto-znver4`
+(7.4.0-1).** Verified against the exact Chaotic-Nyx `manifest.json` (`75256c962a257cee4fc70a2bec72038f21b275d9`):
+
+1. CachyOS [`cachyos-7.4.0-1`](https://github.com/CachyOS/linux/releases/tag/cachyos-7.4.0-1):
+   `mt7925_mcu_sta_mld_tlv()` in `drivers/net/wireless/mediatek/mt76/mt7925/mcu.c`
+   (lines 2064–2069) retains the `struct mt792x_link_sta *pending` argument from
+   `dd3f17ef69ed`.
+2. Chaotic-Nyx `manifest.json` on `nyxpkgs-unstable` builds `linux_cachyos-lto-znver4`
+   from `cachyos-7.4.0-1` (`version "7.4.0"`, `tagrel: 1`, Clang ThinLTO +
+   `CONFIG_X86_64_VERSION="ZEN4"`), and `nyx-cache.chaotic.cx` serves the prebuilt
+   kernel binary (HTTP 200).
+3. `hosts/framework/default.nix` switched to `linuxPackages_cachyos-lto-znver4` and
+   opted in to `cpuidle.governor=nap` (MGLRU-FG and `7.4/zram` are active by default).
+   Activation, reboot, and runtime validation remain user-operated steps.
+
 [Bugzilla 221884](https://bugzilla.kernel.org/show_bug.cgi?id=221884) still shows NEW
 with its last update on August 18. The later investigation and patch testing moved
 to the mailing list, so the stale Bugzilla status alone is not the basis for this
@@ -248,12 +263,13 @@ this one — it is NOT the freeze tracked in this repo.
 
 When the fix was still absent from every released source, `hosts/framework/default.nix`
 retained `linuxPackages_cachyos-lts` rather than automatically selecting
-`cachyos-latest`. Since the 2026-11-06 verification above it selects
-`linuxPackages_cachyos-rc` (7.4-rc1) as a reversible trial:
+`cachyos-latest`. On 2026-11-06 it moved to `linuxPackages_cachyos-rc` (`7.4-rc1`,
+later `7.4-rc7`), and on 2026-12-23 it promoted to stable `7.4.0-1` via
+`linuxPackages_cachyos-lto-znver4`:
 
 ```nix
 boot.kernelPackages =
-  inputs.chaotic.legacyPackages.${pkgs.stdenv.hostPlatform.system}."linuxPackages_cachyos-rc";
+  inputs.chaotic.legacyPackages.${pkgs.stdenv.hostPlatform.system}."linuxPackages_cachyos-lto-znver4";
 ```
 
 The kernel is packaged by Chaotic-Nyx and instantiated from *their* nixpkgs pin, so it

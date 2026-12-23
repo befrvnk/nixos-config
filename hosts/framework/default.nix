@@ -30,7 +30,7 @@
       let
         system = final.stdenv.hostPlatform.system;
         provider = inputs.chaotic.inputs.nixpkgs.legacyPackages.${system};
-        cachyos = inputs.chaotic.legacyPackages.${system}."linuxPackages_cachyos-rc";
+        cachyos = inputs.chaotic.legacyPackages.${system}."linuxPackages_cachyos-lto-znver4";
       in
       {
         aggregateModules =
@@ -46,21 +46,23 @@
     )
   ];
 
-  # Switched to 7.4-rc1 (CachyOS 7.4-rc1-1, `linuxPackages_cachyos-rc`) because
-  # the MT7925 MLO traffic-stall fix (`dd3f17ef69ed`, Bugzilla 221884) landed in
-  # mainline after 7.3 without `Cc: stable`, making 7.4-rc1 the first released
-  # kernel with it. Verified 2026-11-06 in the exact source built by the Nyx
-  # `-rc` manifest (`cachyos-7.4-rc1-1`): `mt7925_mcu_sta_mld_tlv()` carries the
-  # pending-link argument. Trial basis: keep the LTS boot entry for rollback
-  # and require the user-operated MLO soak from docs/mt7925-wifi-boot-failure.md
-  # before treating the default as settled.
+  # Promoted from 7.4-rc to stable CachyOS 7.4.0-1 (`linuxPackages_cachyos-lto-znver4`,
+  # Clang ThinLTO + Zen 4 ISA targeting this Ryzen AI 9 HX 370) on 2026-12-23.
+  # Verified in `CachyOS/linux` tag `cachyos-7.4.0-1` (`drivers/net/wireless/mediatek/
+  # mt76/mt7925/mcu.c`): `mt7925_mcu_sta_mld_tlv()` retains the pending-link MLO fix
+  # (`dd3f17ef69ed`, Bugzilla 221884). MGLRU-FG (`7.4/mglru-fg`) and `7.4/zram` are
+  # active by default; NAP idle governor is opt-in via `cpuidle.governor=nap`.
   boot = {
     binfmt.emulatedSystems = [ "aarch64-linux" ];
     # Instantiated from Chaotic-Nyx's own nixpkgs pin, so the kernel resolves to the
     # paths their binary cache actually holds (the `pinned`-overlay rule from the old
     # provider, kept here by referencing legacyPackages instead of our overlay pkgs).
     kernelPackages =
-      inputs.chaotic.legacyPackages.${pkgs.stdenv.hostPlatform.system}."linuxPackages_cachyos-rc";
+      inputs.chaotic.legacyPackages.${pkgs.stdenv.hostPlatform.system}."linuxPackages_cachyos-lto-znver4";
+    # Opt in to CachyOS 7.4's experimental NAP cpuidle governor (CachyOS lowers its
+    # rating to 18 so `menu` stays default unless requested). Revert here or test
+    # live via `/sys/devices/system/cpu/cpuidle/current_governor` (`menu`/`teo`).
+    kernelParams = [ "cpuidle.governor=nap" ];
     loader.systemd-boot.enable = lib.mkForce false;
     lanzaboote = {
       enable = true;
