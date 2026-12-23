@@ -14,12 +14,12 @@
 
 let
   pname = "openchamber";
-  version = "2.11.1";
+  version = "2.11.2";
   appName = "OpenChamber.app";
   executable = "OpenChamber";
-  darwinHash = "sha256-K5VrokMtZL2dgAGm1Ix9o8IsW/MmDEgjFKfnjrShVas=";
-  linuxX86Hash = "sha256-LgG7zlYPWN+u6vWAxYImRgGy/aVPDhJAcjO328TTprw=";
-  linuxArm64Hash = "sha256-4yan6ZbEfnmp/HafZ/EUlXUe8OL9V9oDtM2Ib45MPP4=";
+  darwinHash = "sha256-cDWcJRdJGBJue677TKkUbmIRfqY84e2Go+NsDakt0jc=";
+  linuxX86Hash = "sha256-cR9ity4Z6rl7HUWfMpIxtWGm6uB/OZ9Xo6Ms14r/lUk=";
+  linuxArm64Hash = "sha256-6hLMsfroxBWea3b0ncsmt3UTkaJ5SVApTT5G4K6uqFQ=";
 
   meta = {
     description = "Desktop and web interface for the OpenCode AI agent";

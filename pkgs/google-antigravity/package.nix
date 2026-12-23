@@ -43,26 +43,26 @@
 }:
 
 let
-  version = "2.42.0";
-  releaseId = "6194469217894400";
+  version = "2.43.0";
+  releaseId = "5263520628080640";
   baseUrl = "https://storage.googleapis.com/antigravity-public/antigravity-hub/${version}-${releaseId}";
 
   sources = {
     aarch64-darwin = {
       url = "${baseUrl}/darwin-arm/Antigravity.zip";
-      hash = "sha256-LDFiwwBnvM9Sr2zPu3FIj63z7bOxGFdhKBVMV7B6Si8=";
+      hash = "sha256-M7VarwYdSEF/TEkYlrNcC9qxtTSW3bU6A4LnzvJDPgk=";
     };
     x86_64-darwin = {
       url = "${baseUrl}/darwin-x64/Antigravity.zip";
-      hash = "sha256-tFDro2xqUr4sD7wU2/OpAUOQZ9qgA7Z1v6Qk+MFEzj4=";
+      hash = "sha256-i0Ama4ABncnINKWgA9GJod7q1gtGCJ51NltgeqrUals=";
     };
     aarch64-linux = {
       url = "${baseUrl}/linux-arm/Antigravity.tar.gz";
-      hash = "sha256-DBIIu72uxVtd8IDwlk0K2RddE+PXDe+C/khY1UnYkXU=";
+      hash = "sha256-C8NjdfskAl+Dkb1l3neJ+cCijCb1+AVypQUubLs2p7Q=";
     };
     x86_64-linux = {
       url = "${baseUrl}/linux-x64/Antigravity.tar.gz";
-      hash = "sha256-PWdjZbr1YgWE3dgeFPJbYtaIb43XUwXsBtKCfL+Jh7I=";
+      hash = "sha256-M7uzAzvB65cVfRIiALemv98LX8UODlXFo+yksZfzsfY=";
     };
   };
 
