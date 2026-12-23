@@ -26,9 +26,6 @@ so no proprietary binaries are redistributed publicly.
 - **Trust configuration:** Declared in `shared/caches.nix` and mirrored in
   `flake.nix` (`checks.<system>.cache-trust` keeps both synchronized); `hermi`
   declares it explicitly in `hosts/hermi/default.nix` (`accept-flake-config = false`).
-- **CI runner store cache:** `.github/workflows/build-check.yml` layers
-  `nix-community/cache-nix-action` (4 GB cap per OS, auto-purging stale keys on
-  `main`) on top of R2 to keep flake inputs and linter/test toolchains warm.
 - **Lifecycle rule:** `abort-incomplete-multipart-uploads` aborts stalled
   multipart uploads after 24 hours.
 
