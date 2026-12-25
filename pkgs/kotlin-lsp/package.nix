@@ -22,25 +22,25 @@
 }:
 
 let
-  version = "271.4960.0";
+  version = "271.6135.0";
 
   # Each archive's SHA-256 is published next to it as <archive>.sha256.
   platformInfo = {
     x86_64-linux = {
       suffix = ".tar.gz";
-      sha256 = "97f7b150f2e5fa99ef6839f9aa6c1d2a66a9abcce04b1a6d5ba1379f9ee5ebaf";
+      sha256 = "e0407b58bd94622dad6ceb8752cb146b970fdaa12ee6ea8d34d36a1b1f9fd08d";
     };
     aarch64-linux = {
       suffix = "-aarch64.tar.gz";
-      sha256 = "d65821b18221e2bcdcc6a482d0567ac178c3e3047d3491f2fead9fc23e55bb56";
+      sha256 = "275753f169c46c596d09caae44858077b625a57e164ddea5273441b7fd783353";
     };
     x86_64-darwin = {
       suffix = ".sit";
-      sha256 = "e82dea84a057592512e4073b396a483dbaf98846fe007d27d0a4dd6d82e82a18";
+      sha256 = "cce783ac0fc597393cbe50b5fc932be447ce08416f7e128ab966d55b3bf9cc5f";
     };
     aarch64-darwin = {
       suffix = "-aarch64.sit";
-      sha256 = "075d383fb5401de7c57e71599ea141b83e242f1cf73280676bf742ced5169c7e";
+      sha256 = "12292300886d9c796b7fa85aebf9d20ad48817777f5e236c287f0a3bb092cb9e";
     };
   };
 
