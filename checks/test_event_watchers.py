@@ -403,6 +403,7 @@ for step in json.loads(pathlib.Path(os.environ["STEPS_FILE"]).read_text()):
                     "\ttype: PipeWire:Interface:Node (version 3)",
                     "",
                 ],
+                "sleep": 0.4,
             },
         ]
         result, calls = self.run_watcher(initial_status="Streams:\n", steps=steps)
