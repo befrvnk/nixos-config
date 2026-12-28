@@ -74,6 +74,7 @@ in
   systemd.tmpfiles.rules = [
     "w /sys/kernel/mm/transparent_hugepage/defrag - - - - defer+madvise"
     "w /sys/kernel/mm/transparent_hugepage/khugepaged/max_ptes_none - - - - 0"
+    "w /sys/kernel/mm/transparent_hugepage/khugepaged/scan_sleep_millisecs - - - - 60000"
   ];
 
   # Note: Power profile switching is now handled by power-profiles-daemon

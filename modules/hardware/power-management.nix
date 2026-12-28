@@ -17,41 +17,27 @@ let
       ${pkgs.iw}/bin/iw dev ${wifiInterface} set power_save ${state} 2>/dev/null || true
     '';
 
-  setAbm =
-    level:
-    lib.optionalString (abmPath != null) ''
-      echo ${toString level} > ${abmPath} 2>/dev/null || true
-    '';
-
-  # Script for battery profile extras (boost, WiFi power save, ABM)
-  # tuned's [script] plugin runs this when activating the profile
-  # Note: tuned's [cpu] boost setting doesn't work, so we set it here
+  # Script for battery/powersave profile extras (boost, WiFi power save).
+  # tuned's [script] plugin invokes `script.sh start` on activation and
+  # `script.sh stop` on deactivation; guard on `start` so leaving a profile does
+  # not re-apply its settings. ABM is handled natively by tuned's [video] plugin.
+  # Note: tuned's [cpu] boost setting doesn't work on this host, so we set it here.
   batteryScript = pkgs.writeShellScript "tuned-battery-extras" ''
+    [[ "''${1:-}" == "start" ]] || exit 0
     # Disable CPU boost on battery (saves ~2-3W)
     echo 0 > /sys/devices/system/cpu/cpufreq/boost 2>/dev/null || true
     # Enable WiFi power save on battery
     ${wifiPowerSave "on"}
-    # Enable ABM (Adaptive Backlight Management) level 3 for power savings
-    ${setAbm 3}
   '';
 
   # Script for full-power profiles (AC and explicit Performance): boost on,
-  # WiFi power save off, ABM off for accurate colors and maximum throughput
+  # WiFi power save off for maximum throughput.
   fullPowerScript = pkgs.writeShellScript "tuned-full-power-extras" ''
+    [[ "''${1:-}" == "start" ]] || exit 0
     # Enable CPU boost for better performance
     echo 1 > /sys/devices/system/cpu/cpufreq/boost 2>/dev/null || true
     # Disable WiFi power save for better performance
     ${wifiPowerSave "off"}
-    # Disable ABM for accurate color reproduction
-    ${setAbm 0}
-  '';
-
-  # Script for the explicit Power Saver profile: maximum panel power savings
-  # while retaining the same CPU/network savings as the battery profile
-  powersaveScript = pkgs.writeShellScript "tuned-powersave-extras" ''
-    echo 0 > /sys/devices/system/cpu/cpufreq/boost 2>/dev/null || true
-    ${wifiPowerSave "on"}
-    ${setAbm 4}
   '';
 
   powerProfileAutoSwitchScript = pkgs.writeShellScript "power-profile-auto-switch" ''
@@ -126,6 +112,9 @@ in
           script = {
             script = "script.sh";
           };
+          video = {
+            panel_power_savings = "3";
+          };
         };
 
         # AC profile: balanced performance
@@ -149,6 +138,9 @@ in
           script = {
             script = "script.sh";
           };
+          video = {
+            panel_power_savings = "0";
+          };
         };
 
         # Explicit Power Saver: same compute/network tuning as battery plus
@@ -171,6 +163,9 @@ in
           script = {
             script = "script.sh";
           };
+          video = {
+            panel_power_savings = "4";
+          };
         };
 
         # Explicit Performance: throughput profile plus sysfs extras because
@@ -192,6 +187,9 @@ in
           };
           script = {
             script = "script.sh";
+          };
+          video = {
+            panel_power_savings = "0";
           };
         };
       };
@@ -232,7 +230,7 @@ in
       mode = "0755";
     };
     "tuned/profiles/framework-powersave/script.sh" = {
-      source = powersaveScript;
+      source = batteryScript;
       mode = "0755";
     };
     "tuned/profiles/framework-performance/script.sh" = {
