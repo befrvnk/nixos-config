@@ -192,6 +192,15 @@ in
       };
       # Noctalia owns battery warnings: low at 20%, native critical at 5%/2%.
       battery.warning_threshold = 20;
+      # The overview bar only shows CPU usage/temp and RAM while hidden most of the
+      # time; disable unused pollers and relax active sampling to cut idle wakeups.
+      system.monitor = {
+        cpu_poll_seconds = 5.0;
+        disk_poll_seconds = 0.0;
+        gpu_poll_seconds = 0.0;
+        memory_poll_seconds = 5.0;
+        network_poll_seconds = 0.0;
+      };
       # Keep the existing managers; do not start competing surfaces/services.
       dock.enabled = false;
       desktop_widgets.enabled = false;
