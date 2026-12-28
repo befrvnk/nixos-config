@@ -105,8 +105,9 @@ power-button backlog remains deferred.
 - Scrolling layout, 12px gaps, half-width initial windows, 75/50/25% extent presets,
   4px borders, 16px corners, no compositor blur/shadow added.
 - Internal output scale 1.4 (`vrr = "fullscreen"` so `amdgpu` PSR/Panel Replay can
-  engage on the desktop; `umbriel-power-mode.service` drops `eDP-1` to `60 Hz` and
-  disables VRR via runtime `umbriel config set` when the PPD profile is `power-saver`)
+  engage on the desktop; `umbriel-power-mode.service` disables VRR via runtime
+  `umbriel config set` when the PPD profile is `power-saver`, keeping the native
+  120 Hz mode so profile switches never trigger a black-screen modeset)
   and DP-3 4K/120 scale 1.25 (`vrr = "always"`) retained declaratively, vertical
   workspace axis. At least nine dynamic workspaces are reserved on those outputs for
   existing numeric shortcuts; this can show more empty previews than the runtime

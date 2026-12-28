@@ -1,12 +1,12 @@
 # shellcheck shell=bash
-# Sync internal panel refresh rate and VRR with the active PPD power profile.
-# On power-saver: drop eDP-1 to 60 Hz and disable VRR so PSR/Panel Replay stay
-# eligible even for fullscreen apps. Otherwise restore declarative defaults.
+# Sync internal panel VRR with the active PPD power profile.
+# On power-saver: disable VRR so PSR/Panel Replay stay eligible even for
+# fullscreen apps, without changing the display mode (avoiding black-screen
+# modeset flashes on balanced <-> power-saver switches).
 
 set -euo pipefail
 
 OUTPUT="eDP-1"
-POWERSAVE_MODE='"2880x1920@60.001"'
 POWERSAVE_VRR='"disabled"'
 
 get_profile() {
@@ -32,10 +32,8 @@ apply_for_profile() {
   fi
 
   if [[ "$target" == "power-saver" ]]; then
-    umbriel config set "output.${OUTPUT}.mode" "$POWERSAVE_MODE"
     umbriel config set "output.${OUTPUT}.vrr" "$POWERSAVE_VRR"
   else
-    umbriel config unset "output.${OUTPUT}.mode" 2>/dev/null || true
     umbriel config unset "output.${OUTPUT}.vrr" 2>/dev/null || true
   fi
 
@@ -50,6 +48,9 @@ sync_profile() {
   fi
   apply_for_profile "$profile"
 }
+
+# Clear any legacy runtime mode override left by an older generation.
+umbriel config unset "output.${OUTPUT}.mode" 2>/dev/null || true
 
 # Apply initial state once Umbriel IPC and tuned-ppd are ready
 for _ in 1 2 3 4 5; do

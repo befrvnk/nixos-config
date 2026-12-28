@@ -23,7 +23,7 @@ in
 {
   config = lib.mkIf enabled {
     systemd.user.services.umbriel-power-mode = hmLib.mkGraphicalUserService {
-      description = "Switch Umbriel eDP-1 refresh rate on power-saver profile";
+      description = "Disable Umbriel eDP-1 VRR on power-saver profile";
       execStart = "${powerModeScript}";
       unit.ConditionEnvironment = [
         "WAYLAND_DISPLAY"
