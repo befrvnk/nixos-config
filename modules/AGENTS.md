@@ -158,7 +158,6 @@ tuned-adm active  # Check active tuned profile
 
 ### USB Autosuspend
 - Enabled via udev rules (except HID devices to prevent input lag)
-- Audio power save disabled (causes DBUS spam with pipewire)
 
 ### ABM (Adaptive Backlight Management)
 AMD panel power savings:
@@ -175,16 +174,15 @@ echo 3 > /sys/class/drm/card1-eDP-1/amdgpu/panel_power_savings
 
 ### PipeWire (`modules/services/pipewire.nix`)
 - **48kHz forced:** Eliminates pops from rate switching
-- **Node suspension disabled (internal audio only):** `session.suspend-timeout-seconds=0` is scoped to internal analog speakers (`analog-*` / `HiFi__Speaker__*`) and `audio_effect.*`/`filter-chain-*` nodes so unused HDMI/DP audio codecs and Bluetooth sinks can suspend normally
+- **Node suspension enabled (WirePlumber 5s default):** Allows idle HDA audio controllers (Radeon HDMI audio and internal Realtek ALC285) to enter `D3cold`. Fallback if internal speaker pops reappear: re-add `session.suspend-timeout-seconds = 0` scoped only to internal analog audio and `audio_effect.*` / `filter-chain-*`
 - Large headroom (8192) and period-size (1024) for stable playback
 - Quantum: 1024 (~21ms), min 512, max 2048
 - `link.max-buffers=128` (default 16 causes crackling)
 - See: https://bbs.archlinux.org/viewtopic.php?id=280654
 
 ### Audio Power Saving (snd_hda_intel)
-- `power_save=0` disables low-power timeout
-- `power_save_controller=N` disables controller (critical for pops)
-- Set at boot via `audio-power-save-controller` service and kept disabled by `tuned` profiles (`[audio] timeout=0`, `reset_controller=false` — without `reset_controller=false`, `tuned`'s AudioPlugin defaults to resetting it back to `Y`)
+- `power_save=1` and `power_save_controller=Y` via `boot.extraModprobeConfig`, plus `tuned` `[audio]` (`timeout=1` on battery/powersave, `timeout=10` on AC/performance, `reset_controller=true`)
+- Allows idle Radeon HDMI (`0000:c1:00.1`) and internal Realtek ALC285 (`0000:c1:00.6`) HDA controllers to enter `D3cold`
 - See: https://www.kernel.org/doc/html/latest/sound/designs/powersave.html
 
 ### ALSA Master Volume (Framework)

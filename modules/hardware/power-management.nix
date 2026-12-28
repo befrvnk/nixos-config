@@ -101,12 +101,11 @@ in
           cpu = {
             energy_performance_preference = "power";
           };
-          # Disable audio power saving (causes pops on pause/resume).
-          # Override powersave's timeout=10 and AudioPlugin's reset_controller=True
-          # default (which otherwise resets power_save_controller back to Y).
+          # Enable HDA codec/controller power saving so idle codecs (HDMI audio
+          # and internal ALC285) enter D3cold once PipeWire suspends the sink.
           audio = {
-            timeout = "0";
-            reset_controller = "false";
+            timeout = "1";
+            reset_controller = "true";
           };
           # Script must be in profile dir (tuned security restriction)
           script = {
@@ -129,10 +128,9 @@ in
           cpu = {
             energy_performance_preference = "balance_performance";
           };
-          # Disable audio power saving (causes pops on pause/resume)
           audio = {
-            timeout = "0";
-            reset_controller = "false";
+            timeout = "10";
+            reset_controller = "true";
           };
           # Script must be in profile dir (tuned security restriction)
           script = {
@@ -157,8 +155,8 @@ in
             energy_performance_preference = "power";
           };
           audio = {
-            timeout = "0";
-            reset_controller = "false";
+            timeout = "1";
+            reset_controller = "true";
           };
           script = {
             script = "script.sh";
@@ -182,8 +180,8 @@ in
             energy_performance_preference = "performance";
           };
           audio = {
-            timeout = "0";
-            reset_controller = "false";
+            timeout = "10";
+            reset_controller = "true";
           };
           script = {
             script = "script.sh";
@@ -297,32 +295,17 @@ in
         RemainAfterExit = true;
       };
     };
-
-    # Disable audio codec power save controller at runtime
-    # Kernel cmdline param doesn't work (module loads too early), so set via sysfs
-    # This eliminates pops/clicks when audio streams start/stop
-    audio-power-save-controller = {
-      description = "Disable snd_hda_intel power save controller";
-      wantedBy = [ "multi-user.target" ];
-      after = [ "sound.target" ];
-      serviceConfig = {
-        Type = "oneshot";
-        ExecStart = "${pkgs.bash}/bin/bash -c 'echo N > /sys/module/snd_hda_intel/parameters/power_save_controller'";
-        RemainAfterExit = true;
-      };
-    };
   };
 
   boot = {
-    # Audio power saving DISABLED
-    # Enabling power_save causes pipewire/wireplumber to repeatedly handle codec wake/sleep
-    # cycles, generating excessive DBUS traffic and CPU overhead. The ~0.1-0.3W savings
-    # is offset by the increased CPU usage from constant state transitions.
-    # power_save_controller=N disables the controller entirely, preventing pop/click on
-    # audio start/stop even when power_save=0 (which only sets the timeout).
+    # Enable HDA codec and controller power saving so idle audio controllers
+    # (Radeon HDMI audio and internal Realtek ALC285) enter D3cold.
+    # Fallback if speaker pops return: restore session.suspend-timeout-seconds=0
+    # on internal analog audio in modules/services/pipewire.nix so HDMI audio
+    # still enters D3cold while the internal codec stays awake.
     # See: https://www.kernel.org/doc/html/latest/sound/designs/powersave.html
     extraModprobeConfig = ''
-      options snd_hda_intel power_save=0 power_save_controller=N
+      options snd_hda_intel power_save=1 power_save_controller=Y
     '';
 
     # Kernel parameters for power optimization
