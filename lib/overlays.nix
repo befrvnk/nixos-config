@@ -2,6 +2,20 @@
 let
   sharedOverlays = [
     inputs.claude-code.overlays.default
+    # nixpkgs bumped nixComponents_git to libgit2_2 (2.0.0), breaking devenv 2.4.0's
+    # pinned cachix/nix 2.35 fork (which expects libgit2 1.x). Drop once nixpkgs'
+    # devenv package uses nixComponents_2_35 or updates its Nix fork for libgit2 2.
+    (_final: prev: {
+      devenv = prev.devenv.override {
+        nixVersions = prev.nixVersions // {
+          nixComponents_git = prev.nixVersions.nixComponents_git.overrideScope (
+            _: _: {
+              inherit (prev) libgit2;
+            }
+          );
+        };
+      };
+    })
     (import ../overlays/google-antigravity.nix)
     (import ../overlays/kleinanzeigen.nix)
     (import ../overlays/kotlin-lsp.nix)
