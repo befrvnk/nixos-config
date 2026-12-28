@@ -21,13 +21,10 @@ in
     powerOnBoot = false; # Don't enable on boot - saves ~0.5W
   };
 
-  # Enable bluez service for D-Bus access (needed for the bar)
-  services = {
-    blueman.enable = true;
-
-    # Enable UPower for battery information (needed for the bar)
-    upower.enable = true;
-  };
+  # Enable UPower for battery information (needed for the bar).
+  # BlueZ D-Bus access comes from hardware.bluetooth.enable; Noctalia and
+  # adw-bluetooth handle interactive Bluetooth controls without blueman.
+  services.upower.enable = true;
 
   # Turn Bluetooth on automatically when AC power is connected
   # Keeps the default off-on-boot behavior for battery savings

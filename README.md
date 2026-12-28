@@ -638,7 +638,7 @@ Atuin duplicate-binding warning), check [pre-session Home Manager activation](do
 - **CachyOS-style sysctl tuning** - Optimized VM settings (swappiness=180 for ZRAM, page-cluster=0), network buffers, THP defer+madvise, RCU Lazy (5-10% idle power savings)
 - **ABM (Adaptive Backlight Management)** on battery for display power savings (disabled on AC for accurate colors)
 - **Auto-brightness** via ambient light sensor with hysteresis (toggle with `Mod+Shift+B` for photo editing)
-- **Bluetooth power savings** - Off on boot (~0.5W savings), automatically turns on when AC is connected, manual control via blueman
+- **Bluetooth power savings** - Off on boot (~0.5W savings), automatically turns on when AC is connected, manual control via Noctalia / adw-bluetooth
 - **SCX scheduler (scx_lavd)** keeps interactive work responsive under heavy builds; `--autopower` follows the tuned/PPD profile, keeping powersave with core compaction on battery
 - **Battery and power controls** in Noctalia for manual profile switching
 - **wayland-pipewire-idle-inhibit** - Screen stays on during audio/video playback
@@ -648,7 +648,7 @@ Atuin duplicate-binding warning), check [pre-session Home Manager activation](do
 
 - **profile-sync-daemon** syncs Zen Browser profile to tmpfs (RAM)
 - Reduces SSD writes and improves browser responsiveness
-- Automatic sync every 10 minutes with crash recovery backups
+- Automatic sync every hour with crash recovery backups
 - Custom browser definition for Zen Browser support
 
 ### Notifications

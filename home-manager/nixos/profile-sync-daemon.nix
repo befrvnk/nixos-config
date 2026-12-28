@@ -85,14 +85,14 @@ in
       };
     };
 
-    # Timer for periodic resync (every 10 minutes)
+    # Timer for periodic resync (every hour; matches upstream default and cuts idle SSD wakeups)
     timers.psd-resync = {
       Unit = {
         Description = "Profile-sync-daemon resync timer";
       };
       Timer = {
-        OnBootSec = "10m";
-        OnUnitActiveSec = "10m";
+        OnBootSec = "1h";
+        OnUnitActiveSec = "1h";
       };
       Install = {
         WantedBy = [ "timers.target" ];

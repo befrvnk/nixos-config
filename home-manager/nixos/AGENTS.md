@@ -486,6 +486,18 @@ Existing tuned Framework profiles are retained; do not enable power-profiles-dae
   preferences stay writable in `settings.toml`. `services.gvfs.enable` lives in
   `hosts/framework/default.nix` for Trash and remote folders (the package
   wrapper only supplies the GIO modules).
+- **Known upstream `gvfsd-metadata` memory/CPU issue (observed on `gvfs 1.62.0`,
+  2026-12-23):** After launching Luciole and running bulk GIO file operations,
+  `gvfs-metadata.service` burned ~81 min of user CPU and stayed pinned at
+  ~489 MB anonymous RSS (`RssAnon`) for days while idle. Root cause in upstream
+  `metadata/meta-daemon.c`: `emit_attribute_change()` linearly scans a `GList`
+  (`dbus_notification_list`) per D-Bus request (`O(N^2)` under bulk
+  `Set`/`Remove`/`Move` bursts, backing up the `gdbus` thread's glibc arenas),
+  and the daemon has no idle exit or `malloc_trim(0)`. Checked `GNOME/gvfs`
+  `master` after `1.62.0` (no `metadata/` commits since `200df3fd` in Jul 2026;
+  still unfixed upstream). Re-check after future GVfs upgrades. Recovery:
+  `systemctl --user restart gvfs-metadata.service` (and if it loops on a corrupt
+  journal, clear `~/.local/share/gvfs-metadata/*` first).
 - Luciole is not selected as the FileChooser portal backend: `umbriel/default.nix`
   owns `xdg.portal.config.umbriel` and keeps its routing invariant. Enabling it
   needs an explicit request and an `xdg.portal.extraPortals` entry in
@@ -494,7 +506,7 @@ Existing tuned Framework profiles are retained; do not enable power-profiles-dae
 ### Profile-sync-daemon (`profile-sync-daemon.nix`)
 - Syncs browser profiles to tmpfs (faster I/O, less SSD writes)
 - **Zen Browser support via overlay** (`overlays/profile-sync-daemon.nix`)
-- Resync every 10 minutes, keeps 3 backup snapshots
+- Resync every hour, keeps 3 backup snapshots
 - **Close browser before first activation**
 - Check: `systemctl --user status psd`, `psd preview`
 
