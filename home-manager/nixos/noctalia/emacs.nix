@@ -1,17 +1,18 @@
 {
   config,
   inputs,
+  pkgs,
   ...
 }:
 let
+  appearance = import ../../../shared/appearance.nix { inherit pkgs; };
+  inherit (appearance) fonts;
   directory = "${config.xdg.stateHome}/noctalia/emacs";
-  fonts = config.stylix.fonts;
-  opacity = builtins.ceil (config.stylix.opacity.applications * 100);
+  opacity = builtins.ceil (appearance.opacity.applications * 100);
 in
 {
   # Only the Home Manager plain-Emacs route. Personal Doom/Spacemacs wrappers
   # deliberately use the raw package and retain their own init/theme settings.
-  stylix.targets.emacs.enable = false;
   programs.emacs.extraConfig = ''
     (add-to-list 'default-frame-alist '(alpha-background . ${toString opacity}))
     (set-face-attribute 'default nil :font

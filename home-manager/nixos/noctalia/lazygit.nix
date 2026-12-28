@@ -20,7 +20,6 @@ let
   };
 in
 {
-  stylix.targets.lazygit.enable = false;
   programs.lazygit = {
     inherit package;
     # Retain a managed base file even when there are no other user options.

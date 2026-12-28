@@ -10,6 +10,6 @@
     ../services/scx.nix
     ../services/udisks.nix
     ../services/wifi-wakeup-log.nix
-    ../theming/stylix.nix
+    ../theming
   ];
 }

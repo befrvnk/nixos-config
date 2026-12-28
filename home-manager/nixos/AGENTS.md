@@ -1,23 +1,21 @@
 # NixOS Home-Manager Configuration
 
-NixOS-specific user configuration including Wayland, systemd services, and Stylix theming.
+NixOS-specific user configuration including Wayland, systemd services, and Noctalia theming.
 
 ## What Goes Here
 
 - Window manager config (umbriel/, with shared helpers in desktop-tools/)
 - Desktop shell (noctalia/, native C++ V5)
-- Noctalia runtime theme control (noctalia/theme.nix) + temporary Stylix app specialisations
+- Shared fonts/cursor (`appearance.nix`) and Noctalia runtime theming (`noctalia/`)
 - User systemd services
 - Wayland-specific apps
-- Anything using `config.lib.stylix.colors`
 
 ## Theming System
 
-### Noctalia + temporary Stylix Architecture
-1. **Noctalia** (`noctalia/theme.nix`): Runtime manual/automatic mode and portal preference owner.
-2. **Home-Manager Stylix** (`stylix.nix`): Prebuilt app-theme specialisations during migration.
-3. **Compatibility adapter** (`noctalia/theme.nix` + Go `tools/themebridge`): One-way, serialized application of those generations.
-4. **System Stylix** (`modules/theming/stylix.nix`): Static system defaults; not the runtime controller.
+### Native Noctalia Architecture
+1. **Noctalia** (`noctalia/theme.nix` + per-app modules): Sole runtime palette, mode, wallpaper, and portal `color-scheme` owner.
+2. **Shared appearance** (`shared/appearance.nix`, `appearance.nix`, `modules/theming/default.nix`): Declarative fonts, fontconfig, pointer cursor, and TTY console colors.
+3. Stylix, Home Manager dark/light specialisations, and the temporary `theme-bridge` worker have been removed.
 
 ### Writable output preparation
 - Apps declare their writable runtime outputs through `noctalia.prepareOutputs`
@@ -34,85 +32,27 @@ NixOS-specific user configuration including Wayland, systemd services, and Styli
   build check (`go test`); they cover placeholder defaults, skipping prepared
   outputs, the positional form and the link/mode/backup-preservation branches.
 
-### Stylix Color Injection
-```nix
-{ config, ... }:
-let
-  colors = config.lib.stylix.colors;
-in {
-  xdg.configFile."app/style.css".text = ''
-    @define-color base00 #${colors.base00};
-    @define-color base01 #${colors.base01};
-  '';
-}
-```
-Use this only for remaining static targets during migration. Umbriel consumes the community
-Noctalia color include; don't reintroduce fixed declarative colors into the compositor settings.
-The compatibility adapter still selects prebuilt generations for remaining consumers.
-
-### Specialization Pattern
-Theme switching without full rebuilds:
-```nix
-{
-  stylix = { /* base config */ };
-
-  specialisation = {
-    dark.configuration = {
-      stylix.polarity = lib.mkForce "dark";
-      stylix.base16Scheme = lib.mkForce "catppuccin-mocha";
-    };
-    light.configuration = {
-      stylix.polarity = lib.mkForce "light";
-      stylix.base16Scheme = lib.mkForce "catppuccin-latte";
-    };
-  };
-}
-```
-
 ### Theme Switching (Noctalia)
 - On the 5.6.0 + 101 pin (2026-12-01), Noctalia's theme-mode GUI controls were inert:
   the Settings theme segmented control and the control-center dark-mode pill reload
   the config but never write `[theme].mode`, change the resolved mode or fire
-  `theme_mode_changed`. Upstream defect that predates the Go bridge migration; the
-  whole pipeline is verified working via `noctalia msg theme-mode-set`. See
-  [NOC-06](../../docs/noctalia-backlog.md); do not debug the bridge for this
-  symptom, and bind a workaround key only if the owner asks.
-- `theme_mode_changed` and startup hooks submit atomic requests; `noctalia-theme.path`
-  drives a finite `Type=exec` worker. `Type=oneshot` deadlocks HM unit switching:
-  sd-switch waits for worker completion while the worker waits for HM. Exec startup
-  readiness must precede that wait. Normal activation asynchronously ensures the
-  path watcher is started after reload; do not restart a worker mid-activation.
-- Worker reads `theme-mode-get`; it never writes a mode or portal preference back.
-  It requests native `templates-apply` after HM activation so Noctalia owns preference sync.
-- Stylix's GNOME target is disabled: it writes `default` for light mode and would fight
-  Noctalia. Static app fonts are preserved explicitly; do not reintroduce an HM-managed
-  `org/gnome/desktop/interface.color-scheme` key.
-- Normal HM activation and the worker share the canonical persistent
-  `${config.xdg.stateHome}/noctalia/theme-activation.lock`; the worker gets its path
-  explicitly. Both also hold the old runtime lock, when available, to serialize
-  with older generations during upgrade/rollback. Always take state before runtime.
-- HM's system unit can run before login: never create `/run/user/$UID`. Defer theme
-  requests when runtime is missing, and guard overview/user-bus calls until a bus
-  exists. Normal activation invalidates only the applied-generation cache; startup
-  must reapply the mode even when the previous cache had the same generation/mode.
-  Never erase GUI settings to recover activation. Warm activation, fresh Nu/paste
-  and pre-session activation after a user reboot passed on 2026-10-23; keep the
-  readiness and pre-session regression probes when changing this temporary bridge.
-- `NOCTALIA_THEME_BRIDGE_ACTIVE` suppresses recursive hooks/locking in the worker's child activation.
-- Noctalia config and shell/bridge units must be identical across dark/light generations
-  (`checks.x86_64-linux.noctalia-theme-invariants` enforces this).
-- Neither system nor HM Darkman module is imported. Old files remain rollback-only.
-- Ghostty, GTK3/GTK4 and Qt use Noctalia's built-in templates; Vicinae consumes a
-  reviewed pinned community template, as does Zed. Other apps migrate individually.
+  `theme_mode_changed`. The whole pipeline is verified working via
+  `noctalia msg theme-mode-set`. See [NOC-06](../../docs/noctalia-backlog.md);
+  bind a workaround key only if the owner asks.
+- Static GNOME app fonts are declared explicitly in `noctalia/theme.nix`; do not
+  reintroduce an HM-managed `org/gnome/desktop/interface.color-scheme` key.
+- Neither system nor HM Darkman module is imported.
+- Ghostty, GTK3/GTK4, btop, and Qt use Noctalia's built-in templates; Vicinae, Zed,
+  Zen, VS Code, lazygit, fzf, and Starship consume pinned community templates;
+  Nushell, Xresources, and GtkSourceView use local templates in `noctalia/`.
 - Keep Ghostty's main config declarative with literal `theme = noctalia`, so the shipped
   apply hook skips rewriting its read-only symlink. Never manage `themes/noctalia` as
   `home.file`; it is a separate writable runtime output.
 - `noctalia/ghostty.nix` prepares legacy read-only theme output before linkGeneration,
   backing up once without modifying symlink/hardlink targets. The pinned apply hook and
   template rendering are tested with a fake reload script, never real terminal signals.
-
-- `noctalia/gtk.nix` disables Stylix's GTK target, preserves fonts/icons/cursors and
-  packages adw-gtk3. Do not reintroduce managed gtk-theme/color-scheme dconf keys.
+- `noctalia/gtk.nix` owns GTK fonts, Papirus icons, pointer cursor, and `adw-gtk3`.
+  Do not reintroduce managed `gtk-theme` or `color-scheme` dconf keys.
 - Keep both GTK CSS entrypoints declarative with the literal Noctalia import. Only
   `noctalia.css` is writable; the Go preparer seeds valid placeholders for
   both versions before linkGeneration. Never register runtime CSS as home.file.
@@ -120,9 +60,8 @@ Theme switching without full rebuilds:
   Native GTK is covered; sandboxed-app integration remains separate.
 - Keep built-in template enablement declarative; upstream GTK undo hooks try to edit
   managed gtk.css. Roll back through Nix, not GUI template undo.
-- Newer Stylix gates cursor projection with each target. Native GTK/Xresources
-  modules disable those color targets, so keep cursor settings explicit there via
-  config.stylix.cursor. The theme invariants must continue checking cursor retention.
+- Native GTK/Xresources modules set cursor settings explicitly from
+  `shared/appearance.nix`. The theme invariants must continue checking cursor retention.
 
 - `noctalia/qt.nix` owns Qt5ct/Qt6ct main configs; keep them declarative and select
   custom_palette with the separate writable Noctalia color path. Fusion honors
@@ -133,8 +72,8 @@ Theme switching without full rebuilds:
   tests or expect Vicinae's independently managed theme to follow generic Qt colors.
 
 - `noctalia/zed.nix` consumes the pinned community family verbatim and registers
-  only Zed, not Gram. Keep opaque Noctalia Light/Dark selectors in native system mode.
-  Disable Stylix's Zed target while preserving its font sizes/families explicitly.
+  only Zed, not Gram. Keep opaque Noctalia Light/Dark selectors in native system mode
+  and preserve font sizes/families from `shared/appearance.nix`.
 - Preserve Zed's mutable HM settings merger; it owns theme/fonts but retains unrelated
   preferences. Only the separate runtime family is writable by Noctalia; no settings
   post-hook or custom reload process. Shared/Darwin Zed configuration is unaffected.
@@ -218,9 +157,9 @@ Theme switching without full rebuilds:
   fingerprint/lid-aware PAM is rollback-only; active routes are native. No real
   lock/suspend/authentication probes as the agent.
 
-- Dormant Blender/Forge/gdu/gedit/Vencord/KDE generators are disabled in stylix.nix
-  after package/config audit. Don't re-enable a global KDE palette/env overlay in
-  this Umbriel/qtct setup by default. Keep native fonts/cursor/icons/Qt settings.
+- Dormant Blender/Forge/gdu/gedit/Vencord/KDE generators were retired with Stylix.
+  Don't introduce a global KDE palette/env overlay in this Umbriel/qtct setup by
+  default. Keep native fonts/cursor/icons/Qt settings.
 - Xresources is retained for installed xterm; `noctalia/xresources.nix` renders
   native color data, with static fonts/cursor and an include in the managed main.
   The xrdb merge hook is display-guarded; tests use only their own headless X server.
@@ -524,15 +463,13 @@ Existing tuned Framework profiles are retained; do not enable power-profiles-dae
   without taking the settings-write branch. Keep Papirus and the HM override wrapper.
 - Only `~/.local/share/vicinae/themes/noctalia.toml` is runtime-writable; don't declare
   it as home.file/xdg.dataFile or regenerate static Stylix colors.
-- Native community apply.sh owns reload. The compatibility bridge must not restart
-  Vicinae; settings and service units remain identical across specialisations.
+- Native community apply.sh owns reload; no HM specialisations exist.
 - The real theme parser probe for Vicinae 0.29 needs src/lib/common/include as well
   as the server include paths. Keep the upstream parser test when source layout moves.
 - Zed, Zen Browser, VS Code, lazygit and fzf also have community templates in the pin;
   audit and reuse those individually rather than writing custom replacements.
-- GTK/Papirus stays in `stylix.nix`; generic Qt palettes/main configs live in `noctalia/qt.nix`.
-- Stylix's Vicinae target is disabled; Bluetooth remains disabled due to its prior
-  Node.js/usocket build issue.
+- GTK/Papirus lives in `noctalia/gtk.nix`; generic Qt palettes/main configs live in `noctalia/qt.nix`.
+- Bluetooth extension remains disabled due to its prior Node.js/usocket build issue.
 
 ## Module Locations
 
@@ -542,7 +479,7 @@ Existing tuned Framework profiles are retained; do not enable power-profiles-dae
 | `desktop-tools/` | brightness/DDC, ABM and guarded-suspend helpers |
 | `noctalia/` | Native V5 shell, palettes and overview IPC bridge |
 | `noctalia/theme.nix` | Runtime mode hooks and temporary app-theme adapter |
-| `stylix.nix` | Theming with specializations |
+| `appearance.nix` | Shared fonts, fontconfig, and pointer cursor |
 | `android/` | Emulator environment variables |
 | `1password-session/` | Lock 1Password's SSH keys on suspend (auto-lock stays off) |
 | `1password-app.nix` | Launch the 1Password app in the initial user namespace (CLI integration requirement) |

@@ -11,12 +11,12 @@ home-manager/
 │   ├── umbriel/       # Compositor session (Wayland)
 │   ├── desktop-tools  # brightness/DDC, ABM, guarded-suspend helpers
 │   ├── noctalia/      # Native Noctalia V5 shell (overview-only)
-│   ├── stylix.nix     # Theming with specializations
+│   ├── appearance.nix # Shared fonts, fontconfig, and pointer cursor
 │   └── */             # Other NixOS-specific configs
 ├── darwin/            # Darwin-specific modules
 │   ├── frank.nix      # Main config (imports shared + darwin modules)
 │   ├── ghostty.nix    # Terminal (Homebrew package)
-│   ├── nushell.nix    # Shell (no Stylix)
+│   ├── nushell.nix    # Shell (macOS overrides)
 │   ├── packages.nix   # CLI packages
 │   └── zen-browser.nix
 ├── shared/            # Cross-platform modules
@@ -37,12 +37,12 @@ home-manager/
 - Pure CLI configuration
 - No systemd services
 - No Wayland/X11 dependencies
-- No Stylix color injection
+- No Noctalia runtime theme wiring
 
 **NixOS-only** (put in `nixos/`):
 - Uses systemd services
 - Uses Wayland/compositor features
-- Uses `config.lib.stylix.colors`
+- Uses Noctalia runtime theming or `shared/appearance.nix`
 - Desktop environment components
 
 **Darwin-only** (put in `darwin/`):
@@ -143,7 +143,7 @@ let
   '';
 in { /* service definition */ }
 ```
-Used in: `nixos/noctalia/` (theme bridge and wallpaper worker)
+Used in: `nixos/umbriel/` (power-mode watcher), `nixos/audio-idle-inhibit/`
 
 ## Adding Packages
 
@@ -157,23 +157,17 @@ Used in: `nixos/noctalia/` (theme bridge and wallpaper worker)
 
 ## Shared Resources
 
-### Theme Definitions (`shared/themes.nix`)
-Single source of truth for both platforms:
-```nix
-{ pkgs }:
-{
-  dark = parseScheme "${pkgs.base16-schemes}/share/themes/catppuccin-mocha.yaml";
-  light = parseScheme "${pkgs.base16-schemes}/share/themes/catppuccin-latte.yaml";
-}
-```
-
-**Imported by (NixOS):** stylix.nix for remaining prebuilt consumers.
-Ghostty/GTK/Qt/Umbriel use built-in or community templates; Vicinae/Zed/Zen/VS Code/lazygit/fzf use
-pinned community inputs. Nushell uses a data-only NUON template in Noctalia's native
-renderer, since neither pinned catalog supplies one.
+### Shared Appearance (`shared/appearance.nix`)
+Single source of truth for fonts, cursor, opacity, and TTY palette on NixOS:
+- Imported by `modules/theming/default.nix`, `home-manager/nixos/appearance.nix`, and
+  Noctalia's font/cursor-aware modules (`gtk.nix`, `qt.nix`, `theme.nix`, `emacs.nix`,
+  `vscode.nix`, `zed.nix`, `xresources.nix`).
+- Runtime app colors are rendered directly by Noctalia (`home-manager/nixos/noctalia/`).
+  Ghostty/GTK/Qt/Umbriel/btop use built-in or shipped templates; Vicinae/Zed/Zen/VS Code/lazygit/fzf/Starship
+  use pinned community inputs; Nushell, Xresources, and GtkSourceView use local templates.
 
 ### Wallpapers (`nixos/wallpapers/default.nix`)
 ```nix
 { light = ./mountain.jpg; dark = ./mountain_dark.jpg; }
 ```
-**Imported by:** `nixos/stylix.nix`, `nixos/noctalia/wallpaper.nix`
+**Imported by:** `nixos/noctalia/wallpaper.nix`

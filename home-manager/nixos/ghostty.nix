@@ -1,9 +1,6 @@
 { pkgs, ... }:
 
 {
-  # Runtime colors come from Noctalia's built-in template, not Stylix.
-  stylix.targets.ghostty.enable = false;
-
   programs.ghostty = {
     enable = true;
     package = pkgs.ghostty;

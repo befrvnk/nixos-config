@@ -154,8 +154,8 @@ pkgs/
 
 ```text
 shared/
-├── caches.nix         # Single source of truth for binary caches (mirrored in flake.nix)
-└── themes.nix         # Central base16 theme definitions (Catppuccin Mocha/Latte)
+├── appearance.nix     # Central font, cursor, and TTY palette definitions
+└── caches.nix         # Single source of truth for binary caches (mirrored in flake.nix)
 ```
 
 ## Scripts Directory

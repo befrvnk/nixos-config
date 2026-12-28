@@ -64,14 +64,14 @@ nixos-config/
 ├── modules/               # NixOS system modules only
 │   ├── desktop/hardware/services/system/theming/
 ├── home-manager/
-│   ├── nixos/             # NixOS-specific (umbriel/, noctalia/, stylix.nix)
+│   ├── nixos/             # NixOS-specific (umbriel/, noctalia/, appearance.nix)
 │   ├── darwin/            # Darwin-specific (ghostty, packages)
 │   ├── shared/            # Cross-platform (git, starship, atuin, ssh)
 │   └── mcp/               # MCP server configurations
 ├── overlays/              # Package modifications
-├── shared/themes.nix      # Central base16 theme definitions
+├── shared/appearance.nix  # Central font, cursor, and TTY palette definitions
 ├── scripts/               # Maintenance and update scripts
-├── tools/                 # Go runtime helpers (statusline, theme preparer, overview bridge, theme bridge)
+├── tools/                 # Go runtime helpers (statusline, theme preparer, overview bridge, lp-weather)
 └── docs/                  # Detailed guides
 ```
 

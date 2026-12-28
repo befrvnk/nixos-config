@@ -12,6 +12,7 @@
     ./agent-signing.nix
     ./android
     ./antigravity-cli.nix
+    ./appearance.nix
     ./audio-idle-inhibit
     ./celluloid.nix
     ./desktop-tools
@@ -28,7 +29,6 @@
     ./profile-sync-daemon.nix
     ./signal.nix
     ./spotify-suspend
-    ./stylix.nix
     ./swaylock.nix
     ./udiskie.nix
     ./vicinae.nix

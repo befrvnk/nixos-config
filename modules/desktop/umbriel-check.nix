@@ -7,12 +7,6 @@ let
     (configuration.extendModules {
       modules = [ { programs.umbriel.enable = lib.mkForce false; } ];
     }).config;
-  variants = [
-    home
-    home.specialisation.dark.configuration
-    home.specialisation.light.configuration
-  ];
-  same = values: builtins.length (lib.unique values) == 1;
   pamNames = [
     "greetd"
     "login"
@@ -67,10 +61,10 @@ assert lib.assertMsg
       == reference.home-manager.users.frank.programs.noctalia.settings.lockscreen
     && cfg.services.logind.settings == reference.services.logind.settings
     && !home.services.swayidle.enable
-    && same (map (h: toString h.xdg.configFile."umbriel/config.toml".source) variants)
+    && !(home ? specialisation && (home.specialisation != { }))
     && !(home.programs.noctalia.settings.theme.templates.user.umbriel ? post_hook)
   )
-  "The Umbriel session must preserve default/PAM/idle/lock/lid/bar policy and keep immutable config constant across theme variants";
+  "The Umbriel session must preserve default/PAM/idle/lock/lid/bar policy and keep immutable config without legacy theme specialisations";
 pkgs.runCommand "umbriel-session-check"
   {
     UMBRIEL_POLICY = policy;

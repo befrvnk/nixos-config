@@ -30,10 +30,6 @@
       url = "github:nix-community/lanzaboote";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    stylix = {
-      url = "github:nix-community/stylix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     # Keep upstream nixpkgs for Vicinae's binary cache; match the macOS cask release.
     vicinae.url = "github:vicinaehq/vicinae/v0.29.2";
     vicinae-extensions = {

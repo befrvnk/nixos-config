@@ -1,6 +1,5 @@
 # NixOS-specific runtime reader and aliases; shared integrations remain unchanged.
-{ lib, ... }:
-{
+_: {
   programs.nushell = {
     extraConfig = ''
       # Pipeline aliases are invalid nushell (only command calls can be aliased).
@@ -9,6 +8,4 @@
     ''
     + builtins.readFile ./noctalia/nushell-theme.nu;
   };
-
-  stylix.targets.nushell.enable = lib.mkForce false;
 }

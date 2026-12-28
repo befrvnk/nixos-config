@@ -480,7 +480,7 @@ Installed via Home Manager in the platform-specific package sets:
 
 #### Theming
 - **papirus-icon-theme** - Icon theme
-- **stylix** - Automatic application theming
+- **Noctalia** - Runtime application theming (Catppuccin Mocha/Latte)
 
 #### Security
 - **1password** - Password manager (GUI and CLI)
@@ -712,13 +712,13 @@ New to Nix? Here are the key concepts:
 ### Flakes
 
 This configuration uses Nix flakes for reproducible builds. The `flake.nix` file defines:
-- **inputs** - External dependencies (nixpkgs, home-manager, stylix, umbriel, noctalia, zen-browser, etc.)
+- **inputs** - External dependencies (nixpkgs, home-manager, umbriel, noctalia, zen-browser, etc.)
 - **outputs** - What this flake produces (NixOS/Darwin configurations and checks)
 
 **Key flake inputs:**
 - `nixpkgs` - Package repository (unstable channel)
 - `home-manager` - User environment management
-- `stylix` - System-wide theming
+- `noctalia` - Native desktop shell, notifications, lockscreen, and runtime theming
 - `umbriel` - Window manager
 - `noctalia` - Native C++ desktop shell
 - `luciole` - Native Wayland file manager

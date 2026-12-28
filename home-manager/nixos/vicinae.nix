@@ -41,8 +41,4 @@ in
       wifi-commander
     ];
   };
-
-  # Avoid Stylix's built-in Vicinae target until it stops writing renamed
-  # services.vicinae aliases; Noctalia's reviewed template owns runtime colors.
-  stylix.targets.vicinae.enable = false;
 }

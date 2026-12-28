@@ -1,10 +1,12 @@
 {
   config,
+  lib,
   pkgs,
   ...
 }:
 let
-  fonts = config.stylix.fonts;
+  appearance = import ../../../shared/appearance.nix { inherit pkgs; };
+  inherit (appearance) cursor fonts;
   versions = [
     "3.0"
     "4.0"
@@ -12,24 +14,29 @@ let
   cssImport = ''@import url("noctalia.css");'';
 in
 {
-  # Preserve typography, icons and cursor configuration, but stop generating
-  # fixed colors, a managed gtk-theme preference and the old Flatpak theme pin.
-  stylix.targets.gtk.enable = false;
   home.packages = [ pkgs.adw-gtk3 ];
   gtk = {
     enable = true;
     cursorTheme = {
-      inherit (config.stylix.cursor) name package size;
+      inherit (cursor) name package size;
     };
     font = {
       inherit (fonts.sansSerif) name package;
       size = fonts.sizes.applications;
     };
+    iconTheme = {
+      package = pkgs.papirus-icon-theme;
+      name = "Papirus";
+    };
     # The built-in hook selects adw-gtk3/adw-gtk3-dark through dconf. Do not
     # put a fixed gtk-theme-name in settings.ini or a competing dconf key.
     theme = null;
     gtk3.extraCss = cssImport;
-    gtk4.extraCss = cssImport;
+    gtk4 = {
+      extraCss = cssImport;
+      # Keep GTK4 on libadwaita; Noctalia supplies colors through its CSS import.
+      theme = lib.mkForce null;
+    };
   };
 
   programs.noctalia.settings.theme.templates.builtin_ids = [

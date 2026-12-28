@@ -16,7 +16,6 @@ let
   '';
 in
 {
-  stylix.targets.starship.enable = false;
   programs = {
     starship.settings.palette = "noctalia";
     nushell.environmentVariables.STARSHIP_CONFIG = runtime;

@@ -146,24 +146,12 @@ with Path(os.environ["FAKE_LOG"]).open("a") as out:
         self.assertEqual(sorted(p.name for p in self.runtime.iterdir()),
                          ["noctalia-wallpaper-mode.lock"])
 
-    def test_both_native_hooks_share_the_same_script_and_preserve_bridge_hook(self):
+    def test_both_native_hooks_share_the_same_script_without_legacy_services(self):
         script = self.policy["script"]
         self.assertIn(script, self.policy["hooks"]["started"])
-        self.assertEqual(self.policy["hooks"]["theme_mode_changed"][0], script)
-        self.assertEqual(len(self.policy["hooks"]["theme_mode_changed"]), 2)
-        self.assertNotEqual(self.policy["hooks"]["theme_mode_changed"][1], script)
+        self.assertEqual(self.policy["hooks"]["theme_mode_changed"], [script])
         self.assertFalse(any("noctalia-wallpaper" in unit for unit in self.policy["userUnits"]))
-
-    def test_bridge_no_longer_has_wallpaper_paths(self):
-        self.assertFalse(any(entry.startswith("NOCTALIA_WALLPAPER_")
-                             for entry in self.policy["bridgeEnvironment"]))
-        # The bridge is Go (tools/themebridge); the check passes its source
-        # through THEME_BRIDGE_SOURCE, the repo-relative path covers local runs.
-        bridge_path = Path(os.environ.get("THEME_BRIDGE_SOURCE")
-                           or Path(__file__).parents[2] / "tools/themebridge/themebridge.go")
-        bridge = bridge_path.read_text()
-        self.assertNotIn("wallpaper-set", bridge)
-        self.assertNotIn("NOCTALIA_WALLPAPER_", bridge)
+        self.assertFalse(any("noctalia-theme" in unit for unit in self.policy["userUnits"]))
 
     def test_query_timeout_is_bounded(self):
         self.script.write_text(self.source.replace("timeout 10s", "timeout 0.05s"))

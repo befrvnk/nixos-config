@@ -10,7 +10,7 @@ buildGoModule {
   vendorHash = null;
 
   meta = {
-    description = "Runtime helpers (statusline, theme bridge, overview, theme output preparer, lp-weather-dwd)";
+    description = "Runtime helpers (statusline, overview, theme output preparer, lp-weather-dwd)";
     platforms = lib.platforms.all;
   };
 }

@@ -12,7 +12,7 @@ modules/
 ├── hardware/          # fprintd, power management, keyboard
 ├── services/          # System services (pipewire, bluetooth, scx, oomd)
 ├── system/            # Core settings (boot, networking, packages, security)
-└── theming/           # System-level stylix config
+└── theming/           # System-level fonts, fontconfig, and TTY palette
 ```
 
 ## System vs Home-Manager Split

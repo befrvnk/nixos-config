@@ -62,9 +62,6 @@ in
     ./zen-browser.nix
   ];
 
-  # Noctalia owns its palette/font; avoid competing automatic Stylix settings.
-  stylix.targets.noctalia.enable = false;
-
   programs.noctalia = {
     enable = true;
     package = noctalia;

@@ -3,7 +3,6 @@
   ...
 }:
 {
-  stylix.targets.btop.enable = false;
   programs.btop.settings.color_theme = "noctalia";
   programs.noctalia.settings.theme.templates.builtin_ids = [ "btop" ];
 

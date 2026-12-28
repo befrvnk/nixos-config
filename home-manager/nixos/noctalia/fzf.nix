@@ -5,7 +5,6 @@
   ...
 }:
 {
-  stylix.targets.fzf.enable = false;
   # Keep the fzf module/integrations disabled as before. The existing shared
   # package list consumes this package option; Darwin keeps its default package.
   programs.fzf.package = pkgs.callPackage ./fzf-package.nix {

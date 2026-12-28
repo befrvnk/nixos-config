@@ -5,8 +5,9 @@
   ...
 }:
 let
+  appearance = import ../../../shared/appearance.nix { inherit pkgs; };
+  inherit (appearance) cursor fonts;
   colors = "${config.xdg.stateHome}/noctalia/Xresources";
-  fonts = config.stylix.fonts;
   apply = pkgs.writeShellScript "noctalia-xresources-apply" ''
     if [[ -n "''${DISPLAY:-}" ]]; then
       ${pkgs.xrdb}/bin/xrdb -merge ${lib.escapeShellArg config.xresources.path}
@@ -16,10 +17,6 @@ in
 {
   # Neither pinned catalog has Xresources. Keep shared X11 fonts/cursor static
   # and render color data only; xterm is installed and uses the live resource DB.
-  stylix.targets = {
-    sxiv.enable = false;
-    xresources.enable = false;
-  };
   xresources = {
     extraConfig = ''#include "${colors}"'';
     properties = {
@@ -27,8 +24,8 @@ in
       "*.faceSize" = toString fonts.sizes.terminal;
       "*.renderFont" = true;
       "Sxiv.font" = "${fonts.sansSerif.name}-${toString fonts.sizes.applications}";
-      "Xcursor.size" = config.stylix.cursor.size;
-      "Xcursor.theme" = config.stylix.cursor.name;
+      "Xcursor.size" = cursor.size;
+      "Xcursor.theme" = cursor.name;
     };
   };
 

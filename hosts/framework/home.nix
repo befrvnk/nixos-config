@@ -16,13 +16,7 @@
       ];
     };
     sharedModules = [
-      inputs.stylix.homeModules.stylix
       inputs.vicinae.homeManagerModules.default
-
-      # Home Manager uses the system pkgs set; keep Stylix from defining
-      # Home Manager-local nixpkgs overlays that are ignored/deprecated with
-      # useGlobalPkgs.
-      { stylix.overlays.enable = false; }
     ];
     extraSpecialArgs = {
       inherit inputs hostConfig;

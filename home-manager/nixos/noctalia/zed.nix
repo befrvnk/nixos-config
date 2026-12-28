@@ -1,10 +1,12 @@
 {
   config,
   inputs,
+  pkgs,
   ...
 }:
 let
-  fonts = config.stylix.fonts;
+  appearance = import ../../../shared/appearance.nix { inherit pkgs; };
+  inherit (appearance) fonts;
   placeholder = builtins.toJSON {
     name = "Noctalia";
     author = "Noctalia";
@@ -23,8 +25,6 @@ let
 in
 {
   # Noctalia renders both palette variants; Zed follows the native system mode.
-  # Keep the font settings that disabling the Stylix target would otherwise drop.
-  stylix.targets.zed.enable = false;
   programs.zed-editor.userSettings = {
     buffer_font_family = fonts.monospace.name;
     buffer_font_size = fonts.sizes.terminal * 4.0 / 3.0;

@@ -169,19 +169,13 @@
         ACTIVATION_SYSTEMCTL = "${pkgs.systemd}/bin/systemctl";
         ACTIVATION_UTIL_LINUX = "${pkgs.util-linux}";
         NOCTALIA_OVERVIEW_ENSURE = pkgs.writeText "noctalia-overview-ensure.sh" home.home.activation.noctaliaOverviewEnsure.data;
-        NOCTALIA_THEME_REQUEST = pkgs.writeText "noctalia-theme-request-hook.sh" home.home.activation.noctaliaThemeRequest.data;
-        ACTIVATION_THEME_REQUEST = pkgs.lib.last home.programs.noctalia.settings.hooks.theme_mode_changed;
         NOCTALIA_WALLPAPER_POLICY = pkgs.writeText "noctalia-wallpaper-policy.json" (
           builtins.toJSON {
             hooks = home.programs.noctalia.settings.hooks;
             script = builtins.head home.programs.noctalia.settings.hooks.theme_mode_changed;
             wallpapers = import ../home-manager/nixos/wallpapers;
-            bridgeEnvironment = home.systemd.user.services.noctalia-theme.Service.Environment;
             userUnits = builtins.attrNames home.systemd.user.services;
           }
-        );
-        NOCTALIA_THEME_SERVICE = pkgs.writeText "noctalia-theme-service.json" (
-          builtins.toJSON home.systemd.user.services.noctalia-theme
         );
         QT5_PROBE = "${probe "5" qt5}/bin/probe";
         QT6_PROBE = "${probe "6" qt6}/bin/probe";
@@ -190,8 +184,6 @@
         QT5_CONFIG_SOURCE = home.xdg.configFile."qt5ct/qt5ct.conf".source;
         QT6_CONFIG_SOURCE = home.xdg.configFile."qt6ct/qt6ct.conf".source;
         MANAGED_CONFIG_HOME = home.xdg.configHome;
-        # Source of the Go bridge for test_wallpaper_mode's no-wallpaper guard.
-        THEME_BRIDGE_SOURCE = ../tools/themebridge/themebridge.go;
         NATIVE_LOCK_POLICY = pkgs.writeText "native-lock-trial.json" (
           builtins.toJSON {
             configSource = "${home.xdg.configFile."noctalia/config.toml".source}";
@@ -214,7 +206,6 @@
           }
         );
         GTKSOURCE_TEMPLATE = home.programs.noctalia.settings.theme.templates.user.gtksourceview.input_path;
-        GTKSOURCE_ORIGINAL_TEMPLATE = "${inputs.stylix}/modules/gtksourceview/template.xml.mustache";
         GTKSOURCE_PROBE = ../home-manager/nixos/noctalia/probe-gtksourceview.py;
         GTKSOURCE4_LIB = "${pkgs.lib.getLib pkgs.gtksourceview4}/lib/libgtksourceview-4.so.0";
         GTKSOURCE5_LIB = "${pkgs.lib.getLib pkgs.gtksourceview5}/lib/libgtksourceview-5.so.0";
@@ -350,15 +341,9 @@
 }
 // (
   let
-
+    appearance = import ../shared/appearance.nix { inherit pkgs; };
     cfg = inputs.self.nixosConfigurations.framework.config;
     home = cfg.home-manager.users.frank;
-    variants = [
-      home
-      home.specialisation.dark.configuration
-      home.specialisation.light.configuration
-    ];
-    same = values: builtins.length (pkgs.lib.unique values) == 1;
     managedConfig =
       h: path:
       builtins.any (
@@ -373,44 +358,27 @@
         touch $out/pass
       '';
     checks = {
-      config = mkCheck "config" "Noctalia config must not change across app-theme specialisations" (
-        same (map (h: toString h.xdg.configFile."noctalia/config.toml".source) variants)
-      );
-      noctalia-unit = mkCheck "noctalia-unit" "App-theme switches must not restart Noctalia" (
-        same (map (h: builtins.toJSON h.systemd.user.services.noctalia) variants)
-      );
-      bridge =
-        mkCheck "bridge"
-          "Bridge units must stay constant and report startup before waiting for Home Manager"
+      no-stylix =
+        mkCheck "no-stylix"
+          "Stylix, theme specialisations, and the temporary theme-bridge worker must stay removed"
           (
-            same (map (h: builtins.toJSON h.systemd.user.services.noctalia-theme) variants)
-            && builtins.all (h: h.systemd.user.services.noctalia-theme.Service.Type == "exec") variants
-          );
-      activation-lock =
-        mkCheck "activation-lock"
-          "Boot activation and the bridge must share a persistent pre-session-safe lock path"
-          (
-            builtins.all (
-              h:
-              pkgs.lib.elem "NOCTALIA_ACTIVATION_LOCK=${h.xdg.stateHome}/noctalia/theme-activation.lock" h.systemd.user.services.noctalia-theme.Service.Environment
-              && pkgs.lib.hasInfix "${h.xdg.stateHome}/noctalia/theme-activation.lock" h.home.activation.noctaliaThemeLock.data
-            ) variants
+            !(cfg ? stylix)
+            && !(home ? stylix)
+            && !(home ? specialisation && home.specialisation != { })
+            && !(home.systemd.user.services ? noctalia-theme)
+            && !(home.systemd.user.paths ? noctalia-theme)
           );
       overview =
         mkCheck "overview"
           "Overview watcher must be ordered after the session and recover after rebuilds without restarting the shell"
           (
-            same (map (h: builtins.toJSON h.systemd.user.services.noctalia-overview) variants)
-            && builtins.all (
-              h:
-              pkgs.lib.elem "graphical-session.target" h.systemd.user.services.noctalia-overview.Install.WantedBy
-              # An explicit After= on the wanted-by target stops systemd from
-              # adding its implicit target-after-unit edge (ordering cycle).
-              && pkgs.lib.elem "graphical-session.target" h.systemd.user.services.noctalia-overview.Unit.After
-              && pkgs.lib.elem "noctalia.service" h.systemd.user.services.noctalia-overview.Unit.After
-              && pkgs.lib.elem "reloadSystemd" h.home.activation.noctaliaOverviewEnsure.after
-              && pkgs.lib.hasInfix "--no-block start noctalia-overview.service" h.home.activation.noctaliaOverviewEnsure.data
-            ) variants
+            pkgs.lib.elem "graphical-session.target" home.systemd.user.services.noctalia-overview.Install.WantedBy
+            # An explicit After= on the wanted-by target stops systemd from
+            # adding its implicit target-after-unit edge (ordering cycle).
+            && pkgs.lib.elem "graphical-session.target" home.systemd.user.services.noctalia-overview.Unit.After
+            && pkgs.lib.elem "noctalia.service" home.systemd.user.services.noctalia-overview.Unit.After
+            && pkgs.lib.elem "reloadSystemd" home.home.activation.noctaliaOverviewEnsure.after
+            && pkgs.lib.hasInfix "--no-block start noctalia-overview.service" home.home.activation.noctaliaOverviewEnsure.data
           );
       darkman = mkCheck "darkman" "The legacy Darkman controller must be disabled" (
         !(cfg.systemd.user.services ? darkman) && !(home.home.activation ? restartDarkman)
@@ -430,374 +398,285 @@
           );
       dconf =
         mkCheck "dconf" "Home Manager must not overwrite Noctalia's runtime color-scheme preference"
-          (builtins.all (h: !(h.dconf.settings."org/gnome/desktop/interface" ? color-scheme)) variants);
+          (!(home.dconf.settings."org/gnome/desktop/interface" ? color-scheme));
       ghostty =
         mkCheck "ghostty" "Ghostty must select the native template and leave its output runtime-writable"
           (
-            builtins.all (
-              h:
-              pkgs.lib.toList h.programs.ghostty.settings.theme == [ "noctalia" ]
-              && pkgs.lib.elem "ghostty" h.programs.noctalia.settings.theme.templates.builtin_ids
-              && !(managedGhosttyTheme h "noctalia")
-              && !(managedGhosttyTheme h "stylix-dark")
-              && !(managedGhosttyTheme h "stylix-light")
-            ) variants
+            pkgs.lib.toList home.programs.ghostty.settings.theme == [ "noctalia" ]
+            && pkgs.lib.elem "ghostty" home.programs.noctalia.settings.theme.templates.builtin_ids
+            && !(managedGhosttyTheme home "noctalia")
+            && !(managedGhosttyTheme home "stylix-dark")
+            && !(managedGhosttyTheme home "stylix-light")
           );
       gtk =
         mkCheck "gtk" "GTK must preserve assets, use native writable colors and avoid preference conflicts"
           (
-            builtins.all (
-              h:
-              !h.stylix.targets.gtk.enable
-              && h.gtk.theme == null
-              && h.gtk.gtk4.theme == null
-              && !(h.dconf.settings."org/gnome/desktop/interface" ? gtk-theme)
-              && h.gtk.font.name == h.stylix.fonts.sansSerif.name
-              && h.gtk.font.size == h.stylix.fonts.sizes.applications
-              && h.gtk.iconTheme.name == "Papirus"
-              && h.gtk.cursorTheme.name == h.stylix.cursor.name
-              &&
-                builtins.all
-                  (
-                    version:
-                    h.xdg.configFile."gtk-${version}/gtk.css".text == ''@import url("noctalia.css");''
-                    && !(managedConfig h "gtk-${version}/noctalia.css")
-                  )
-                  [
-                    "3.0"
-                    "4.0"
-                  ]
-              && builtins.all (id: pkgs.lib.elem id h.programs.noctalia.settings.theme.templates.builtin_ids) [
-                "gtk3"
-                "gtk4"
-              ]
-            ) variants
+            home.gtk.theme == null
+            && home.gtk.gtk4.theme == null
+            && !(home.dconf.settings."org/gnome/desktop/interface" ? gtk-theme)
+            && home.gtk.font.name == appearance.fonts.sansSerif.name
+            && home.gtk.font.size == appearance.fonts.sizes.applications
+            && home.gtk.iconTheme.name == "Papirus"
+            && home.gtk.cursorTheme.name == appearance.cursor.name
+            &&
+              builtins.all
+                (
+                  version:
+                  home.xdg.configFile."gtk-${version}/gtk.css".text == ''@import url("noctalia.css");''
+                  && !(managedConfig home "gtk-${version}/noctalia.css")
+                )
+                [
+                  "3.0"
+                  "4.0"
+                ]
+            && builtins.all (id: pkgs.lib.elem id home.programs.noctalia.settings.theme.templates.builtin_ids) [
+              "gtk3"
+              "gtk4"
+            ]
           );
       qt =
         mkCheck "qt" "Qt must select the native writable palettes without changing platform integration"
           (
             cfg.qt.enable
             && cfg.qt.platformTheme == "qt5ct"
-            && builtins.all (
-              h:
-              !h.stylix.targets.qt.enable
-              && pkgs.lib.elem "qt" h.programs.noctalia.settings.theme.templates.builtin_ids
-              &&
-                builtins.all
-                  (
-                    version:
-                    let
-                      path = "qt${version}ct";
-                      text = h.xdg.configFile."${path}/${path}.conf".text;
-                    in
-                    pkgs.lib.hasInfix "custom_palette=true" text
-                    && pkgs.lib.hasInfix "color_scheme_path=${h.xdg.configHome}/${path}/colors/noctalia.conf" text
-                    && pkgs.lib.hasInfix "style=Fusion" text
-                    && !(managedConfig h "${path}/colors/noctalia.conf")
-                  )
-                  [
-                    "5"
-                    "6"
-                  ]
-            ) variants
+            && pkgs.lib.elem "qt" home.programs.noctalia.settings.theme.templates.builtin_ids
+            &&
+              builtins.all
+                (
+                  version:
+                  let
+                    path = "qt${version}ct";
+                    text = home.xdg.configFile."${path}/${path}.conf".text;
+                  in
+                  pkgs.lib.hasInfix "custom_palette=true" text
+                  && pkgs.lib.hasInfix "color_scheme_path=${home.xdg.configHome}/${path}/colors/noctalia.conf" text
+                  && pkgs.lib.hasInfix "style=Fusion" text
+                  && !(managedConfig home "${path}/colors/noctalia.conf")
+                )
+                [
+                  "5"
+                  "6"
+                ]
           );
       vicinae =
         mkCheck "vicinae"
           "Vicinae must reload a native runtime theme without mode-specific config or unit changes"
           (
-            same (map (h: builtins.toJSON h.programs.vicinae.settings) variants)
-            && same (map (h: builtins.toJSON h.systemd.user.services.vicinae) variants)
-            && builtins.all (
-              h:
-              h.programs.vicinae.settings.theme.dark.name == "noctalia"
-              && h.programs.vicinae.settings.theme.light.name == "noctalia"
-              && h.programs.vicinae.settings.theme.dark.icon_theme == "Papirus"
-              && h.programs.vicinae.settings.theme.light.icon_theme == "Papirus"
-              && h.programs.noctalia.settings.theme.templates.user ? vicinae
-              && !(h.programs.vicinae.themes ? stylix)
-              && !(h.xdg.dataFile ? "vicinae/themes/noctalia.toml")
-            ) variants
+            home.programs.vicinae.settings.theme.dark.name == "noctalia"
+            && home.programs.vicinae.settings.theme.light.name == "noctalia"
+            && home.programs.vicinae.settings.theme.dark.icon_theme == "Papirus"
+            && home.programs.vicinae.settings.theme.light.icon_theme == "Papirus"
+            && home.programs.noctalia.settings.theme.templates.user ? vicinae
+            && !(home.programs.vicinae.themes ? stylix)
+            && !(home.xdg.dataFile ? "vicinae/themes/noctalia.toml")
           );
       zed =
         mkCheck "zed" "Zed must keep constant settings/fonts and select the writable native theme family"
           (
-            same (map (h: builtins.toJSON h.programs.zed-editor.userSettings) variants)
-            && builtins.all (
-              h:
-              !h.stylix.targets.zed.enable
-              && h.programs.zed-editor.mutableUserSettings
-              &&
-                h.programs.zed-editor.userSettings.theme == {
-                  mode = "system";
-                  dark = "Noctalia Dark";
-                  light = "Noctalia Light";
-                }
-              && h.programs.zed-editor.userSettings.buffer_font_family == h.stylix.fonts.monospace.name
-              && h.programs.zed-editor.userSettings.ui_font_family == h.stylix.fonts.sansSerif.name
-              && h.programs.noctalia.settings.theme.templates.user ? zed
-              && !(h.programs.zed-editor.themes ? stylix)
-              && !(managedConfig h "zed/themes/noctalia.json")
-            ) variants
+            home.programs.zed-editor.mutableUserSettings
+            &&
+              home.programs.zed-editor.userSettings.theme == {
+                mode = "system";
+                dark = "Noctalia Dark";
+                light = "Noctalia Light";
+              }
+            && home.programs.zed-editor.userSettings.buffer_font_family == appearance.fonts.monospace.name
+            && home.programs.zed-editor.userSettings.ui_font_family == appearance.fonts.sansSerif.name
+            && home.programs.noctalia.settings.theme.templates.user ? zed
+            && !(home.programs.zed-editor.themes ? stylix)
+            && !(managedConfig home "zed/themes/noctalia.json")
           );
       zen =
         mkCheck "zen"
           "Zen must keep declarative profile imports/policies and never run profile-mutating hooks"
           (
-            same (map (h: builtins.toJSON h.programs.zen-browser.policies) variants)
-            && builtins.all (
-              h:
-              !h.stylix.targets.zen-browser.enable
-              &&
-                h.programs.zen-browser.policies.Preferences."toolkit.legacyUserProfileCustomizations.stylesheets"
-                == {
-                  Value = true;
-                  Status = "locked";
-                }
-              && h.xdg.desktopEntries.zen-browser.exec == "zen-launch %U"
-              &&
-                builtins.all
-                  (
-                    part:
-                    let
-                      entry = h.programs.noctalia.settings.theme.templates.user."zen_browser_${part}";
-                    in
-                    !(entry ? post_hook) && !(entry ? pre_hook) && !(entry ? post_action)
-                  )
-                  [
-                    "chrome"
-                    "content"
-                  ]
-              &&
-                pkgs.lib.hasInfix "${h.xdg.stateHome}/noctalia/zen-browser/zen-userChrome.css"
-                  h.home.file.".zen/default/chrome/userChrome.css".text
-              &&
-                pkgs.lib.hasInfix "${h.xdg.stateHome}/noctalia/zen-browser/zen-userContent.css"
-                  h.home.file.".zen/default/chrome/userContent.css".text
-            ) variants
+            home.programs.zen-browser.policies.Preferences."toolkit.legacyUserProfileCustomizations.stylesheets"
+            == {
+              Value = true;
+              Status = "locked";
+            }
+            && home.xdg.desktopEntries.zen-browser.exec == "zen-launch %U"
+            &&
+              builtins.all
+                (
+                  part:
+                  let
+                    entry = home.programs.noctalia.settings.theme.templates.user."zen_browser_${part}";
+                  in
+                  !(entry ? post_hook) && !(entry ? pre_hook) && !(entry ? post_action)
+                )
+                [
+                  "chrome"
+                  "content"
+                ]
+            &&
+              pkgs.lib.hasInfix "${home.xdg.stateHome}/noctalia/zen-browser/zen-userChrome.css"
+                home.home.file.".zen/default/chrome/userChrome.css".text
+            &&
+              pkgs.lib.hasInfix "${home.xdg.stateHome}/noctalia/zen-browser/zen-userContent.css"
+                home.home.file.".zen/default/chrome/userContent.css".text
           );
       vscode =
         mkCheck "vscode"
           "VS Code must keep declarative settings/extension metadata and writable native palette data"
           (
-            same (map (h: builtins.toJSON h.programs.vscode.profiles.default.userSettings) variants)
+            home.programs.vscode.enable
+            && home.programs.vscode.profiles.default.userSettings."workbench.colorTheme" == "NoctaliaTheme"
+            && !home.programs.vscode.profiles.default.userSettings."window.autoDetectColorScheme"
+            && !home.programs.vscode.profiles.default.userSettings."extensions.autoUpdate"
+            && home.programs.noctalia.settings.theme.templates.user ? vscode
+            && !(home.programs.noctalia.settings.theme.templates.user.vscode ? post_hook)
             && builtins.all (
-              h:
-              h.programs.vscode.enable
-              && !h.stylix.targets.vscode.enable
-              && h.programs.vscode.profiles.default.userSettings."workbench.colorTheme" == "NoctaliaTheme"
-              && !h.programs.vscode.profiles.default.userSettings."window.autoDetectColorScheme"
-              && !h.programs.vscode.profiles.default.userSettings."extensions.autoUpdate"
-              && h.programs.noctalia.settings.theme.templates.user ? vscode
-              && !(h.programs.noctalia.settings.theme.templates.user.vscode ? post_hook)
-              && builtins.all (
-                ext: (ext.vscodeExtUniqueId or "") != "stylix.stylix"
-              ) h.programs.vscode.profiles.default.extensions
-            ) variants
+              ext: (ext.vscodeExtUniqueId or "") != "stylix.stylix"
+            ) home.programs.vscode.profiles.default.extensions
           );
       lazygit =
         mkCheck "lazygit"
           "lazygit must overlay native runtime colors without rewriting its managed base or shell integration"
           (
-            same (map (h: toString h.programs.lazygit.package) variants)
-            && builtins.all (
-              h:
-              h.programs.lazygit.enable
-              && h.programs.lazygit.enableNushellIntegration
-              && !h.stylix.targets.lazygit.enable
-              && !(h.programs.lazygit.settings.gui ? theme)
-              && h.programs.noctalia.settings.theme.templates.user ? lazygit
-              && !(h.programs.noctalia.settings.theme.templates.user.lazygit ? post_hook)
-              && !(managedConfig h "lazygit/themes/noctalia.yml")
-            ) variants
+            home.programs.lazygit.enable
+            && home.programs.lazygit.enableNushellIntegration
+            && !(home.programs.lazygit.settings.gui ? theme)
+            && home.programs.noctalia.settings.theme.templates.user ? lazygit
+            && !(home.programs.noctalia.settings.theme.templates.user.lazygit ? post_hook)
+            && !(managedConfig home "lazygit/themes/noctalia.yml")
           );
       fzf =
         mkCheck "fzf"
           "fzf must consume native community colors per process without shell integration or global env changes"
           (
-            same (map (h: toString h.programs.fzf.package) variants)
-            && builtins.all (
-              h:
-              !h.programs.fzf.enable
-              && !h.stylix.targets.fzf.enable
-              && h.programs.fzf.colors == { }
-              && !(h.home.sessionVariables ? FZF_DEFAULT_OPTS)
-              && h.programs.noctalia.settings.theme.templates.user ? fzf
-              && !(h.programs.noctalia.settings.theme.templates.user.fzf ? post_hook)
-              && !(managedConfig h "fzf/themes/noctalia.sh")
-              && pkgs.lib.elem h.programs.fzf.package h.home.packages
-            ) variants
+            !home.programs.fzf.enable
+            && home.programs.fzf.colors == { }
+            && !(home.home.sessionVariables ? FZF_DEFAULT_OPTS)
+            && home.programs.noctalia.settings.theme.templates.user ? fzf
+            && !(home.programs.noctalia.settings.theme.templates.user.fzf ? post_hook)
+            && !(managedConfig home "fzf/themes/noctalia.sh")
+            && pkgs.lib.elem home.programs.fzf.package home.home.packages
           );
       nushell =
         mkCheck "nushell"
           "Nushell must read Noctalia's runtime data without prebuilt color files or prompt integration changes"
           (
-            same (map (h: h.programs.nushell.extraConfig) variants)
-            && builtins.all (
-              h:
-              !h.stylix.targets.nushell.enable
-              && h.programs.noctalia.settings.theme.templates.user ? nushell
-              && !(h.programs.noctalia.settings.theme.templates.user.nushell ? post_hook)
-              && !(managedConfig h "nushell/theme-dark.nuon")
-              && !(managedConfig h "nushell/theme-light.nuon")
-              && pkgs.lib.hasInfix "refresh-nushell-theme" h.programs.nushell.extraConfig
-            ) variants
+            home.programs.noctalia.settings.theme.templates.user ? nushell
+            && !(home.programs.noctalia.settings.theme.templates.user.nushell ? post_hook)
+            && !(managedConfig home "nushell/theme-dark.nuon")
+            && !(managedConfig home "nushell/theme-light.nuon")
+            && pkgs.lib.hasInfix "refresh-nushell-theme" home.programs.nushell.extraConfig
           );
       wallpaper =
         mkCheck "wallpaper"
-          "Noctalia must render a single backdrop wallpaper and select its pair through native hooks, not the theme worker"
+          "Noctalia must render a single backdrop wallpaper and select its pair through native hooks"
           (
-            builtins.all (
-              h:
-              h.programs.noctalia.settings.wallpaper.enabled
-              && !h.programs.noctalia.settings.backdrop.enabled
-              && h.programs.noctalia.settings.backdrop.blur_intensity == 0.0
-              && h.programs.noctalia.settings.backdrop.tint_intensity == 0.0
-              && h.programs.noctalia.settings.wallpaper.transition == [ "fade" ]
-              && h.programs.noctalia.settings.wallpaper.transition_duration == 1000
-              && !h.programs.noctalia.settings.wallpaper.automation.enabled
-              && builtins.length h.programs.noctalia.settings.hooks.theme_mode_changed == 2
-              && builtins.elem (builtins.head h.programs.noctalia.settings.hooks.theme_mode_changed) h.programs.noctalia.settings.hooks.started
-              && !(builtins.any (pkgs.lib.hasPrefix "NOCTALIA_WALLPAPER_") h.systemd.user.services.noctalia-theme.Service.Environment)
-              && !(h.systemd.user.services ? noctalia-wallpaper)
-              && builtins.all (
-                favorite: builtins.attrNames favorite == [ "path" ]
-              ) h.programs.noctalia.settings.wallpaper.favorite
-              && !(builtins.any (package: pkgs.lib.hasPrefix "awww-" package.name) h.home.packages)
-              && !(h.systemd.user.services ? monitor-hotplug)
-            ) variants
+            home.programs.noctalia.settings.wallpaper.enabled
+            && !home.programs.noctalia.settings.backdrop.enabled
+            && home.programs.noctalia.settings.backdrop.blur_intensity == 0.0
+            && home.programs.noctalia.settings.backdrop.tint_intensity == 0.0
+            && home.programs.noctalia.settings.wallpaper.transition == [ "fade" ]
+            && home.programs.noctalia.settings.wallpaper.transition_duration == 1000
+            && !home.programs.noctalia.settings.wallpaper.automation.enabled
+            && builtins.length home.programs.noctalia.settings.hooks.theme_mode_changed == 1
+            && builtins.elem (builtins.head home.programs.noctalia.settings.hooks.theme_mode_changed) home.programs.noctalia.settings.hooks.started
+            && !(home.systemd.user.services ? noctalia-wallpaper)
+            && builtins.all (
+              favorite: builtins.attrNames favorite == [ "path" ]
+            ) home.programs.noctalia.settings.wallpaper.favorite
+            && !(builtins.any (package: pkgs.lib.hasPrefix "awww-" package.name) home.home.packages)
+            && !(home.systemd.user.services ? monitor-hotplug)
           );
       starship =
         mkCheck "starship"
           "Starship must render native palette data without rewriting its declarative base or prompt integrations"
           (
-            same (map (h: builtins.toJSON h.programs.starship.settings) variants)
-            && builtins.all (
-              h:
-              h.programs.starship.enable
-              && h.programs.starship.enableNushellIntegration
-              && !h.stylix.targets.starship.enable
-              && h.programs.starship.settings.palette == "noctalia"
-              && !((h.programs.starship.settings.palettes or { }) ? base16)
-              && h.home.sessionVariables.STARSHIP_CONFIG == "${h.xdg.stateHome}/noctalia/starship.toml"
-              &&
-                h.programs.nushell.environmentVariables.STARSHIP_CONFIG == h.home.sessionVariables.STARSHIP_CONFIG
-              && !(h.programs.noctalia.settings.theme.templates.user.starship ? post_hook)
-            ) variants
+            home.programs.starship.enable
+            && home.programs.starship.enableNushellIntegration
+            && home.programs.starship.settings.palette == "noctalia"
+            && !((home.programs.starship.settings.palettes or { }) ? base16)
+            && home.home.sessionVariables.STARSHIP_CONFIG == "${home.xdg.stateHome}/noctalia/starship.toml"
+            &&
+              home.programs.nushell.environmentVariables.STARSHIP_CONFIG
+              == home.home.sessionVariables.STARSHIP_CONFIG
+            && !(home.programs.noctalia.settings.theme.templates.user.starship ? post_hook)
           );
       osd =
         mkCheck "osd"
           "Native Noctalia must own output/brightness OSD while preserving Framework audio initialization"
           (
-            builtins.all (
-              h:
-              !h.services.swayosd.enable
-              && !(h.systemd.user.services ? swayosd)
-              && h.programs.noctalia.settings.osd.enabled
-              && h.programs.noctalia.settings.osd.position == "top_center"
-              && h.programs.noctalia.settings.osd.position_vertical == "top_center"
-              && h.programs.noctalia.settings.osd.offset_y == 50
-              && h.programs.noctalia.settings.osd.kinds.volume
-              && h.programs.noctalia.settings.osd.kinds.volume_output
-              && !h.programs.noctalia.settings.osd.kinds.volume_input
-              && h.programs.noctalia.settings.osd.kinds.brightness
-              && !h.programs.noctalia.settings.audio.enable_overdrive
-            ) variants
+            !home.services.swayosd.enable
+            && !(home.systemd.user.services ? swayosd)
+            && home.programs.noctalia.settings.osd.enabled
+            && home.programs.noctalia.settings.osd.position == "top_center"
+            && home.programs.noctalia.settings.osd.position_vertical == "top_center"
+            && home.programs.noctalia.settings.osd.offset_y == 50
+            && home.programs.noctalia.settings.osd.kinds.volume
+            && home.programs.noctalia.settings.osd.kinds.volume_output
+            && !home.programs.noctalia.settings.osd.kinds.volume_input
+            && home.programs.noctalia.settings.osd.kinds.brightness
+            && !home.programs.noctalia.settings.audio.enable_overdrive
           );
       btop =
         mkCheck "btop" "btop must retain declarative settings/key behavior with only native runtime colors"
           (
-            same (map (h: builtins.toJSON h.programs.btop.settings) variants)
-            && builtins.all (
-              h:
-              h.programs.btop.enable
-              && !h.stylix.targets.btop.enable
-              && h.programs.btop.settings.color_theme == "noctalia"
-              && h.programs.btop.settings.update_ms == 1000
-              && !h.programs.btop.settings.vim_keys
-              && !(h.programs.btop.themes ? stylix)
-              && pkgs.lib.elem "btop" h.programs.noctalia.settings.theme.templates.builtin_ids
-              && !(managedConfig h "btop/themes/noctalia.theme")
-            ) variants
+            home.programs.btop.enable
+            && home.programs.btop.settings.color_theme == "noctalia"
+            && home.programs.btop.settings.update_ms == 1000
+            && !home.programs.btop.settings.vim_keys
+            && !(home.programs.btop.themes ? stylix)
+            && pkgs.lib.elem "btop" home.programs.noctalia.settings.theme.templates.builtin_ids
+            && !(managedConfig home "btop/themes/noctalia.theme")
           );
       emacs =
         mkCheck "emacs"
           "Managed plain Emacs must load native theme data without changing personal profiles or requiring a daemon"
           (
-            same (map (h: toString h.programs.emacs.finalPackage) variants)
-            && same (map (h: h.programs.emacs.extraConfig) variants)
-            && builtins.all (
-              h:
-              h.programs.emacs.enable
-              && !h.stylix.targets.emacs.enable
-              && h.programs.noctalia.settings.theme.templates.user ? emacs
-              && !(h.programs.noctalia.settings.theme.templates.user.emacs ? post_hook)
-              && pkgs.lib.hasInfix "(load-theme 'noctalia t)" h.programs.emacs.extraConfig
-              && !(pkgs.lib.hasInfix "base16-stylix" h.programs.emacs.extraConfig)
-              && !h.services.emacs.enable
-            ) variants
+            home.programs.emacs.enable
+            && home.programs.noctalia.settings.theme.templates.user ? emacs
+            && !(home.programs.noctalia.settings.theme.templates.user.emacs ? post_hook)
+            && pkgs.lib.hasInfix "(load-theme 'noctalia t)" home.programs.emacs.extraConfig
+            && !(pkgs.lib.hasInfix "base16-stylix" home.programs.emacs.extraConfig)
+            && !home.services.emacs.enable
           );
       dormant-targets =
         mkCheck "dormant-targets"
-          "Dormant theme generators/KDE overlay must be retired without dropping xterm, shared editor styles or the lock screen"
+          "Dormant theme generators/KDE overlay must stay absent without dropping xterm, shared editor styles or the lock screen"
           (
-            builtins.all (
-              h:
-              builtins.all (target: !h.stylix.targets.${target}.enable) [
-                "blender"
-                "forge"
-                "gdu"
-                "gedit"
-                "kde"
-                "vencord"
-              ]
-              && !(builtins.any (
-                name:
-                pkgs.lib.hasPrefix "blender/" name
-                || pkgs.lib.hasPrefix "forge/" name
-                || pkgs.lib.hasPrefix "gdu/" name
-                || pkgs.lib.hasPrefix "Vencord/" name
-              ) (builtins.attrNames h.xdg.configFile))
-              && !(h.xdg.dataFile ? "gedit/styles/stylix.xml")
-              && !(pkgs.lib.hasInfix "stylix-kde-config" (h.home.sessionVariables.XDG_CONFIG_DIRS or ""))
-              && h.programs.noctalia.settings.theme.templates.user ? xresources
-              && h.programs.noctalia.settings.theme.templates.user ? gtksourceview
-              && h.programs.swaylock.enable
-            ) variants
+            !(builtins.any (
+              name:
+              pkgs.lib.hasPrefix "blender/" name
+              || pkgs.lib.hasPrefix "forge/" name
+              || pkgs.lib.hasPrefix "gdu/" name
+              || pkgs.lib.hasPrefix "Vencord/" name
+              || pkgs.lib.hasPrefix "stylix/" name
+            ) (builtins.attrNames home.xdg.configFile))
+            && !(home.xdg.dataFile ? "gedit/styles/stylix.xml")
+            && !(pkgs.lib.hasInfix "stylix-kde-config" (home.home.sessionVariables.XDG_CONFIG_DIRS or ""))
+            && home.programs.noctalia.settings.theme.templates.user ? xresources
+            && home.programs.noctalia.settings.theme.templates.user ? gtksourceview
+            && home.programs.swaylock.enable
           );
       xresources =
         mkCheck "xresources"
           "Xresources must keep fonts/cursor declarative and load only native runtime color data"
           (
-            same (map (h: builtins.toJSON h.xresources.properties) variants)
-            && builtins.all (
-              h:
-              !h.stylix.targets.xresources.enable
-              && !h.stylix.targets.sxiv.enable
-              && h.xresources.properties."*.faceName" == h.stylix.fonts.monospace.name
-              && h.xresources.properties."*.faceSize" == toString h.stylix.fonts.sizes.terminal
-              && h.xresources.properties."Xcursor.theme" == h.stylix.cursor.name
-              && h.xresources.properties."Xcursor.size" == h.stylix.cursor.size
-              && !(h.xresources.properties ? "*background")
-              && !(h.xresources.properties ? "*foreground")
-              && pkgs.lib.hasInfix "${h.xdg.stateHome}/noctalia/Xresources" h.xresources.extraConfig
-            ) variants
+            home.xresources.properties."*.faceName" == appearance.fonts.monospace.name
+            && home.xresources.properties."*.faceSize" == toString appearance.fonts.sizes.terminal
+            && home.xresources.properties."Xcursor.theme" == appearance.cursor.name
+            && home.xresources.properties."Xcursor.size" == appearance.cursor.size
+            && !(home.xresources.properties ? "*background")
+            && !(home.xresources.properties ? "*foreground")
+            && pkgs.lib.hasInfix "${home.xdg.stateHome}/noctalia/Xresources" home.xresources.extraConfig
           );
       gtksourceview =
         mkCheck "gtksourceview"
           "GTKSourceView must preserve legacy scheme lookup with native runtime colors, not app preference rewrites"
           (
-            builtins.all (
-              h:
-              !h.stylix.targets.gtksourceview.enable
-              && h.programs.noctalia.settings.theme.templates.user ? gtksourceview
-              && !(h.programs.noctalia.settings.theme.templates.user.gtksourceview ? post_hook)
-              && builtins.all (version: h.xdg.dataFile ? "gtksourceview-${version}/styles/stylix.xml") [
-                "2.0"
-                "3.0"
-                "4"
-                "5"
-              ]
-            ) variants
+            home.programs.noctalia.settings.theme.templates.user ? gtksourceview
+            && !(home.programs.noctalia.settings.theme.templates.user.gtksourceview ? post_hook)
+            && builtins.all (version: home.xdg.dataFile ? "gtksourceview-${version}/styles/stylix.xml") [
+              "2.0"
+              "3.0"
+              "4"
+              "5"
+            ]
           );
     };
   in
