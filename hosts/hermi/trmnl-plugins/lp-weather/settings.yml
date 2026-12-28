@@ -38,11 +38,12 @@ custom_fields:
 - keyname: hours
   field_type: select
   name: Hours
-  default: '25'
+  default: '49'
   options:
+  - '49'
+  - '37'
   - '25'
   - '13'
-  - '37'
 - keyname: days
   field_type: select
   name: Days

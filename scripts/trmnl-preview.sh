@@ -118,7 +118,7 @@ fetch_lp_weather_data() {
     exit 1
   fi
 
-  curl -fsS "http://127.0.0.1:${port}/api/v2/forecast?place=48.146%2C+11.651&units=metric&hours=25&days=6&time_format=24h&show_place=yes&country=Auto&abbreviate_days=no&tz=Europe%2FBerlin" \
+  curl -fsS "http://127.0.0.1:${port}/api/v2/forecast?place=48.146%2C+11.651&units=metric&hours=49&days=6&time_format=24h&show_place=yes&country=Auto&abbreviate_days=no&tz=Europe%2FBerlin" \
     -o "$out_json"
 
   kill "$weather_pid" 2>/dev/null || true
