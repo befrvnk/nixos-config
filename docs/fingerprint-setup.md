@@ -166,7 +166,7 @@ The fingerprint authentication is configured to automatically fall back to passw
 ### Using Laptop with Lid Closed
 
 When using your laptop with the lid closed (e.g., with an external monitor):
-- The `fprintd-lid-manager` service monitors lid state via `/proc/acpi/button/lid/*/state`
+- The `fprintd-lid-manager` service watches UPower `LidIsClosed` D-Bus events (reading `/proc/acpi/button/lid/*/state` on changes, with UPower property fallback)
 - When lid closes, it creates `/run/fprintd-lid-closed` flag file
 - PAM rules check this flag and **skip fingerprint authentication entirely** when lid is closed
 - This means `sudo` and other auth prompts go straight to password with no delay

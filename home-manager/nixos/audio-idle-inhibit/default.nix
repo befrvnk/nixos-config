@@ -5,10 +5,10 @@ let
   audioIdleInhibitScript = hmLib.mkPathWrappedScript {
     name = "audio-idle-inhibit";
     packages = [
-      pkgs.wireplumber
-      pkgs.systemd
       pkgs.coreutils
-      pkgs.gnugrep
+      pkgs.pipewire
+      pkgs.systemd
+      pkgs.wireplumber
     ];
     script = ./audio-idle-inhibit.sh;
   };
