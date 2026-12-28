@@ -11,13 +11,13 @@
     ./1password-session
     ./agent-signing.nix
     ./android
+    ./antigravity-cli.nix
     ./audio-idle-inhibit
+    ./celluloid.nix
+    ./desktop-tools
     ./emacs
     ./gammastep.nix
-    ./antigravity-cli.nix
     ./ghostty.nix
-
-    ./desktop-tools
     ./intellij
     ./luciole.nix
     ./noctalia

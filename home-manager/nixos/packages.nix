@@ -9,7 +9,6 @@
     (with pkgs; [
       adw-bluetooth
       antigravity-ide
-      celluloid
       chromium
       ddcutil
       domain-check
