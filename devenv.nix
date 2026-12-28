@@ -9,6 +9,11 @@ let
   # the spawned sudo path. Pinning the wrapper dir first in the scripts keeps
   # elevation working regardless of the inherited shell state.
   wrapperFirst = "export PATH=/run/wrappers/bin:$PATH";
+  rubyWithLiquid = pkgs.ruby.withPackages (ps: [
+    ps.bigdecimal
+    ps.liquid
+  ]);
+  runtimeTools = pkgs.callPackage ./pkgs/runtime-tools/package.nix { };
 in
 {
   # Enable Claude Code integration
@@ -247,6 +252,7 @@ in
       echo "  wifi-debug                - Capture WiFi debug logs (run if WiFi fails)"
       echo "  hermi-deploy              - Build locally and deploy hermi config via nh"
       echo "  hermi-image               - Build hermi SD image"
+      echo "  trmnl-preview [plugin]    - Render local TRMNL plugin screenshots (screenshots/trmnl/)"
     ''}
     echo "  hermi-status [host]       - Show hermi generation, kernel, uptime & hardware stats"
     echo "  hermi-update [host]       - Trigger hermi's cached nixos-upgrade over SSH"
@@ -461,6 +467,15 @@ in
         --elevation-strategy passwordless \
         --accept-flake-config \
         "$flake_dir"
+    '';
+
+    # Render local TRMNL plugin screenshots (Chromium + ImageMagick) into screenshots/trmnl/.
+    # Usage: trmnl-preview [lp-weather|mvg-munich|all] [--device x|og|kindle-voyage] [--data file.json]
+    trmnl-preview.exec = ''
+      RUBY_LIQUID_BIN="${rubyWithLiquid}/bin/ruby" \
+      LP_WEATHER_DWD_BIN="${runtimeTools}/bin/lp-weather-dwd" \
+      MAGICK_BIN="${pkgs.imagemagick}/bin/magick" \
+      exec ${pkgs.bash}/bin/bash ./scripts/trmnl-preview.sh "$@"
     '';
 
     # Build the hermi Raspberry Pi SD image on this machine.

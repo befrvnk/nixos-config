@@ -44,18 +44,42 @@ device model definitions (TRMNL OG, TRMNL X, and Kindle Paperwhite 7th Gen) are 
 
 ## Plugins & Device Rollout
 
-### 1. Plugins
+### 1. Declarative Plugin Management (`hosts/hermi/larapaper-plugins.nix`)
 
-- **MVG – Munich Public Transport (for TRMNL OG):** Import recipe `37373` from the
-  TRMNL catalog, configure **Daglfing** S-Bahn departures, and tune refresh intervals
-  (for example, shorter intervals during morning commute hours).
-- **LP Weather with DWD ICON (for TRMNL X):** Import recipe `46862`
-  (`lucaspimentel`) and replace the polling host `https://trmnl-plugins-prod.lucasp.net`
-  with the local `lp-weather-dwd` adapter (keeping the exact same query parameters and
-  leaving LP Weather's Liquid markup untouched):
-  ```text
-  http://host.containers.internal:4568/api/v2/forecast?place=48.146%2C+11.651&latitude=&longitude=&units=metric&hours=25&days=6&time_format=24h&show_place=yes&country=Auto&abbreviate_days=no&tz=UTC
-  ```
+Plugins are bundled declaratively by Nix and synced into LaraPaper on every
+`hermi-deploy` / upgrade via `larapaper-sync-plugins.service`
+(`POST /api/plugin_settings/{trmnlp_id}/archive`), updating markup and polling
+config in place while preserving playlist assignments and filled-in custom fields:
+
+- **LP Weather (`249564`, for TRMNL X):** Stored under
+  `hosts/hermi/trmnl-plugins/lp-weather/` (custom full-height, no-bottom-bar
+  layout built around `lp-weather-dwd` at
+  `http://host.containers.internal:4568/api/v2/forecast`, inspired by
+  MIT-licensed `lucaspimentel/trmnl-plugins`).
+- **MVG – Munich Public Transport (`37373`, for TRMNL OG):** Stored under
+  `hosts/hermi/trmnl-plugins/mvg-munich/`.
+
+To enable automatic syncing, create a Sanctum API token at
+`http://192.168.178.71:4567/settings/api-tokens` and add it to `/var/lib/larapaper/env`
+on `hermi`:
+
+```bash
+printf 'LARAPAPER_API_TOKEN=%s\n' 'REPLACE_WITH_API_TOKEN' | sudo tee -a /var/lib/larapaper/env >/dev/null
+sudo systemctl restart larapaper-sync-plugins
+```
+
+*(If `LARAPAPER_API_TOKEN` is unset, `larapaper-sync-plugins.service` logs a notice
+and exits cleanly so deploys never fail during initial bootstrap.)*
+
+To iterate on plugin layouts locally before deploying to `hermi`, render exact
+device-sized screenshots (Ruby Liquid + headless Chromium + ImageMagick) into
+`screenshots/trmnl/`:
+
+```bash
+trmnl-preview               # renders lp-weather (TRMNL X 1872x1404 4-bit) & mvg-munich (OG 800x480 1-bit)
+trmnl-preview lp-weather    # single plugin (~3s)
+trmnl-preview lp-weather --device kindle-voyage
+```
 
 ### 2. TRMNL OG (800×480)
 
@@ -91,8 +115,8 @@ device model definitions (TRMNL OG, TRMNL X, and Kindle Paperwhite 7th Gen) are 
 ## Routine Operations
 
 ```bash
-systemctl status podman-larapaper lp-weather-dwd larapaper-backup.timer
-journalctl -u podman-larapaper -u lp-weather-dwd -n 100
+systemctl status podman-larapaper lp-weather-dwd larapaper-sync-plugins larapaper-backup.timer
+journalctl -u podman-larapaper -u lp-weather-dwd -u larapaper-sync-plugins -n 100
 curl -sS http://127.0.0.1:4568/healthz
 sudo systemctl start larapaper-backup.service
 ls -lh /var/lib/larapaper/backups
