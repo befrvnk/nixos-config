@@ -411,5 +411,184 @@ for step in json.loads(pathlib.Path(os.environ["STEPS_FILE"]).read_text()):
         self.assertEqual(inhibit_events, ["inhibit-start", "inhibit-stop"])
 
 
+class UmbrielPowerModeTests(unittest.TestCase):
+    SCRIPT = Path(
+        os.environ.get(
+            "UMBRIEL_POWER_MODE_SCRIPT",
+            REPO_ROOT / "home-manager/nixos/umbriel/power-mode.sh",
+        )
+    )
+
+    def run_watcher(self, *, initial_profile="balanced", overview_events=(), ppd_events=()):
+        bash = shutil.which("bash")
+        self.assertIsNotNone(bash)
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            tools = tmp_path / "bin"
+            tools.mkdir()
+            for name in ("mktemp", "mkfifo", "rm", "sed"):
+                real = shutil.which(name)
+                self.assertIsNotNone(real)
+                (tools / name).symlink_to(real)
+
+            sleep_bin = tools / "sleep"
+            sleep_bin.write_text("#!/bin/sh\nexit 0\n")
+            sleep_bin.chmod(0o755)
+
+            profile_file = tmp_path / "profile"
+            profile_file.write_text(initial_profile)
+            calls_file = tmp_path / "calls.jsonl"
+            ov_events_file = tmp_path / "ov_events.json"
+            ov_events_file.write_text(json.dumps(list(overview_events)))
+            ppd_events_file = tmp_path / "ppd_events.json"
+            ppd_events_file.write_text(json.dumps(list(ppd_events)))
+
+            busctl = tools / "busctl"
+            busctl.write_text(
+                f"""#!{sys.executable}
+import os, pathlib
+profile = pathlib.Path(os.environ["PROFILE_FILE"]).read_text().strip()
+print(f's "{{profile}}"')
+"""
+            )
+            busctl.chmod(0o755)
+
+            umbriel = tools / "umbriel"
+            umbriel.write_text(
+                f"""#!{sys.executable}
+import json, os, pathlib, sys, time
+if sys.argv[1:3] == ["subscribe", "overview"]:
+    for ev in json.loads(pathlib.Path(os.environ["OV_EVENTS_FILE"]).read_text()):
+        if ev.get("delay"):
+            time.sleep(ev["delay"])
+        print(json.dumps({{"event": "overview", "data": {{"mode": "workspaces", "open": ev["open"]}}}}), flush=True)
+        with open(os.environ["CALLS"], "a") as f:
+            f.write(json.dumps(["overview", ev["open"]]) + "\\n")
+        if ev.get("after"):
+            time.sleep(ev["after"])
+else:
+    with open(os.environ["CALLS"], "a") as f:
+        f.write(json.dumps(["umbriel", *sys.argv[1:]]) + "\\n")
+"""
+            )
+            umbriel.chmod(0o755)
+
+            gdbus = tools / "gdbus"
+            gdbus.write_text(
+                f"""#!{sys.executable}
+import json, os, pathlib, time
+profile_file = pathlib.Path(os.environ["PROFILE_FILE"])
+for ev in json.loads(pathlib.Path(os.environ["PPD_EVENTS_FILE"]).read_text()):
+    if ev.get("delay"):
+        time.sleep(ev["delay"])
+    if "profile" in ev:
+        profile_file.write_text(ev["profile"])
+    print(ev["line"], flush=True)
+    with open(os.environ["CALLS"], "a") as f:
+        f.write(json.dumps(["ppd", ev.get("profile", "")]) + "\\n")
+    if ev.get("after"):
+        time.sleep(ev["after"])
+"""
+            )
+            gdbus.chmod(0o755)
+
+            env = {
+                "PATH": str(tools),
+                "PROFILE_FILE": str(profile_file),
+                "CALLS": str(calls_file),
+                "OV_EVENTS_FILE": str(ov_events_file),
+                "PPD_EVENTS_FILE": str(ppd_events_file),
+            }
+            result = subprocess.run(
+                [bash, str(self.SCRIPT)],
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            calls = [json.loads(line) for line in calls_file.read_text().splitlines()] if calls_file.exists() else []
+            return result, calls
+
+    def test_defers_vrr_change_while_overview_is_open(self):
+        # Overview opens before profile toggles to power-saver; VRR config set
+        # must wait until overview closes so Umbriel does not force-close it.
+        overview_events = [
+            {"open": False, "after": 0.10},
+            {"open": True, "after": 0.30},
+            {"open": False, "after": 0.15},
+        ]
+        ppd_events = [
+            {
+                "delay": 0.22,
+                "profile": "power-saver",
+                "line": "/net/hadess/PowerProfiles: PropertiesChanged ({'ActiveProfile': <'power-saver'>})",
+                "after": 0.40,
+            },
+        ]
+        result, calls = self.run_watcher(
+            initial_profile="balanced",
+            overview_events=overview_events,
+            ppd_events=ppd_events,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        vrr_calls = [c for c in calls if c[:3] == ["umbriel", "config", "set"]]
+        self.assertEqual(vrr_calls, [["umbriel", "config", "set", "output.eDP-1.vrr", '"disabled"']])
+        close_idx = max(i for i, c in enumerate(calls) if c == ["overview", False])
+        set_idx = calls.index(["umbriel", "config", "set", "output.eDP-1.vrr", '"disabled"'])
+        self.assertGreater(set_idx, close_idx, calls)
+
+    def test_coalesces_toggles_back_to_applied_state_while_open(self):
+        # Switching balanced -> power-saver -> balanced while overview is open
+        # must emit zero VRR config commands when overview closes.
+        overview_events = [
+            {"open": False, "after": 0.10},
+            {"open": True, "after": 0.35},
+            {"open": False, "after": 0.15},
+        ]
+        ppd_events = [
+            {
+                "delay": 0.18,
+                "profile": "power-saver",
+                "line": "/net/hadess/PowerProfiles: PropertiesChanged ({'ActiveProfile': <'power-saver'>})",
+            },
+            {
+                "delay": 0.08,
+                "profile": "balanced",
+                "line": "/net/hadess/PowerProfiles: PropertiesChanged ({'ActiveProfile': <'balanced'>})",
+                "after": 0.40,
+            },
+        ]
+        result, calls = self.run_watcher(
+            initial_profile="balanced",
+            overview_events=overview_events,
+            ppd_events=ppd_events,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        vrr_calls = [c for c in calls if c[0] == "umbriel" and "output.eDP-1.vrr" in c]
+        # Only the initial startup unset (when overview snapshot was closed).
+        self.assertEqual(vrr_calls, [["umbriel", "config", "unset", "output.eDP-1.vrr"]], calls)
+
+    def test_startup_while_overview_open_waits_for_close(self):
+        # Even the initial legacy mode unset and VRR sync must wait if overview
+        # is already open at startup.
+        overview_events = [
+            {"open": True, "after": 0.20},
+            {"open": False, "after": 0.15},
+        ]
+        ppd_events = [
+            {"delay": 0.50, "line": "noop"},
+        ]
+        result, calls = self.run_watcher(
+            initial_profile="power-saver",
+            overview_events=overview_events,
+            ppd_events=ppd_events,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        close_idx = calls.index(["overview", False])
+        umbriel_indices = [i for i, c in enumerate(calls) if c[0] == "umbriel"]
+        self.assertTrue(umbriel_indices, calls)
+        self.assertTrue(all(i > close_idx for i in umbriel_indices), calls)
+
+
 if __name__ == "__main__":
     unittest.main()
