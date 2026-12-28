@@ -207,6 +207,16 @@ func TestFormatHourLabel12hAndCompass(t *testing.T) {
 	if got := compassDirection(262); got != "W" {
 		t.Errorf("compassDirection(262) = %q, want W", got)
 	}
+
+	if got := wmoIconClass(0, true); got != "wi-day-sunny" {
+		t.Errorf("wmoIconClass(0, true) = %q, want wi-day-sunny", got)
+	}
+	if got := wmoIconClass(0, false); got != "wi-night-clear" {
+		t.Errorf("wmoIconClass(0, false) = %q, want wi-night-clear", got)
+	}
+	if got := wmoIconClass(61, false); got != "wi-wmo4680-61" {
+		t.Errorf("wmoIconClass(61, false) = %q, want wi-wmo4680-61", got)
+	}
 }
 
 func TestHealthz(t *testing.T) {

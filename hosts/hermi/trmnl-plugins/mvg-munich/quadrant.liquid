@@ -1,0 +1,61 @@
+<table class="table" data-table-max-height="auto">
+  <thead>
+    <tr>
+      <th>
+        <span class="title">Time</span>
+      </th>
+      <th>
+        <span class="title">Destination</span>
+      </th>
+      <th>
+        <span class="title">Line</span>
+      </th>
+    </tr>
+  </thead>
+  <tbody>
+{% for item in data %}
+    <tr>
+      <td>
+        <span class="label">
+          {% if item.delayInMinutes > 0 %}
+            <span class="label label--inverted">
+              {{item.realtimeDepartureTime | divided_by: 1000 | plus: trmnl.user.utc_offset | date: "%H:%M"}}
+               +
+              {{ item.delayInMinutes }}
+              m
+            </span>
+            {% else %}
+            <span class="label">
+              {{item.realtimeDepartureTime | divided_by: 1000 | plus: trmnl.user.utc_offset | date: "%H:%M"}}
+            </span>
+          {% endif %}
+        </span>
+      </td>
+      <td>
+        <span class="label">
+          {{ item.destination }}
+        </span>
+      </td>
+      <td>
+        <span class="label">
+          {% case item.transportType %}
+            {% when "BUS" %}
+            <img class="image" src="https://img.icons8.com/ios-filled/25/bus.png">
+            {% when "TRAM" %}
+            <img class="image" src="https://img.icons8.com/ios/25/tram.png">
+            {% when "UBAHN" %}
+            <img class="image" src="https://img.icons8.com/ios-filled/25/subway.png">
+            {% else %}
+            <img class="image" src="https://img.icons8.com/ios/25/train.png">
+          {% endcase %}
+          {{ item.label }}
+        </span>
+      </td>
+    </tr>
+{% endfor %}
+  </tbody>
+</table>
+<!-- div class="title_bar">
+  <span class="title">Munich public transport</span>
+  <span class="instance"><ve-liquid-var data-liquid-tag="{{ &quot;now&quot; | date: '%s' | plus: trmnl.user.utc_offset | date: &quot;%Y-%m-%d %H:%M&quot; }}"></ve-liquid-var></span>
+</div -->

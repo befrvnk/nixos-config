@@ -1,0 +1,57 @@
+---
+strategy: polling
+no_screen_padding: 'no'
+dark_mode: 'no'
+static_data: ''
+polling_verb: get
+framework_version: latest
+serverless_language: node
+refresh_interval_floor:
+polling_url: 'https://www.mvg.de/api/bgw-pt/v3/departures?globalId={{globalId}}&limit={{limit}}&transportTypes={{transportTypes | join: '',''}}'
+polling_headers:
+polling_body:
+id: 37373
+oauth_enabled: 'false'
+oauth_pkce_enabled: 'no'
+oauth_authorize_url: ''
+oauth_token_url: ''
+oauth_scopes: ''
+oauth_scope_separator: ''
+oauth_refresh_url: ''
+oauth_auth_params: ''
+oauth_token_site: ''
+oauth_token_request_auth_method: ''
+oauth_body_format: ''
+oauth_token_response_metadata: ''
+oauth_authorization_method: ''
+oauth_refresh_params: ''
+oauth_token_field_name: ''
+oauth_expiry_field_name: ''
+oauth_expiry_strategy: ''
+oauth_fixed_expiry_ms: ''
+custom_fields:
+- keyname: transportTypes
+  field_type: select
+  options:
+  - U-Bahn: UBAHN
+  - Bus: BUS
+  - Tram: TRAM
+  - S-Bahn: SBAHN
+  name: Transportmittel
+  description: Transportmittel Filter
+  multiple: true
+- keyname: limit
+  field_type: select
+  options:
+  - 3
+  - 8
+  - 16
+  name: Limit items
+  description: Controlls the amount of returned items from the api
+- keyname: globalId
+  field_type: string
+  name: Haltestelle
+  description: Global ID of the mvg api. Format is like de:xxxxx:xxxx e.g.de:09162:1720
+name: MVG - Munich Public Transport
+description:
+refresh_interval: 15

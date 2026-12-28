@@ -1,0 +1,79 @@
+---
+strategy: polling
+no_screen_padding: 'yes'
+dark_mode: 'no'
+static_data: ''
+polling_verb: get
+framework_version: 3.3.1
+serverless_language:
+polling_url: "http://host.containers.internal:4568/api/v2/forecast?place={{ place | url_encode }}&latitude={{ latitude }}&longitude={{ longitude }}&units={{ units }}&hours={{ hours }}&days={{ days }}&time_format={{ time_format }}&show_place={{ show_place }}&country={{ country }}&abbreviate_days={{ abbreviate_days }}&tz={{ trmnl.user.time_zone_iana }}"
+polling_headers: ''
+polling_body: ''
+id: 249564
+name: LP Weather
+description: DWD ICON weather dashboard tailored for TRMNL X.
+refresh_interval: 15
+custom_fields:
+- keyname: place
+  field_type: string
+  name: Location
+  description: "Latitude, longitude pair (e.g. '48.146, 11.651')."
+  default: '48.146, 11.651'
+  optional: true
+- keyname: latitude
+  field_type: string
+  name: Latitude
+  optional: true
+- keyname: longitude
+  field_type: string
+  name: Longitude
+  optional: true
+- keyname: units
+  field_type: select
+  name: Units
+  default: metric
+  options:
+  - Metric: metric
+  - Imperial: imperial
+- keyname: hours
+  field_type: select
+  name: Hours
+  default: '25'
+  options:
+  - '25'
+  - '13'
+  - '37'
+- keyname: days
+  field_type: select
+  name: Days
+  default: '6'
+  options:
+  - '6'
+  - '5'
+  - '7'
+- keyname: time_format
+  field_type: select
+  name: Time Format
+  default: 24h
+  options:
+  - 24h
+  - 12h
+- keyname: show_place
+  field_type: select
+  name: Show Place
+  default: 'yes'
+  options:
+  - 'yes'
+  - 'no'
+- keyname: country
+  field_type: string
+  name: Country
+  default: Auto
+  optional: true
+- keyname: abbreviate_days
+  field_type: select
+  name: Abbreviate Day Names
+  default: 'no'
+  options:
+  - 'no'
+  - 'yes'

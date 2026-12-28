@@ -9,6 +9,7 @@ let
   inherit (oci-containers.containers) larapaper;
   larapaperBackup = hermi.systemd.timers.larapaper-backup;
   weatherService = hermi.systemd.services.lp-weather-dwd.serviceConfig;
+  pluginSyncService = hermi.systemd.services.larapaper-sync-plugins.serviceConfig;
   nixSettings = hermi.nix.settings;
   substituters = nixSettings.extra-substituters or [ ];
   publicKeys = nixSettings.trusted-public-keys or [ ];
@@ -54,8 +55,12 @@ in
         && weatherService.NoNewPrivileges
         && weatherService.ProtectSystem == "strict"
         && weatherService.RestrictNamespaces
+        && pluginSyncService.EnvironmentFile == "-/var/lib/larapaper/env"
+        && pluginSyncService.NoNewPrivileges
+        && pluginSyncService.ProtectSystem == "strict"
+        && pluginSyncService.RestrictNamespaces
       )
-      "hermi LaraPaper must listen on port 4567 without colliding with OpenChamber, expose lp-weather-dwd only to podman0 on port 4568 with systemd hardening, load APP_KEY from /var/lib/larapaper/env, omit --init for s6-overlay PID 1, set memory/shm guardrails, and enable daily SQLite backups";
+      "hermi LaraPaper must listen on port 4567 without colliding with OpenChamber, expose lp-weather-dwd only to podman0 on port 4568 with systemd hardening, sync declarative plugins with hardening, load secrets from /var/lib/larapaper/env, omit --init for s6-overlay PID 1, set memory/shm guardrails, and enable daily SQLite backups";
     pkgs.runCommand "hermi-larapaper-check" { } ''
       touch $out
     '';

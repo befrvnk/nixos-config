@@ -15,6 +15,8 @@ let
   runtimeTools = pkgs.callPackage ../../pkgs/runtime-tools/package.nix { };
 in
 {
+  imports = [ ./larapaper-plugins.nix ];
+
   networking.firewall = {
     allowedTCPPorts = [ larapaperPort ];
     interfaces.podman0.allowedTCPPorts = [ weatherPort ];

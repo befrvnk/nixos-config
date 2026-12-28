@@ -455,7 +455,7 @@ func transform(raw openMeteoResponse, params queryParams, now time.Time) (Foreca
 		RelativeHumidity:    int(math.Round(raw.Current.RelativeHumidity2m)),
 		Precipitation:       math.Round(raw.Current.Precipitation*10) / 10,
 		Condition:           wmoCondition(raw.Current.WeatherCode),
-		IconClass:           wmoIconClass(raw.Current.WeatherCode),
+		IconClass:           wmoIconClass(raw.Current.WeatherCode, raw.Current.IsDay != 0),
 		WindSpeed:           int(math.Round(raw.Current.WindSpeed10m)),
 		WindDirectionDeg:    int(math.Round(raw.Current.WindDirection10m)),
 		WindDirection:       compassDirection(raw.Current.WindDirection10m),
@@ -512,7 +512,7 @@ func buildHourlyEntries(raw openMeteoResponse, params queryParams) []HourlyEntry
 			Label:                    formatHourLabel(raw.Hourly.Time[i], params.timeFormat),
 			Temperature:              int(math.Round(raw.Hourly.Temperature2m[i])),
 			PrecipitationProbability: precipProb,
-			IconClass:                wmoIconClass(raw.Hourly.WeatherCode[i]),
+			IconClass:                wmoIconClass(raw.Hourly.WeatherCode[i], raw.Hourly.IsDay[i] != 0),
 			IsDay:                    raw.Hourly.IsDay[i] != 0,
 		})
 	}
@@ -540,7 +540,7 @@ func buildDailyEntries(raw openMeteoResponse, params queryParams) []DailyEntry {
 			High:                     int(math.Round(raw.Daily.Temperature2mMax[i])),
 			Low:                      int(math.Round(raw.Daily.Temperature2mMin[i])),
 			Condition:                wmoCondition(raw.Daily.WeatherCode[i]),
-			IconClass:                wmoIconClass(raw.Daily.WeatherCode[i]),
+			IconClass:                wmoIconClass(raw.Daily.WeatherCode[i], true),
 			PrecipitationProbability: precipProb,
 			Sunrise:                  raw.Daily.Sunrise[i],
 			Sunset:                   raw.Daily.Sunset[i],
@@ -581,8 +581,26 @@ func formatHourLabel(iso, timeFormat string) string {
 	return fmt.Sprintf("%d %s", h12, suffix)
 }
 
-func wmoIconClass(code int) string {
-	return "wi-wmo4680-" + strconv.Itoa(code)
+func wmoIconClass(code int, isDay bool) string {
+	switch code {
+	case 0:
+		if isDay {
+			return "wi-day-sunny"
+		}
+		return "wi-night-clear"
+	case 1:
+		if isDay {
+			return "wi-day-sunny-overcast"
+		}
+		return "wi-night-partly-cloudy"
+	case 2:
+		if isDay {
+			return "wi-day-cloudy"
+		}
+		return "wi-night-cloudy"
+	default:
+		return "wi-wmo4680-" + strconv.Itoa(code)
+	}
 }
 
 func wmoCondition(code int) string {

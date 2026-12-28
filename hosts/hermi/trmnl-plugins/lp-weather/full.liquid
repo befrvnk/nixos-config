@@ -1,0 +1,656 @@
+<style>
+@font-face {
+  font-family: 'weathericons';
+  src: url('https://cdn.jsdelivr.net/gh/erikflowers/weather-icons@2.0.10/font/weathericons-regular-webfont.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+}
+
+.view,
+.layout {
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: 0 !important;
+}
+
+.wi {
+  font-family: 'weathericons';
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+  -webkit-font-smoothing: antialiased;
+}
+.wi::before { display: inline-block; }
+.wi-day-sunny:before, .wi-wmo4680-0:before { content: "\f00d"; }
+.wi-day-sunny-overcast:before, .wi-wmo4680-1:before { content: "\f00c"; }
+.wi-day-cloudy:before, .wi-wmo4680-2:before { content: "\f002"; }
+.wi-night-clear:before { content: "\f02e"; }
+.wi-night-partly-cloudy:before { content: "\f083"; }
+.wi-night-cloudy:before { content: "\f031"; }
+.wi-wmo4680-3:before { content: "\f013"; }
+.wi-wmo4680-45:before { content: "\f015"; }
+.wi-wmo4680-48:before { content: "\f01b"; }
+.wi-wmo4680-51:before { content: "\f01c"; }
+.wi-wmo4680-52:before, .wi-wmo4680-53:before { content: "\f019"; }
+.wi-wmo4680-54:before, .wi-wmo4680-55:before, .wi-wmo4680-56:before { content: "\f076"; }
+.wi-wmo4680-57:before { content: "\f01c"; }
+.wi-wmo4680-61:before { content: "\f01c"; }
+.wi-wmo4680-62:before, .wi-wmo4680-63:before { content: "\f019"; }
+.wi-wmo4680-64:before, .wi-wmo4680-65:before, .wi-wmo4680-66:before { content: "\f015"; }
+.wi-wmo4680-67:before { content: "\f017"; }
+.wi-wmo4680-71:before, .wi-wmo4680-72:before, .wi-wmo4680-73:before, .wi-wmo4680-77:before { content: "\f01b"; }
+.wi-wmo4680-74:before, .wi-wmo4680-75:before, .wi-wmo4680-76:before { content: "\f076"; }
+.wi-wmo4680-80:before, .wi-wmo4680-82:before { content: "\f019"; }
+.wi-wmo4680-81:before { content: "\f01c"; }
+.wi-wmo4680-85:before, .wi-wmo4680-86:before { content: "\f017"; }
+.wi-wmo4680-95:before, .wi-wmo4680-96:before { content: "\f01e"; }
+.wi-wmo4680-99:before { content: "\f056"; }
+.wi-na:before { content: "\f07b"; }
+.wi-umbrella:before { content: "\f084"; }
+.wi-sunrise:before { content: "\f051"; }
+.wi-sunset:before { content: "\f052"; }
+
+.lpw {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 3.6cqh 3.2cqw;
+  display: grid;
+  grid-template-columns: 62% 38%;
+  background: #fff;
+  color: #000;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  container-type: size;
+  overflow: hidden;
+}
+
+.lpw-left {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding-right: 3cqw;
+  border-right: 1.5px solid #999;
+}
+
+.lpw-hero {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  padding-bottom: 2.4cqh;
+  border-bottom: 1.5px solid #bbb;
+}
+
+.lpw-hero-icon {
+  font-size: 9.2cqw;
+  line-height: 1;
+  color: #000;
+  flex-shrink: 0;
+}
+
+.lpw-hero-temp {
+  font-size: 11.2cqw;
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: #000;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.lpw-hero-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8cqh;
+  min-width: 0;
+}
+
+.lpw-condition {
+  font-size: 2.85cqw;
+  font-weight: 600;
+  line-height: 1.1;
+  color: #000;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lpw-stats {
+  font-size: 1.65cqw;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #222;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.lpw-place {
+  font-size: 1.45cqw;
+  font-weight: 400;
+  line-height: 1.2;
+  color: #555;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.lpw-chart-section {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: 2cqh;
+}
+
+.lpw-chart-header {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.8cqh;
+}
+
+.lpw-kicker {
+  font-size: 1.35cqw;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #555;
+}
+
+.lpw-chart-legend {
+  font-size: 1.3cqw;
+  color: #666;
+}
+
+.lpw-chart-box {
+  flex: 1 1 0%;
+  min-height: 0;
+  width: 100%;
+}
+
+.lpw-right {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  padding-left: 3cqw;
+}
+
+.lpw-right-header {
+  flex: 0 0 auto;
+  padding-bottom: 1.6cqh;
+  border-bottom: 1.5px solid #999;
+}
+
+.lpw-daily {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: 1.2cqh;
+}
+
+.lpw-day {
+  flex: 1 1 0%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.1cqh;
+  border-bottom: 1px solid #bbb;
+}
+.lpw-day:last-child {
+  border-bottom: none;
+}
+
+.lpw-day-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1cqw;
+}
+
+.lpw-day-name {
+  font-size: 2.2cqw;
+  font-weight: 500;
+  line-height: 1.1;
+  color: #111;
+}
+.lpw-day-today .lpw-day-name {
+  font-weight: 700;
+  color: #000;
+}
+
+.lpw-day-right {
+  display: flex;
+  align-items: center;
+  gap: 1.2cqw;
+}
+
+.lpw-day-rain {
+  font-size: 1.65cqw;
+  font-weight: 500;
+  color: #444;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4cqw;
+  font-variant-numeric: tabular-nums;
+}
+
+.lpw-day-icon {
+  font-size: 2.7cqw;
+  color: #000;
+  width: 3cqw;
+  text-align: center;
+}
+
+.lpw-day-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+}
+
+.lpw-day-temp {
+  font-size: 1.95cqw;
+  line-height: 1;
+  min-width: 3.3cqw;
+  font-variant-numeric: tabular-nums;
+}
+.lpw-day-low {
+  text-align: right;
+  color: #555;
+  font-weight: 500;
+}
+.lpw-day-high {
+  text-align: left;
+  color: #000;
+  font-weight: 600;
+}
+
+.lpw-bar-track {
+  flex: 1 1 0%;
+  height: 1.35cqh;
+  min-height: 7px;
+  background: #cccccc;
+  border: 1.5px solid #555;
+  border-radius: 999px;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.lpw-bar-fill {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  background: #111;
+  border-radius: 999px;
+  min-width: 6px;
+}
+
+.lpw-bar-now {
+  position: absolute;
+  top: 50%;
+  width: 1.85cqh;
+  height: 1.85cqh;
+  min-width: 9px;
+  min-height: 9px;
+  background: #fff;
+  border: 0.38cqh solid #000;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+}
+
+.lpw-chart-label {
+  text-align: center;
+  line-height: 1.15;
+  color: #000;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  text-shadow:
+    -2px -2px 0 #fff,
+     2px -2px 0 #fff,
+    -2px  2px 0 #fff,
+     2px  2px 0 #fff,
+     0px -2px 0 #fff,
+     0px  2px 0 #fff,
+    -2px  0px 0 #fff,
+     2px  0px 0 #fff;
+}
+
+.lpw-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqh;
+  font-size: 2.6cqw;
+  color: #444;
+}
+</style>
+
+{% assign overall_min = 999 %}
+{% assign overall_max = -999 %}
+{% for entry in daily.entries %}
+  {% if entry.low < overall_min %}{% assign overall_min = entry.low %}{% endif %}
+  {% if entry.high > overall_max %}{% assign overall_max = entry.high %}{% endif %}
+{% endfor %}
+{% assign temp_range = overall_max | minus: overall_min %}
+{% if temp_range < 1 %}{% assign temp_range = 1 %}{% endif %}
+
+<div class="lpw">
+  {% if current and current.temperature != nil %}
+  <div class="lpw-left">
+    <div class="lpw-hero">
+      <i class="wi {{ current.icon_class }} lpw-hero-icon"></i>
+      <div class="lpw-hero-temp">{{ current.temperature }}&deg;</div>
+      <div class="lpw-hero-meta">
+        <div class="lpw-condition">{{ current.condition }}</div>
+        <div class="lpw-stats">
+          Feels {{ current.apparent_temperature }}&deg; &middot; {{ current.relative_humidity }}% &middot; {{ current.wind_speed }} {% if trmnl.plugin_settings.custom_fields_values.units == "imperial" %}mph{% else %}km/h{% endif %} {{ current.wind_direction }}
+        </div>
+        <div class="lpw-place">
+          {% if place and place.name %}{{ place.name }}{% if place.admin1 %}, {{ place.admin1 }}{% endif %} &middot; {% endif %}{{ current.time | slice: 11, 5 }} &middot; DWD ICON
+        </div>
+      </div>
+    </div>
+
+    <div class="lpw-chart-section">
+      <div class="lpw-chart-header">
+        <span class="lpw-kicker">Next 24 Hours</span>
+        <span class="lpw-chart-legend">Temp &amp; Rain %</span>
+      </div>
+      <div id="lpw-chart" class="lpw-chart-box"></div>
+    </div>
+  </div>
+
+  <div class="lpw-right">
+    <div class="lpw-right-header">
+      <span class="lpw-kicker">{{ daily.entries.size }}-Day Forecast</span>
+    </div>
+    <div class="lpw-daily">
+      {% assign cur_pct = current.temperature | minus: overall_min | times: 100 | divided_by: temp_range | at_least: 0 | at_most: 100 %}
+      {% for entry in daily.entries %}
+        {% assign left_pct = entry.low | minus: overall_min | times: 100 | divided_by: temp_range | at_least: 0 | at_most: 100 %}
+        {% assign width_pct = entry.high | minus: entry.low | times: 100 | divided_by: temp_range | at_least: 4 | at_most: 100 %}
+        <div class="lpw-day {% if forloop.first %}lpw-day-today{% endif %}">
+          <div class="lpw-day-top">
+            <span class="lpw-day-name">
+              {%- if forloop.first -%}Today{%- elsif meta.abbreviate_days -%}{{ entry.date | date: '%a' }}{%- else -%}{{ entry.date | date: '%A' }}{%- endif -%}
+            </span>
+            <span class="lpw-day-right">
+              {% if entry.precipitation_probability >= 10 %}
+              <span class="lpw-day-rain"><i class="wi wi-umbrella"></i>{{ entry.precipitation_probability }}%</span>
+              {% endif %}
+              <i class="wi {{ entry.icon_class }} lpw-day-icon"></i>
+            </span>
+          </div>
+          <div class="lpw-day-bar-row">
+            <span class="lpw-day-temp lpw-day-low">{{ entry.low }}&deg;</span>
+            <div class="lpw-bar-track">
+              <div class="lpw-bar-fill" style="left:{{ left_pct }}%; width:{{ width_pct }}%;"></div>
+              {% if forloop.first %}
+              <div class="lpw-bar-now" style="left:{{ cur_pct }}%;"></div>
+              {% endif %}
+            </div>
+            <span class="lpw-day-temp lpw-day-high">{{ entry.high }}&deg;</span>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="lpw-empty">
+    <i class="wi wi-na" style="font-size:10cqw;"></i>
+    <div>No weather data available.</div>
+  </div>
+  {% endif %}
+</div>
+
+{% if current and current.temperature != nil %}
+<script src="https://trmnl.com/js/highcharts/12.3.0/highcharts.js"></script>
+<script>
+(function () {
+  var labels = [{% for e in hourly.entries %}{% unless forloop.first %},{% endunless %}"{{ e.label }}"{% endfor %}];
+  var temps = [{% for e in hourly.entries %}{% unless forloop.first %},{% endunless %}{{ e.temperature }}{% endfor %}];
+  var precips = [{% for e in hourly.entries %}{% unless forloop.first %},{% endunless %}{{ e.precipitation_probability }}{% endfor %}];
+  var icons = [{% for e in hourly.entries %}{% unless forloop.first %},{% endunless %}"{{ e.icon_class }}"{% endfor %}];
+  var times = [{% for e in hourly.entries %}{% unless forloop.first %},{% endunless %}"{{ e.time }}"{% endfor %}];
+  var sunEvents = [{% for d in daily.entries %}{% unless forloop.first %},{% endunless %}{ rise: "{{ d.sunrise }}", set: "{{ d.sunset }}" }{% endfor %}];
+  var timeFormat = "{{ meta.time_format | default: '24h' }}";
+
+  function timeToX(t) {
+    var prefix = t.slice(0, 13);
+    for (var i = 0; i < times.length; i++) {
+      if (times[i].slice(0, 13) === prefix) {
+        return i + parseInt(t.slice(14, 16), 10) / 60;
+      }
+    }
+    return null;
+  }
+
+  function formatSunLabel(t) {
+    var h = parseInt(t.slice(11, 13), 10);
+    var m = t.slice(14, 16);
+    if (timeFormat === '12h') {
+      var ap = h < 12 ? 'am' : 'pm';
+      var h12 = h % 12 || 12;
+      return h12 + ':' + m + ap;
+    }
+    return (h < 10 ? '0' : '') + h + ':' + m;
+  }
+
+  function buildSunOverlays(labelFontPx) {
+    var startT = times[0] || '';
+    var endT = times[times.length - 1] || '';
+    var maxX = Math.max(0, times.length - 1);
+    var transitions = [];
+    var lines = [];
+
+    for (var i = 0; i < sunEvents.length; i++) {
+      var ev = sunEvents[i];
+      if (ev.rise >= startT && ev.rise <= endT) {
+        transitions.push({ t: ev.rise, type: 'rise', icon: 'wi-sunrise' });
+      }
+      if (ev.set >= startT && ev.set <= endT) {
+        transitions.push({ t: ev.set, type: 'set', icon: 'wi-sunset' });
+      }
+    }
+    transitions.sort(function (a, b) { return a.t < b.t ? -1 : (a.t > b.t ? 1 : 0); });
+
+    for (var j = 0; j < transitions.length; j++) {
+      var x = timeToX(transitions[j].t);
+      if (x === null) continue;
+      var nearRight = x > maxX * 0.78;
+      lines.push({
+        value: x,
+        color: '#666',
+        width: 1.5,
+        dashStyle: 'ShortDot',
+        zIndex: 2,
+        label: {
+          text: '<i class="wi ' + transitions[j].icon + '"></i> ' + formatSunLabel(transitions[j].t),
+          useHTML: true,
+          align: nearRight ? 'right' : 'left',
+          x: nearRight ? -6 : 6,
+          y: -Math.round(labelFontPx * 0.45),
+          rotation: 0,
+          style: {
+            fontSize: labelFontPx + 'px',
+            fontWeight: '500',
+            color: '#333',
+            fontFamily: 'Inter, sans-serif'
+          }
+        }
+      });
+    }
+
+    var bands = [];
+    var idx = 0;
+    if (transitions.length > 0 && transitions[0].type === 'rise') {
+      var firstX = timeToX(transitions[0].t);
+      if (firstX !== null && firstX > 0) bands.push({ from: 0, to: firstX, color: '#e0e0e0' });
+      idx = 1;
+    }
+    while (idx < transitions.length) {
+      if (transitions[idx].type === 'set') {
+        var fromX = timeToX(transitions[idx].t);
+        var toX = maxX;
+        if (idx + 1 < transitions.length && transitions[idx + 1].type === 'rise') {
+          var nextX = timeToX(transitions[idx + 1].t);
+          if (nextX !== null) toX = nextX;
+          idx += 2;
+        } else {
+          idx += 1;
+        }
+        if (fromX !== null) bands.push({ from: fromX, to: toX, color: '#e0e0e0' });
+      } else {
+        idx += 1;
+      }
+    }
+    return { lines: lines, bands: bands };
+  }
+
+  function renderChart() {
+    var el = document.getElementById('lpw-chart');
+    if (!el || !window.Highcharts) return;
+    var w = Math.round(el.clientWidth);
+    var h = Math.round(el.clientHeight);
+    if (w < 40 || h < 40) return;
+
+    var axisFont = Math.max(11, Math.round(h * 0.044));
+    var sunFont = Math.max(11, Math.round(h * 0.040));
+    var tempFont = Math.max(12, Math.round(h * 0.048));
+    var iconFont = Math.max(16, Math.round(h * 0.068));
+    var lineW = Math.max(3, Math.round(h * 0.011));
+    var overlays = buildSunOverlays(sunFont);
+
+    Highcharts.chart(el, {
+      chart: {
+        width: w,
+        height: h,
+        animation: false,
+        backgroundColor: 'transparent',
+        spacing: [0, 0, 0, 0],
+        margin: [
+          Math.round(h * 0.10),
+          Math.round(w * 0.055),
+          Math.round(h * 0.10),
+          Math.round(w * 0.055)
+        ]
+      },
+      title: { text: null },
+      credits: { enabled: false },
+      legend: { enabled: false },
+      tooltip: { enabled: false },
+      plotOptions: {
+        series: {
+          animation: false,
+          enableMouseTracking: false,
+          states: { hover: { enabled: false } },
+          marker: { enabled: false }
+        }
+      },
+      xAxis: {
+        categories: labels,
+        tickInterval: 4,
+        tickLength: 0,
+        lineWidth: 1.5,
+        lineColor: '#333',
+        gridLineWidth: 0,
+        labels: {
+          rotation: 0,
+          align: 'center',
+          overflow: 'allow',
+          y: Math.round(axisFont * 1.35),
+          style: {
+            fontSize: axisFont + 'px',
+            fontWeight: '500',
+            color: '#222',
+            fontFamily: 'Inter, sans-serif',
+            textOverflow: 'none'
+          }
+        },
+        plotLines: overlays.lines,
+        plotBands: overlays.bands
+      },
+      yAxis: [
+        {
+          title: { text: null },
+          tickAmount: 5,
+          minPadding: 0.22,
+          maxPadding: 0.34,
+          minRange: 8,
+          gridLineColor: '#bbbbbb',
+          gridLineDashStyle: 'ShortDash',
+          gridLineWidth: 1,
+          labels: { enabled: false }
+        },
+        {
+          title: { text: null },
+          min: 0,
+          max: 100,
+          opposite: true,
+          gridLineWidth: 0,
+          labels: { enabled: false }
+        }
+      ],
+      series: [
+        {
+          name: 'Rain %',
+          type: 'areaspline',
+          data: precips,
+          yAxis: 1,
+          color: '#555',
+          fillColor: 'rgba(0, 0, 0, 0.22)',
+          lineWidth: 1.5,
+          zIndex: 1
+        },
+        {
+          name: 'Temp',
+          type: 'spline',
+          data: temps,
+          yAxis: 0,
+          color: '#000',
+          lineWidth: lineW,
+          zIndex: 3,
+          dataLabels: {
+            enabled: true,
+            useHTML: true,
+            allowOverlap: true,
+            y: -Math.round(tempFont * 0.35),
+            padding: 0,
+            formatter: function () {
+              if (this.point.index % 4 !== 0) return null;
+              return '<div class="lpw-chart-label">' +
+                '<i class="wi ' + icons[this.point.index] + '" style="font-size:' + iconFont + 'px; display:block;"></i>' +
+                '<span style="font-size:' + tempFont + 'px; font-weight:700;">' + Math.round(this.y) + '&deg;</span>' +
+              '</div>';
+            }
+          }
+        }
+      ]
+    });
+  }
+
+  function init() {
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(renderChart);
+    } else {
+      renderChart();
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+{% endif %}
