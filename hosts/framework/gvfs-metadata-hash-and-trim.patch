@@ -1,0 +1,185 @@
+From: Local NixOS patch
+Subject: metadata: use O(1) hash table for pending D-Bus notifications and trim glibc arenas
+
+Replace the O(N) GList scan in emit_attribute_change() with a GHashTable
+keyed on (treefile, path) so bulk GIO file operations no longer stall the
+main thread in O(N^2) CPU and back up the gdbus thread arenas. Also call
+malloc_trim(0) once pending notifications drain and after flushing the tree
+so glibc returns burst-allocated arena memory to the OS.
+
+Drop once upstream GNOME/gvfs fixes this (checked against master after 1.62.0).
+---
+--- a/metadata/meta-daemon.c
++++ b/metadata/meta-daemon.c
+@@ -27,6 +27,9 @@
+ #include <glib/gstdio.h>
+ #include <locale.h>
+ #include <stdlib.h>
++#ifdef __GLIBC__
++#include <malloc.h>
++#endif
+ #include "metatree.h"
+ #include "gvfsdaemonprotocol.h"
+ #include "metadata-dbus.h"
+@@ -63,7 +66,7 @@
+ #ifdef HAVE_GUDEV
+ static GUdevClient *gudev_client = NULL;
+ #endif
+-static GList *dbus_notification_list = NULL;
++static GHashTable *dbus_notifications = NULL;
+ 
+ static void
+ tree_info_free (TreeInfo *info)
+@@ -83,6 +86,9 @@
+ 
+   meta_tree_flush (info->tree);
+   info->writeout_timeout = 0;
++#ifdef __GLIBC__
++  malloc_trim (0);
++#endif
+ 
+   return FALSE;
+ }
+@@ -113,13 +119,31 @@
+     }
+ }
+ 
++static guint
++bus_notification_info_hash (gconstpointer key)
++{
++  const BusNotificationInfo *info = key;
++
++  return g_str_hash (info->treefile) ^ (g_str_hash (info->path) * 31);
++}
++
++static gboolean
++bus_notification_info_equal (gconstpointer a,
++                             gconstpointer b)
++{
++  const BusNotificationInfo *info_a = a;
++  const BusNotificationInfo *info_b = b;
++
++  return g_str_equal (info_a->treefile, info_b->treefile) &&
++         g_str_equal (info_a->path, info_b->path);
++}
++
+ static void
+-free_bus_notification_info (BusNotificationInfo *info)
++bus_notification_info_free (BusNotificationInfo *info)
+ {
+-  dbus_notification_list = g_list_remove (dbus_notification_list,
+-                                          info);
++  if (info->timeout_id != 0)
++    g_source_remove (info->timeout_id);
+   g_object_unref (info->object);
+-  g_source_remove (info->timeout_id);
+   g_free (info->path);
+   g_free (info->treefile);
+   g_free (info);
+@@ -128,13 +152,17 @@
+ static gboolean
+ notify_attribute_change (gpointer data)
+ {
+-  BusNotificationInfo *info;
++  BusNotificationInfo *info = data;
+ 
+-  info = (BusNotificationInfo *) data;
++  info->timeout_id = 0;
+   gvfs_metadata_emit_attribute_changed (info->object,
+                                         info->treefile,
+                                         info->path);
+-  free_bus_notification_info (info);
++  g_hash_table_remove (dbus_notifications, info);
++#ifdef __GLIBC__
++  if (g_hash_table_size (dbus_notifications) == 0)
++    malloc_trim (0);
++#endif
+   return G_SOURCE_REMOVE;
+ }
+ 
+@@ -143,26 +171,20 @@
+                        const gchar  *treefile,
+                        const gchar  *path)
+ {
+-  GList *iter;
++  BusNotificationInfo lookup = {
++    .treefile = (gchar *) treefile,
++    .path = (gchar *) path,
++  };
+   BusNotificationInfo *info;
+ 
+-  for (iter = dbus_notification_list; iter != NULL; iter = iter->next)
+-    {
+-      info = iter->data;
+-      if (g_str_equal (info->treefile, treefile) &&
+-          g_str_equal (info->path, path))
+-        {
+-          break;
+-        }
+-    }
+-  if (iter == NULL)
++  info = g_hash_table_lookup (dbus_notifications, &lookup);
++  if (info == NULL)
+     {
+       info = g_new0 (BusNotificationInfo, 1);
+       info->treefile = g_strdup (treefile);
+       info->path = g_strdup (path);
+       info->object = g_object_ref (object);
+-      dbus_notification_list = g_list_prepend (dbus_notification_list,
+-                                               info);
++      g_hash_table_add (dbus_notifications, info);
+     }
+   else
+     {
+@@ -176,15 +198,24 @@
+ static void
+ flush_all (gboolean send_pending_notifications)
+ {
+-  BusNotificationInfo *info;
+-
+-  while (dbus_notification_list != NULL)
++  if (dbus_notifications != NULL)
+     {
+-      info = (BusNotificationInfo *) dbus_notification_list->data;
+       if (send_pending_notifications)
+-        notify_attribute_change (info);
+-      else
+-        free_bus_notification_info (info);
++        {
++          GHashTableIter iter;
++          gpointer key;
++
++          g_hash_table_iter_init (&iter, dbus_notifications);
++          while (g_hash_table_iter_next (&iter, &key, NULL))
++            {
++              BusNotificationInfo *info = key;
++
++              gvfs_metadata_emit_attribute_changed (info->object,
++                                                    info->treefile,
++                                                    info->path);
++            }
++        }
++      g_hash_table_remove_all (dbus_notifications);
+     }
+   g_hash_table_foreach (tree_infos, (GHFunc) flush_single, NULL);
+ }
+@@ -515,6 +546,10 @@
+ 				      g_str_equal,
+ 				      NULL,
+ 				      (GDestroyNotify)tree_info_free);
++  dbus_notifications = g_hash_table_new_full (bus_notification_info_hash,
++                                              bus_notification_info_equal,
++                                              (GDestroyNotify) bus_notification_info_free,
++                                              NULL);
+ 
+   loop = g_main_loop_new (NULL, FALSE);
+   g_dbus_connection_set_exit_on_close (conn, FALSE);
+@@ -553,6 +588,8 @@
+   
+   g_main_loop_run (loop);
+   
++  g_clear_pointer (&dbus_notifications, g_hash_table_unref);
++  g_clear_pointer (&tree_infos, g_hash_table_unref);
+   if (skeleton)
+     g_dbus_interface_skeleton_unexport (G_DBUS_INTERFACE_SKELETON (skeleton));
+   if (name_owner_id != 0)

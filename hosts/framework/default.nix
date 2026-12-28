@@ -101,10 +101,16 @@
     bootvine.enable = true;
     fwupd.enable = true;
     # Luciole needs the GIO/GVfs services for Trash and remote folders; the
-    # package wrapper alone only supplies the GIO modules. Watch for the
-    # upstream gvfsd-metadata memory/CPU bug documented in
-    # home-manager/nixos/AGENTS.md (Luciole section).
-    gvfs.enable = true;
+    # package wrapper alone only supplies the GIO modules. Patch gvfsd-metadata
+    # locally (scoped to services.gvfs.package so nothing downstream rebuilds)
+    # until upstream GNOME/gvfs fixes the O(N^2) notification list and glibc
+    # arena retention; see home-manager/nixos/AGENTS.md (Luciole section).
+    gvfs = {
+      enable = true;
+      package = pkgs.gvfs.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ ./gvfs-metadata-hash-and-trim.patch ];
+      });
+    };
     hardware.bolt.enable = false;
   };
 
