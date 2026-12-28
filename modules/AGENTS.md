@@ -175,7 +175,7 @@ echo 3 > /sys/class/drm/card1-eDP-1/amdgpu/panel_power_savings
 
 ### PipeWire (`modules/services/pipewire.nix`)
 - **48kHz forced:** Eliminates pops from rate switching
-- **Node suspension disabled:** `session.suspend-timeout-seconds=0`
+- **Node suspension disabled (internal audio only):** `session.suspend-timeout-seconds=0` is scoped to internal analog speakers (`analog-*` / `HiFi__Speaker__*`) and `audio_effect.*`/`filter-chain-*` nodes so unused HDMI/DP audio codecs and Bluetooth sinks can suspend normally
 - Large headroom (8192) and period-size (1024) for stable playback
 - Quantum: 1024 (~21ms), min 512, max 2048
 - `link.max-buffers=128` (default 16 causes crackling)

@@ -97,16 +97,26 @@ in
             actions.update-props = {
               "api.alsa.period-size" = 1024;
               "api.alsa.headroom" = 8192;
-              # Prevent node suspension to eliminate pops on pause/resume
+            };
+          }
+          {
+            # Prevent node suspension on internal analog speaker codecs only
+            # (eliminates pops on pause/resume without pinning unused HDMI/DP
+            # audio codecs in D0 or preventing Bluetooth sinks from suspending)
+            matches = [
+              { "node.name" = "~alsa_output\\..*\\.analog-.*"; }
+              { "node.name" = "~alsa_output\\..*HiFi__Speaker__.*"; }
+            ];
+            actions.update-props = {
               "session.suspend-timeout-seconds" = 0;
             };
           }
         ];
       };
 
-      # Prevent suspension on all audio sinks and filter-chain nodes
-      # This eliminates pops when audio starts/stops
-      # Matches: convolver, filter-chain effects, and any Audio/Sink nodes
+      # Prevent suspension on filter-chain and audio effect nodes (e.g. Framework
+      # speaker convolver) so audio start/stop stays pop-free without keeping
+      # unrelated sinks (HDMI/DP, Bluetooth) from suspending.
       audio-no-suspend = {
         "node.rules" = [
           {
@@ -114,15 +124,6 @@ in
             matches = [
               { "node.name" = "~audio_effect.*"; }
               { "node.name" = "~filter-chain-*"; }
-            ];
-            actions.update-props = {
-              "session.suspend-timeout-seconds" = 0;
-            };
-          }
-          {
-            # Match all Audio/Sink nodes by media.class
-            matches = [
-              { "media.class" = "Audio/Sink"; }
             ];
             actions.update-props = {
               "session.suspend-timeout-seconds" = 0;
