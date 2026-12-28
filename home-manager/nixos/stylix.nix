@@ -55,6 +55,10 @@ in
       gdu.enable = false;
       gedit.enable = false;
       kde.enable = false;
+      # River is unused (Umbriel is the compositor). Stylix still writes the
+      # renamed wayland.windowManager.river.settings option, which Home Manager
+      # now warns about.
+      river.enable = false;
       # Rofi is unused (Vicinae replaced it). Stylix still writes the renamed
       # programs.rofi.font option, which Home Manager now warns about.
       rofi.enable = false;
