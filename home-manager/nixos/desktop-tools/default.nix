@@ -31,14 +31,11 @@ in
       export PATH="${
         lib.makeBinPath [
           pkgs.brightnessctl
-          pkgs.coreutils
           pkgs.ddcutil
-          pkgs.gawk
-          pkgs.util-linux
           config.programs.noctalia.package
         ]
       }"
-      ${builtins.readFile ./brightness-ctl.sh}
+      exec ${pkgs.runtime-tools}/bin/brightness-ctl "$@"
     '')
   ];
 }

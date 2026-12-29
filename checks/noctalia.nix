@@ -247,7 +247,7 @@
         );
         BTOP_CLI = "${pkgs.btop}/bin/btop";
         BTOP_CONFIG = home.xdg.configFile."btop/btop.conf".source;
-        BRIGHTNESS_CONTROL_SCRIPT = ../home-manager/nixos/desktop-tools/brightness-ctl.sh;
+        BRIGHTNESS_CONTROL_BIN = "${pkgs.runtime-tools}/bin/brightness-ctl";
         OSD_INTEGRATION = pkgs.writeText "native-osd-integration.json" (
           builtins.toJSON {
             osd = home.programs.noctalia.settings.osd;

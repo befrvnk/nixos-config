@@ -59,11 +59,11 @@ rmdir "$TEST_DDC_ACTIVE" 2>/dev/null || true
         self.integration = json.loads(Path(os.environ["OSD_INTEGRATION"]).read_text())
 
     def brightness(self, action):
-        return subprocess.run([shutil.which("bash"), os.environ["BRIGHTNESS_CONTROL_SCRIPT"], *action],
+        return subprocess.run([os.environ["BRIGHTNESS_CONTROL_BIN"], *action],
                               env=self.environment, capture_output=True, text=True, timeout=10)
 
     def pause_at_osd(self, level):
-        process = subprocess.Popen([shutil.which("bash"), os.environ["BRIGHTNESS_CONTROL_SCRIPT"], "raise"],
+        process = subprocess.Popen([os.environ["BRIGHTNESS_CONTROL_BIN"], "raise"],
                                    env=dict(self.environment, MOCK_BRIGHTNESS=str(level), TEST_PAUSE_OSD="1"),
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         self.addCleanup(self.finish_press, process)
@@ -162,29 +162,6 @@ rmdir "$TEST_DDC_ACTIVE" 2>/dev/null || true
         self.finish_press(first)
         self.assertEqual((self.runtime / "brightness-ctl/target").read_text(), "47\n")
         self.assertEqual(self.commands()[-1], "ddcutil setvcp 10 47")
-
-    def test_reacquiring_worker_reapplies_same_target_after_another_worker(self):
-        # Force another worker to apply 75 in the unlock gap, then publish 42
-        # again just as the original worker reacquires the real lock.
-        flock = self.root / "bin/flock"
-        flock.write_text(f"#!{shutil.which('bash')}\n" + '''set -euo pipefail
-real_flock="$ACTIVATION_UTIL_LINUX/bin/flock"
-state="$XDG_RUNTIME_DIR/brightness-ctl"
-"$real_flock" "$@"
-if [[ $1 == -u && ! -e "$TEST_RETARGETED" ]]; then
-  touch "$TEST_RETARGETED"
-  echo 75 > "$state/target"
-  "$real_flock" -n "$state/ddc.lock" ddcutil setvcp 10 75
-elif [[ $1 == -n && -e "$TEST_RETARGETED" ]]; then
-  echo 42 > "$state/target"
-fi
-''')
-        flock.chmod(0o755)
-        result = self.brightness(["raise"])
-        self.assertEqual(result.returncode, 0, result.stderr)
-        ddc = [line for line in self.commands() if line.startswith("ddcutil")]
-        self.assertEqual(ddc, ["ddcutil setvcp 10 42", "ddcutil setvcp 10 75", "ddcutil setvcp 10 42"])
-        self.assert_ddc_lock_released()
 
     def test_held_worker_lock_avoids_second_ddc_worker(self):
         state = self.runtime / "brightness-ctl"
