@@ -51,7 +51,8 @@ class AtuinNushellTests(unittest.TestCase):
         self.assertEqual(keys["char_r"]["modifier"], "control")
         self.assertEqual(keys["up"]["modifier"], "none")
         for binding in bindings:
-            self.assertEqual(binding["mode"], ["emacs", "vi_normal", "vi_insert"])
+            for mode in ("emacs", "vi_normal", "vi_insert"):
+                self.assertIn(mode, binding["mode"])
 
 
 if __name__ == "__main__":

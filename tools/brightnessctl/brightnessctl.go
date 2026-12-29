@@ -50,7 +50,11 @@ var (
 	}
 
 	runOSD = func(target string) error {
-		return exec.Command("noctalia", "msg", "brightness-osd", target+"%").Run()
+		cmd := exec.Command("noctalia", "msg", "brightness-osd", target+"%")
+		cmd.Stdin = os.Stdin
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		return cmd.Run()
 	}
 
 	runDDC = func(target string) error {
