@@ -1,8 +1,9 @@
 # Go runtime tools
 
-Runtime helpers that execute on user machines, ported from Python. The
-config verification suite (`test_*.py`) stays in Python: Go owns what runs,
-Python owns what verifies.
+Runtime helpers and event watchers that execute on user machines, ported from
+Python and shell (`umbriel-power-mode`, `audio-idle-inhibit`). The config
+verification suite (`test_*.py`) stays in Python: Go owns what runs, Python
+owns what verifies.
 
 ## Layout
 

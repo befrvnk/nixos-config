@@ -2,16 +2,17 @@
 
 let
   hmLib = import ../lib.nix { inherit lib pkgs; };
-  audioIdleInhibitScript = hmLib.mkPathWrappedScript {
-    name = "audio-idle-inhibit";
-    packages = [
-      pkgs.coreutils
-      pkgs.pipewire
-      pkgs.systemd
-      pkgs.wireplumber
-    ];
-    script = ./audio-idle-inhibit.sh;
-  };
+  audioIdleInhibitScript = pkgs.writeShellScript "audio-idle-inhibit" ''
+    export PATH="${
+      lib.makeBinPath [
+        pkgs.coreutils
+        pkgs.pipewire
+        pkgs.systemd
+        pkgs.wireplumber
+      ]
+    }:$PATH"
+    exec ${pkgs.runtime-tools}/bin/audio-idle-inhibit "$@"
+  '';
 in
 {
   # Prevent idle/suspend while audio is actually playing

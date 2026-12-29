@@ -315,7 +315,7 @@ NixOS-specific user configuration including Wayland, systemd services, and Nocta
 ### Audio Keep-Alive (removed)
 - Removed after fixing `tuned`'s `[audio] reset_controller = false` override (previously `tuned` reset `snd_hda_intel/parameters/power_save_controller` back to `Y` after boot).
 - Routing silence through the default sink also kept `wireplumber`'s 48 kHz Framework speaker convolver DSP running 24/7 (~3.3% continuous CPU across PipeWire/WirePlumber).
-- `audio-idle-inhibit.sh` now checks `[active]` count `> 0` instead of `> 2`.
+- `tools/audioinhibit` (`audio-idle-inhibit`) checks whether any `[active]` stream exists without `[paused]`.
 
 ### PipeWire Socket Activation
 - `services.pipewire.socketActivation` (default on) enables `pipewire.socket` in the system generation. Don't enable it by hand with `systemctl --user enable pipewire.socket`.

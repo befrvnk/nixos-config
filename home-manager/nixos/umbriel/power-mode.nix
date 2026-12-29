@@ -8,17 +8,17 @@ let
   enabled = osConfig.programs.umbriel.enable;
   hmLib = import ../lib.nix { inherit lib pkgs; };
 
-  powerModeScript = hmLib.mkPathWrappedScript {
-    name = "umbriel-power-mode";
-    packages = [
-      osConfig.programs.umbriel.package
-      pkgs.coreutils
-      pkgs.glib
-      pkgs.gnused
-      pkgs.systemd
-    ];
-    script = ./power-mode.sh;
-  };
+  powerModeScript = pkgs.writeShellScript "umbriel-power-mode" ''
+    export PATH="${
+      lib.makeBinPath [
+        osConfig.programs.umbriel.package
+        pkgs.coreutils
+        pkgs.glib
+        pkgs.systemd
+      ]
+    }:$PATH"
+    exec ${pkgs.runtime-tools}/bin/umbriel-power-mode "$@"
+  '';
 in
 {
   config = lib.mkIf enabled {

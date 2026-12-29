@@ -71,14 +71,14 @@ nixos-config/
 ├── overlays/              # Package modifications
 ├── shared/appearance.nix  # Central font, cursor, and TTY palette definitions
 ├── scripts/               # Maintenance and update scripts
-├── tools/                 # Go runtime helpers (statusline, theme preparer, overview bridge, lp-weather)
+├── tools/                 # Go runtime helpers and watchers (statusline, theme preparer, overview bridge, lp-weather, power mode, audio inhibit)
 └── docs/                  # Detailed guides
 ```
 
 ### Runtime Tools (`tools/`)
 
-Go owns what runs on user machines, Python owns what verifies. The former
-runtime Python scripts live here as Go (`tools/cmd/<tool>/` per binary,
+Go owns what runs on user machines, Python owns what verifies. The former runtime Python scripts and event watchers (`umbriel-power-mode`,
+`audio-idle-inhibit`) live here as Go (`tools/cmd/<tool>/` per binary,
 logic + tests in `tools/<package>/`), packaged as `pkgs.runtime-tools`
 (`pkgs/runtime-tools/package.nix`, overlay `overlays/runtime-tools.nix`).
 `checks.<system>.runtime-tools` builds the module and runs `go test`,
