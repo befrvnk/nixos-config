@@ -37,12 +37,14 @@ to `main`:
 
 - Triggered automatically by `.github/workflows/build-check.yml` after
   `linux-checks` (`publish-r2-linux`) and `darwin-checks` (`publish-r2-darwin`)
-  pass on a push to `main`.
+  pass on a push to `main`. `publish-r2-darwin` runs a fast `ubuntu-latest`
+  `check-darwin` pre-flight job (`--check-only`) so it only acquires a scarce
+  macOS arm64 runner when a Darwin target is actually uncached.
 - Triggered automatically by `.github/workflows/flake-update.yml` after a daily
   update commits to `main`.
 - Can be triggered manually via `workflow_dispatch`.
 
-The upload logic lives in `scripts/publish-r2-cache.sh`:
+The upload logic lives in `tools/r2cache` (`r2-cache-publish`):
 
 1. Evaluates each target's `.outPath` without building and checks whether its
    `.narinfo` already exists in `https://nix-cache.befrvnk.dev` or
@@ -59,12 +61,12 @@ The upload logic lives in `scripts/publish-r2-cache.sh`:
 
 ## Garbage Collection
 
-`.github/workflows/r2-cache-gc.yml` runs `scripts/gc-r2-cache.sh` weekly
+`.github/workflows/r2-cache-gc.yml` runs `r2-cache-gc` (`tools/r2cache`) weekly
 (Sundays at `03:23 UTC`, and on manual `workflow_dispatch` with optional
 `dry-run` and `retention-days` inputs) inside `nix-cache-publish` (without
 passing `NIX_CACHE_SIGNING_KEY`):
 
-1. Evaluates the shared active `main` targets from `scripts/r2-cache-targets.sh`
+1. Evaluates the shared active `main` targets defined in `tools/r2cache/targets.go`
    (Linux, Darwin, and `hermi`) and marks their `.narinfo` entries in R2 as roots.
 2. Marks every `.narinfo` newer than `retention-days` (default `30` days) as a
    root so recent rollbacks and in-flight PRs stay cached.

@@ -68,4 +68,9 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_GC_DRY_RUN: ${{ inputs.dry-run == true && 'true' || 'false' }}
           R2_GC_RETENTION_DAYS: ${{ inputs.retention-days || '30' }}
-        run: ./scripts/gc-r2-cache.sh
+        run: |
+          if command -v go >/dev/null 2>&1; then
+            go run -C tools ./cmd/r2-cache-gc
+          else
+            nix shell --accept-flake-config --inputs-from . nixpkgs#go --command go run -C tools ./cmd/r2-cache-gc
+          fi
