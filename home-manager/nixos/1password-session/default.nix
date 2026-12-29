@@ -3,15 +3,16 @@
 let
   hmLib = import ../lib.nix { inherit lib pkgs; };
 
-  lockOnSuspend = hmLib.mkPathWrappedScript {
-    name = "1password-lock-on-suspend";
-    packages = [
-      pkgs.coreutils # stdbuf
-      pkgs.glib # gdbus
-      pkgs.systemd # busctl
-    ];
-    script = ./lock-on-suspend.sh;
-  };
+  lockOnSuspend = pkgs.writeShellScript "1password-lock-on-suspend" ''
+    export PATH="${
+      lib.makeBinPath [
+        pkgs.coreutils # stdbuf
+        pkgs.glib # gdbus
+        pkgs.systemd # busctl
+      ]
+    }:$PATH"
+    exec ${pkgs.runtime-tools}/bin/1password-lock-on-suspend "$@"
+  '';
 in
 {
   # 1Password auto-lock is turned off so the app is unlocked once per session

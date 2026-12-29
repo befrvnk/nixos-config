@@ -1,7 +1,9 @@
 # Go runtime tools
 
-Runtime helpers and event watchers that execute on user machines, ported from
-Python and shell (`umbriel-power-mode`, `audio-idle-inhibit`). The config
+Runtime helpers and event-driven watchers that execute on user machines,
+ported from Python and shell (`umbriel-power-mode`, `audio-idle-inhibit`,
+`bluetooth-auto-on-ac`, `fprintd-lid-monitor`, `power-profile-auto-switch`,
+`spotify-suspend-handler`, `1password-lock-on-suspend`). The config
 verification suite (`test_*.py`) stays in Python: Go owns what runs, Python
 owns what verifies.
 

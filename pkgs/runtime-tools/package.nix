@@ -10,7 +10,7 @@ buildGoModule {
   vendorHash = null;
 
   meta = {
-    description = "Runtime helpers (statusline, overview, theme output preparer, lp-weather-dwd, umbriel-power-mode, audio-idle-inhibit)";
+    description = "Runtime helpers and event-driven watchers";
     platforms = lib.platforms.all;
   };
 }

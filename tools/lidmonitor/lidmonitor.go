@@ -27,7 +27,7 @@ const (
 
 // Package-level seams overridden in unit tests.
 var (
-	lookupEnv = os.LookupEnv
+	lookupEnv           = os.LookupEnv
 	out       io.Writer = os.Stdout
 
 	getUPowerLidIsClosed = func(ctx context.Context) (string, error) {
