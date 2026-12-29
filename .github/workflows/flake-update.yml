@@ -146,7 +146,7 @@ jobs:
             exit 0
           fi
 
-          sha=$(./scripts/gh-commit-branch.sh "$REPO" main "$BASE_SHA" "$patch_dir/commit-message.txt")
+          sha=$(go run -C tools ./cmd/gh-commit-branch "$REPO" main "$BASE_SHA" "$patch_dir/commit-message.txt")
 
           echo "pushed=true" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
