@@ -129,20 +129,9 @@ systemd.user.services.my-service = {
 Check status: `systemctl --user status my-service`
 
 ### Event Monitoring Service Pattern
-For services watching system events:
-```nix
-let
-  watcherScript = pkgs.writeShellScript "watcher" ''
-    udevadm monitor --udev --subsystem-match=drm | while read -r line; do
-      if echo "$line" | grep -q "change"; then
-        sleep 2  # Debounce
-        some-action
-      fi
-    done
-  '';
-in { /* service definition */ }
-```
-Used in: `nixos/umbriel/` (power-mode watcher), `nixos/audio-idle-inhibit/`
+Keep watcher logic and tests in Go. `nixos/umbriel/power-mode.nix` and
+`nixos/audio-idle-inhibit/default.nix` wrap the `pkgs.runtime-tools` binaries
+`umbriel-power-mode` and `audio-idle-inhibit` with their runtime dependencies.
 
 ## Adding Packages
 
@@ -162,7 +151,7 @@ Single source of truth for fonts, cursor, opacity, and TTY palette on NixOS:
   Noctalia's font/cursor-aware modules (`gtk.nix`, `qt.nix`, `theme.nix`, `emacs.nix`,
   `vscode.nix`, `zed.nix`, `xresources.nix`).
 - Runtime app colors are rendered directly by Noctalia (`home-manager/nixos/noctalia/`).
-  Ghostty/GTK/Qt/Umbriel/btop use built-in or shipped templates; Vicinae/Zed/Zen/VS Code/lazygit/fzf/Starship
+  Ghostty/GTK/Qt/Umbriel/btop/Emacs use built-in or shipped templates; Vicinae/Zed/Zen/VS Code/lazygit/fzf/Starship
   use pinned community inputs; Nushell, Xresources, and GtkSourceView use local templates.
 
 ### Wallpapers (`nixos/wallpapers/default.nix`)

@@ -537,7 +537,7 @@ This configuration separates concerns between system-level and user-level settin
 - Window manager keybindings and rules
 - Desktop environment (Noctalia V5, Vicinae)
 - User services (Noctalia, profile-sync-daemon)
-- Theming specializations (dark/light modes)
+- Noctalia templates for runtime application colors on NixOS
 
 ## Features
 
@@ -545,10 +545,9 @@ This configuration separates concerns between system-level and user-level settin
 
 - **Noctalia V5** selects runtime light/dark mode manually or by sunrise/sunset
 - **Catppuccin** color scheme (Mocha dark, Latte light)
-- A temporary one-way adapter applies prebuilt **Stylix** app-theme specializations
-- Mode switches require no rebuild and must not restart Noctalia; Darkman is disabled
-- Native startup/mode hooks select the matching mountain wallpaper independently of
-  the temporary app-theme adapter; rendering and fades remain native Noctalia
+- Noctalia synchronizes the system appearance preference and renders application
+  colors from built-in, pinned community and local templates. Switching modes
+  requires no rebuild, Home Manager activation or shell restart.
 - **Ghostty** uses Noctalia's shipped template for a writable runtime theme, with its
   main configuration and keybindings still managed by Nix
 - **Native GTK3/GTK4** use shipped Noctalia color templates via declarative CSS imports;
@@ -567,11 +566,11 @@ This configuration separates concerns between system-level and user-level settin
   config loading, preserving its declarative base and Nushell integration
 - **fzf (NixOS)** reads community-generated colors per picker through a child wrapper,
   compatible with Nushell without altering keybindings or accumulating shell options
-- **Umbriel** imports Noctalia's community runtime colors while keeping layout,
+- **Umbriel** imports colors from Noctalia's shipped template while keeping layout,
   bindings and overview behavior declarative
 - **Nushell (NixOS)** reads native Noctalia-rendered NUON at prompt time, preserving
   shell integrations and retaining previous colors if a theme write is incomplete
-- **Starship (NixOS)** renders the shipped Noctalia palette alongside its declarative
+- **Starship (NixOS)** renders the pinned community palette alongside its declarative
   base into a separate runtime config, preserving the existing prompt layout
 - **btop (NixOS)** selects Noctalia's shipped runtime theme with native reload,
   retaining its declarative settings and one-second refresh rate
@@ -583,23 +582,22 @@ This configuration separates concerns between system-level and user-level settin
   retaining Nix-managed fonts/cursor; new X11 app instances pick up the current palette
 - **GTKSourceView (NixOS)** preserves legacy style selections and maintained syntax
   definitions while Noctalia renders the colors; apps may need a scheme reload/reopen
-- Application theme templates will be migrated individually; arbitrary shell palettes
-  do not yet recolor every app during this compatibility phase
-- Fonts: JetBrainsMono Nerd Font, Noto Sans/Serif
+- `shared/appearance.nix` defines fonts (JetBrainsMono Nerd Font, Noto Sans/Serif),
+  the pointer cursor and the TTY palette independently of runtime mode
 
 ### Wallpaper Management
 
 - **Native Noctalia wallpaper** placed within the compositor backdrop only
 - One-second fade with no overview blur/tint; native output handling for reconnects
 - Light mode: `mountain.jpg`, Dark mode: `mountain_dark.jpg`
-- The temporary mode bridge selects the pair via Noctalia IPC; palette choice stays independent
-- Manual picker choices remain until a later mode/forced-startup refresh restores that pair
+- Noctalia's `started` and `theme_mode_changed` hooks select the matching image
+  via IPC without changing the palette. Manual choices last until the next such event.
 
 **Key configuration:**
 - Renderer settings in `home-manager/nixos/noctalia/wallpaper.nix`
 - Umbriel keeps its overview workspace wallpaper transparent; the extra Noctalia
   backdrop renderer is disabled so workspace previews stay transparent
-- Mode adapter in `tools/themebridge` (Go, binary `theme-bridge` from `runtime-tools`)
+- Image selection in `home-manager/nixos/noctalia/wallpaper-mode.sh`
 - Image paths in `home-manager/nixos/wallpapers/default.nix`
 
 The old awww daemon was retired after verifying native rendering. Corrected
@@ -762,7 +760,7 @@ home-cleanup nix-roots
 # Check the automatic Gradle/Falcon observer (macOS)
 sudo launchctl print system/dev.befrvnk.falcon-observer
 falcon-observer scan
-sudo bash scripts/falcon-report.sh --continuous
+sudo falcon-report --continuous
 ```
 
 ### Where to Add Things

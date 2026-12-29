@@ -10,7 +10,7 @@ External monitor brightness control is fully integrated with the standard bright
 
 ### How It Works
 
-The `brightness-ctl` script (`home-manager/nixos/desktop-tools/default.nix`) provides unified control:
+The `brightness-ctl` Go helper (`tools/brightnessctl`) provides unified control:
 
 1. **Internal display**: Adjusted via `brightnessctl` (synchronous) with Noctalia OSD feedback
 2. **External monitors**: Synced to internal brightness via `ddcutil` in background
@@ -45,7 +45,7 @@ Keypress → lock → brightnessctl → Read % → Publish target → unlock →
 | I2C access (`hardware.i2c.enable`) | `modules/system/core.nix` |
 | User in `i2c` group | `modules/users.nix` |
 | ddcutil package | `home-manager/nixos/packages.nix` |
-| `brightness-ctl` script | `home-manager/nixos/desktop-tools/default.nix` |
+| `brightness-ctl` wrapper and dependencies | `home-manager/nixos/desktop-tools/default.nix` |
 | Keyboard bindings | `home-manager/nixos/umbriel/bindings.nix` |
 
 ### Manual Control

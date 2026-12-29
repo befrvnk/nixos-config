@@ -26,7 +26,7 @@ flags (`cpuVendor`, `hasFingerprint`, `hasTouchscreen`, `enableAndroid`,
 `platformProfilePath`).
 - Resolves `hosts/<hostname>/default.nix` and `hosts/<hostname>/home.nix`
 - Imports `host-options-module.nix` and exposes `hostConfig`
-- Applies the NixOS overlays and wires Home Manager with Stylix
+- Applies the NixOS overlays and imports `inputs.home-manager.nixosModules.home-manager`
 
 ### Darwin (`lib/darwin.nix`)
 `mkDarwinHost` takes `hostname`, `system`, `primaryUser` and
@@ -50,10 +50,9 @@ Host-specific overrides:
 - Host-specific packages
 
 ### home.nix
-Home-manager entry point:
-```nix
-{ imports = [ ../../home-manager/nixos/frank.nix ]; }
-```
+`home-manager.users.${hostConfig.primaryUser}` imports `../../home-manager/nixos/frank.nix`
+and `../../home-manager/nixos/umbriel`. Vicinae is a shared Home Manager module;
+`extraSpecialArgs` supplies `inputs`, `hostConfig` and `umbrielHomeModule`.
 
 ## Darwin Host (MacBook)
 

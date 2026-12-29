@@ -193,8 +193,8 @@ and the Umbriel session check. These include:
   launcher, provider/routing inspection and the native held-switcher binding. No
   Wayland, D-Bus, real switcher/focus operation or device connection.
 - Eight Greeter and 19 mocked suspend probes; no authentication performed.
-- Default/PAM/bar/idle/lock/logind invariance and a constant Umbriel main config
-  across light/dark specialisations; no runtime output managed as a store file.
+- Default/PAM/bar/idle/lock/logind invariance. Noctalia renders both modes into
+  a writable `noctalia.toml` include without changing Umbriel's managed `config.toml`.
 
 No compositor session is launched by the agent. Visuals, input handling,
 lock/unlock, actual portals and power behavior are established by the user.

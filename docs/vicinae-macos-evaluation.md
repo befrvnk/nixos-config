@@ -21,8 +21,8 @@ revision (`ee117bc`). Keep the signed Homebrew app on macOS.
 See [the migration checklist](vicinae-migration.md) and
 [current macOS setup](macbook-darwin-setup.md#application-launcher-vicinae).
 Agenda uses iCal feeds; the later Asyar local-calendar adapter and theme-toggle
-extension are not included. GTK/Qt appearance configuration remains in the
-NixOS Stylix module rather than being duplicated in the restored launcher module.
+extension are not included. On NixOS, `home-manager/nixos/noctalia/gtk.nix` and
+`home-manager/nixos/noctalia/qt.nix` configure GTK and Qt outside the launcher.
 
 The findings below are historical July/September observations, not newly
 verified v0.29.2 runtime results. In particular, the Rectangle fallback remains

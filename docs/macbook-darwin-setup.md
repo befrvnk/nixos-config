@@ -348,8 +348,8 @@ nixos-config/
 └── home-manager/
     ├── darwin/                        # Darwin-specific configs
     │   ├── frank.nix                  # Entry point (imports shared + darwin)
-    │   ├── ghostty.nix                # macOS Ghostty (no Stylix)
-    │   ├── nushell.nix                # macOS Nushell (static theme)
+    │   ├── ghostty.nix                # Ghostty follows macOS appearance
+    │   ├── nushell.nix                # macOS Nushell (Nix PATH setup)
     │   └── packages.nix               # Darwin packages
     ├── nixos/                         # NixOS-specific configs
     │   ├── frank.nix                  # Entry point (imports shared + nixos)

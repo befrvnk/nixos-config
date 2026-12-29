@@ -66,13 +66,10 @@ user/import paths:
     useUserPackages = true;
     users.${hostConfig.primaryUser}.imports = [
       ../../home-manager/nixos/frank.nix
+      ../../home-manager/nixos/umbriel
     ];
     sharedModules = [
-      inputs.stylix.homeModules.stylix
       inputs.vicinae.homeManagerModules.default
-      # Keep Stylix from defining Home Manager-local overlays that are ignored
-      # with useGlobalPkgs.
-      { stylix.overlays.enable = false; }
     ];
     extraSpecialArgs = {
       inherit inputs hostConfig;
@@ -83,9 +80,9 @@ user/import paths:
 }
 ```
 
-Desktop-specific modules (Noctalia, Umbriel, Zen Browser) live in
-`home-manager/nixos/frank.nix` or the host's own `home.nix`; the Framework setup
-additionally imports `../../home-manager/nixos/umbriel` for the compositor session.
+As on Framework, `home-manager/nixos/frank.nix` imports Noctalia and the host
+imports the Umbriel session separately. Pass the upstream Umbriel module through
+`extraSpecialArgs` so it is available when Home Manager resolves imports.
 A headless host should import only what it needs.
 
 ### 5. Register the host in `lib/host-inventory.nix`

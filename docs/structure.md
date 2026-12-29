@@ -15,8 +15,9 @@ nixos-config/
 ├── home-manager/       # User-level Home Manager modules
 ├── overlays/           # Nixpkgs overlays for local packages
 ├── pkgs/               # Package definitions used by the overlays
-├── shared/             # Cross-platform data (caches, themes)
+├── shared/             # Binary caches and NixOS appearance defaults
 ├── scripts/            # Maintenance and update scripts
+├── tools/              # Go runtime helpers, CI tools and verification checks
 ├── screenshots/        # README screenshots
 ├── docs/               # Documentation
 └── .github/            # CI workflow
@@ -64,7 +65,7 @@ modules/
 ├── users.nix              # User account definitions
 ├── profiles/
 │   ├── base.nix           # users, core, packages, security, xkb
-│   ├── desktop.nix        # greetd, Umbriel session, services, Stylix
+│   ├── desktop.nix        # greetd, Umbriel session, services, system appearance
 │   └── framework.nix      # Framework-only hardware extras
 ├── desktop/
 │   ├── greetd.nix         # Noctalia Greeter + greetd
@@ -91,7 +92,7 @@ modules/
 │   ├── security.nix       # Firewall + kernel hardening
 │   └── xkb-custom.nix     # Custom keyboard layout
 └── theming/
-    └── stylix.nix         # System-level Stylix configuration
+    └── default.nix        # Fonts, TTY palette and Qt platform theme
 ```
 
 ## Home-Manager Directory
@@ -104,8 +105,8 @@ home-manager/
 │   ├── frank.nix          # Main config (imports shared + NixOS modules)
 │   ├── umbriel/           # Compositor binds, settings, session module
 │   ├── desktop-tools/     # brightness/DDC, ABM and guarded-suspend helpers
-│   ├── noctalia/          # Native Noctalia V5 shell + theme bridge
-│   ├── stylix.nix         # Theming with dark/light specialisations
+│   ├── noctalia/          # Native Noctalia V5 shell, runtime mode and templates
+│   ├── appearance.nix     # Fonts, fontconfig and pointer cursor
 │   ├── nushell.nix        # Shell integration
 │   └── */                 # Other NixOS-specific modules
 ├── darwin/                # Darwin-specific modules
@@ -187,7 +188,7 @@ targets) to push compiled open-source packages to `https://nix-cache.befrvnk.dev
 (see `docs/r2-binary-cache.md`). `.github/workflows/flake-update.yml` runs
 `scripts/flake-update.sh` daily at 21:37 UTC (and on manual dispatch), verifies
 the resulting patch through `build-check.yml`, commits to `main` only if all
-checks pass, and then publishes both caches.
+checks pass, and then publishes the `hermi` closure delta and packages to the same R2 cache.
 
 ## Configuration Flow
 
@@ -214,6 +215,7 @@ kernel from its own nixpkgs pin (kept deliberately un-followed for cache hits).
 - **Home Manager modules** (`home-manager/`) configure user-specific settings
 - **Shared modules** (`home-manager/shared/`) work on both NixOS and Darwin
 - **Overlays** modify or replace packages from nixpkgs
-- **Specialisations** (via Stylix) enable dark/light theme switching without rebuilds
 - **Noctalia V5** owns the shell, notifications, wallpaper and runtime palette;
-  Stylix supplies fonts, cursor, icons and the remaining declarative consumers
+  it synchronizes light/dark mode and renders application colors without rebuilding
+- **Shared appearance** (`shared/appearance.nix`) defines fonts, cursor and TTY
+  colors; `home-manager/nixos/noctalia/gtk.nix` selects Papirus icons

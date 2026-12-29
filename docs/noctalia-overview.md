@@ -14,15 +14,14 @@ removed on 2026-11-07 after the dual-session trial.
 It installs `noctalia.service`, generates `~/.config/noctalia/config.toml`, and
 validates the TOML with the packaged `noctalia config validate` during builds.
 
-The layout uses built-in widgets plus one reviewed storage plugin, not a new home-grown shell:
+The layout uses built-in widgets plus the Udiskie Manager and Lid Guard plugins:
 
 - Start: CPU usage, RAM percentage, CPU temperature.
-- Center: weather, date/time (the alignment anchor).
-- End: app tray, storage (when a device is present), notifications, network next to
+- Center: weather, date/time (the alignment anchor), notifications.
+- End: app tray, storage (when a device is present), network next to
   Bluetooth, volume, brightness, Caffeine, Lid Guard, battery and control center.
-- Prepared shared continuous floating bar: one Surface-role background, 16px top/
-  side gap, neutral foregrounds, JetBrainsMono Nerd Font and Catppuccin Mocha/Latte.
-  This replaces individual widget islands; [visual/edge-slide acceptance is pending](noctalia-topbar.md).
+- The [overview bar](noctalia-topbar.md) stays black with light text in both
+  modes, flush with the top and side edges, with concave bottom corners.
 
 Noctalia owns notifications; the legacy dunst module was removed. Historical
 dunst history is not imported into Noctalia. Notifications sent through the
@@ -31,15 +30,15 @@ standard freedesktop interface continue to work.
 Existing managers remain responsible for:
 
 - Vicinae launcher and its keybinding.
-- Existing brightnessctl/DDC synchronization and Framework audio sink initialization.
-  Noctalia now owns the prepared output-volume/brightness OSD and volume-key IPC.
-- swaylock, idle/audio-inhibit services and the existing polkit agent.
+- Brightnessctl/DDC synchronization and Framework audio sink initialization.
+- The `audio-idle-inhibit` watcher and the existing polkit agent.
 - Gammastep and tuned Framework profiles.
 - udiskie removable-drive mounting.
 
 Noctalia's dock, clipboard history, nightlight and polkit agent are disabled.
-Native screen locking/idle and output-volume/brightness OSD are enabled in the
-current migration; microphone/lock-key OSD remain off. Fallback auth remains installed.
+Noctalia owns screen locking, idle timers, volume-key IPC and the output-volume
+and brightness OSD. Microphone and lock-key OSD remain off. Swayidle is disabled;
+swaylock and its PAM configuration remain installed only for rollback.
 Do not enable competing owners in Settings without disabling their existing service.
 
 ## Overview watcher lifecycle
@@ -64,8 +63,8 @@ redesign; strict overview-only behavior is unchanged.
 
 GTK-stage rebuild exposed this on 2026-10-20. Starting only the watcher restored
 its event subscription without restarting Noctalia or changing bar appearance.
-Flake invariants now enforce session enablement, post-reconciliation recovery and
-identical watcher units across app-theme variants. The permanent fix awaits rebuild.
+Flake invariants enforce session enablement, startup ordering and
+post-reconciliation recovery.
 
 ## Network widget backend fallback
 
@@ -154,8 +153,8 @@ The bar reserves no space. There may be a brief startup reveal before the hook
 hides it. Reopening shell Settings outside overview is still possible via IPC.
 
 Noctalia chooses runtime mode and uses its built-in `Catppuccin` palette. Mode
-changes must not restart the shell or overview watcher. The temporary app-theme
-adapter described below preserves existing application configurations.
+changes update application colors through native templates without restarting
+the shell or overview watcher.
 
 ## Settings and plugins
 
@@ -232,7 +231,7 @@ After rebuilding, save work, pause audio and test while undocked:
 The audited `safe-suspend` helper now reads logind's structured inhibitor data.
 Real `sleep` blocks still prevent it; idle/lid-only locks do not. It fails closed
 if the query cannot be read/parsed, and it never bypasses logind's own policy or
-screen-lock delay. Its 11 tests use fake commands and never suspend the host.
+screen-lock delay. The Go tests in `tools/safesuspend` use fake commands and never suspend the host.
 
 The transient Lid Guard unit can survive a shell restart or plugin disable.
 Emergency/off cleanup (no sudo):
@@ -259,8 +258,8 @@ reporting has been confirmed by the user; no additional battery plugin is needed
 ### Native Caffeine
 
 The built-in `caffeine` pill beside brightness/battery toggles Noctalia's idle
-inhibitor. It is not automatically enabled. The existing swayidle/swaylock and
-`audio-idle-inhibit` services remain active; no lid policy has changed.
+inhibitor. It is not automatically enabled. Noctalia's idle scheduler also
+respects the independent `audio-idle-inhibit` watcher.
 
 After rebuilding, pause audio and check that no other stay-awake inhibitor masks
 this test. Enable Caffeine and inspect `systemd-inhibit --list --no-pager`.
@@ -283,18 +282,19 @@ so it rejected the existing JSON and fell back to its default palette. Passing
 The accepted fix selects `theme.source = "builtin"`, `theme.builtin = "Catppuccin"`
 and removes the incomplete custom palette generator. The pinned binary ships valid
 Mocha/Latte variants, including terminal colors. That palette-only fix was accepted
-before preparing the runtime-controller handover below.
+before Noctalia took over runtime mode switching.
 
 After the user's rebuild, current-process logs had no palette/theme warning, the
 old JSON was no longer installed, and the user confirmed the Catppuccin appearance.
 Historical palette warnings may still appear when querying older journal entries.
 
-## Runtime theme-controller handover
+## Runtime theme switching
 
-`theme.nix` makes Noctalia the controller: `theme.mode = "auto"` uses the configured
-location's sunrise/sunset; the shell follows that mode and Noctalia synchronizes the
-system light/dark preference. Manual choices in Settings/Control Center or IPC take
-precedence as GUI overrides and persist. Noctalia must not be restarted to switch modes.
+`home-manager/nixos/noctalia/theme.nix` sets `theme.mode = "auto"` for sunrise/sunset
+switching. The shell follows the resolved mode (`shell_mode = "follow"`) and
+Noctalia synchronizes the system appearance preference (`sync_color_scheme = true`).
+Home Manager sets GNOME fonts, not `color-scheme`. To override the schedule, run
+one of the first two commands; the third restores automatic switching:
 
 ```sh
 noctalia msg theme-mode-set dark
@@ -302,86 +302,30 @@ noctalia msg theme-mode-set light
 noctalia msg theme-mode-set auto
 ```
 
-For this compatibility phase, the chosen mode still selects the **prebuilt** Stylix
-Home Manager light/dark application theme. Noctalia owns the choice; Stylix is only
-the temporary config generator. Arbitrary shell palettes do not yet recolor every app.
-Per-app templates will replace that dependency one application at a time.
+Noctalia renders built-in, pinned community and local templates into writable
+files separate from Nix-managed settings. Some applications reload immediately;
+others read the new colors at startup or at the next prompt. The `started` and
+`theme_mode_changed` hooks independently select the [matching wallpaper](#independent-native-wallpaper-pair-policy-startupmode-accepted).
 
-Noctalia's mode hook submits an atomic request. `noctalia-theme.path` starts a
-serialized finite `noctalia-theme.service` to apply it. It uses `Type=exec` so
-startup readiness does not wait for the worker's activation work to finish. The worker queries the
-resolved mode, waits for ordinary HM activation, uses a shared linking lock and
-suppresses its own activation hooks. It then requests native app-template refresh;
-native wallpaper hooks now own image selection independently.
-Nushell's runtime data is now written only by Noctalia's native template renderer. Duplicate events skip activation; newer events and
-failed work remain pending. It never runs a Nix build, changes Noctalia's mode,
-writes a reverse portal preference, or restarts Noctalia. After app activation it
-asks Noctalia to run `templates-apply`, letting the native pipeline reassert the
-owned preference (also needed after removing the old HM-managed dconf key).
+Mode changes require no Nix build, Home Manager activation or shell restart.
+During ordinary Home Manager activation, `noctalia/prepare.nix` collects
+`noctalia.prepareOutputs` and runs `prepare-theme-output --manifest` once
+before `linkGeneration` to seed missing outputs and protect existing data.
+`shared/appearance.nix` defines fonts, the cursor and TTY colors independently.
 
-Stylix's GNOME target is disabled because it otherwise overwrites the preference
-with `default` in light generations. Its Noto/monospace app-font defaults are
-preserved explicitly; GTK app themes and other Stylix targets remain in place.
-The theme invariant check rejects any managed color-scheme key in either variant.
-
-Ordinary rebuilds request reapplication after linking. Native Noctalia now owns
-wallpaper output/hotplug handling; the custom monitor-hotplug watcher is removed. Darkman is
-not imported at either system or HM level; its old files are rollback material.
-The normal HM activation hook also stops a remaining legacy Darkman user daemon.
-
-After rebuilding, test dark then light **one at a time**, allowing the compatibility
-job to finish between changes. Verify GTK apps, Umbriel colors, Vicinae,
-Nushell, Ghostty's system appearance and wallpaper. The Noctalia PID should stay
-unchanged during these toggles. Return to auto mode if scheduled switching is wanted.
+To check a mode change, compare the resolved mode with the wallpaper selection
+and application colors. The Noctalia PID should stay unchanged.
 
 ```sh
-systemctl --user status noctalia-theme.path
-journalctl --user -u noctalia-theme.service -n 80 --no-pager
+noctalia msg theme-mode-get
 systemctl --user status noctalia.service
+journalctl -t noctalia-wallpaper-mode -n 20 --no-pager
 ```
 
-The path unit should be waiting; its worker is normally **inactive after success**,
-not continuously running. The retired Darkman service must not exist. On failure, the
-request remains under `$XDG_RUNTIME_DIR/noctalia-theme/` and the service retries.
-Applied compatibility state is under `~/.local/state/noctalia/theme-bridge.json`.
-The shared activation lock and recursion flag are deliberate; do not bypass them.
-The canonical lock is now under the configured state home at
-`noctalia/theme-activation.lock`, so it is available before login. With a runtime
-directory available, both callers additionally retain the old runtime activation
-lock for compatibility with older generations; state is always locked first.
-
-A pre-handover GUI-settings backup is at
-`~/.local/state/noctalia/settings.pre-theme-controller.toml`. No GUI keys were deleted
-for this change. Do not restore the whole file blindly or lose newer plugin/UI choices.
-Before this handover, checkpoint `77d6c20` (originally `3f51f68`) retained the old Darkman controller;
-rolling back also requires reconciling any subsequently saved `theme.mode` override.
-
-Build validation includes 25 mocked bridge tests, 10 isolated activation/overview/
-request-hook and service-readiness contract tests, 2 real isolated Atuin/Nu integration-warning probes,
-4 overview tests, 10 Ghostty
-integration/migration tests, 6 GTK tests, 4 Qt tests (with real offscreen Qt5/Qt6 probes),
-6 Vicinae tests (with its actual pinned theme parser), 6 Zed tests (including the actual
-Home Manager settings merger), 7 Zen tests (including actual packaged policy checks),
-6 VS Code tests (including isolated CLI extension discovery), 6 lazygit tests
-(including real isolated PTY/color checks), 7 fzf tests (real Nu/selectors/PTYs),
-6 Nushell tests
-(real Nu rendering/reader/hook checks), 6 Starship tests (real CLI/prompt RGB),
-8 native OSD/control tests (all hardware mocked), 6 btop tests (including isolated native reload),
-6 plain-Emacs tests (real batch theme/init loading), 6 Xresources tests (real isolated Xvfb/xrdb),
-6 GTKSourceView tests (real headless version 4/5 style-manager loading),
-8 native lock/idle policy and native-parser probes (no authentication/session actions),
-19 safe-suspend tests (all system commands mocked) and
-`checks.x86_64-linux.noctalia-theme-invariants`. The latter verifies identical
-shell/bridge service definitions across theme generations to prevent restart loops;
-it is also exposed as `checks.x86_64-linux.noctalia-theme-<name>` so a failure names
-the affected app (config, ghostty, gtk, qt, vicinae, zed, zen, vscode, nushell,
-wallpaper, and so on).
-The deployed handover is accepted: Darkman is inactive/not found, the preference
-matches Noctalia's resolved mode, and the user confirmed dark/light switching works.
-Noctalia kept PID 243684 across the manual toggle trial; the worker completed
-successfully with no pending request. Automatic schedule boundaries, hotplug and
-suspend/resume remain regression checks. The agent did not activate generations
-or switch the user's current mode.
+If a GUI control has no effect, compare with IPC before diagnosing a template
+problem (see [NOC-06](noctalia-backlog.md#noc-06-noctalia-theme-mode-gui-controls-have-no-effect-upstream)).
+Saved overrides in `~/.local/state/noctalia/settings.toml` take precedence over
+the declarative defaults. Preserve unrelated settings.
 
 ## Ghostty built-in template integration
 
@@ -391,15 +335,11 @@ enables the shipped built-in `ghostty` template, not a community/user replacemen
 It renders a separate writable `~/.config/ghostty/themes/noctalia` and runs upstream's
 apply/reload hook. That hook skips main-config writes when the fixed reference exists.
 
-The old custom color generator and `stylix-light`/`stylix-dark` files are removed.
-Noctalia owns Ghostty's runtime palette, not merely its light/dark choice. Other apps
-still use the compatibility path until individually migrated.
-
 An activation-only helper prepares the output before linking configs. It backs up
 legacy read-only contents once to `~/.local/state/noctalia/ghostty-theme.pre-template`,
 then makes only the user-facing file a private writable copy. Link targets/Nix-store
 files are never modified. Already writable runtime output is left alone, preserving
-colors during future HM specialisation activations. New installs get a valid
+colors during future Home Manager activations. New installs get a valid
 comment-only placeholder until Noctalia generates colors.
 
 After rebuilding, verify:
@@ -426,15 +366,14 @@ hook detects that literal import and leaves the symlinks alone. Each template wr
 only its separate `gtk-3.0/noctalia.css` or `gtk-4.0/noctalia.css` runtime output.
 The shared Go preparer (`runtime-tools`, `tools/prepare`) seeds both outputs with valid
 CSS comments before linkGeneration, handles protected legacy files with backups, and
-leaves existing writable colors alone during later compatibility activations.
+leaves existing writable colors alone during later Home Manager activations.
 
-The Stylix GTK target is disabled: no fixed generated CSS and no managed `gtk-theme`
-dconf preference. Noto Sans 11, Papirus icons, Quintom_Snow/24 and adw-gtk3 remain.
+Home Manager sets no fixed `gtk-theme` dconf preference. It supplies Noto Sans 11,
+Papirus icons, Quintom_Snow/24 and adw-gtk3.
 GTK4 stays on libadwaita. The stock hook chooses adw-gtk3/adw-gtk3-dark through
 settings tools; the existing Noctalia path still owns the color-scheme preference.
 
-This also removes Stylix's flattened `~/.themes/adw-gtk3` and its fixed Flatpak override.
-Native GTK apps are this stage's scope; sandboxed apps need separate theme/access
+Native GTK apps are covered; sandboxed apps need separate theme/access
 review. Do not claim that every Flatpak app will adopt these CSS files.
 
 After rebuilding:
@@ -490,7 +429,7 @@ protected legacy output. Main-config symlinks stay intact. Full build/config che
 pass. After the user's rebuild with substitutions disabled, both live configs and
 writable outputs were verified, and real offscreen Qt 5.15.19/Qt 6.11.1 probes matched
 the live generated colors, Fusion, fonts and Papirus without changing the managed
-config symlinks. The overview watcher is active and compatibility worker successful.
+config symlinks. The overview watcher remained active.
 The user then selected Kanagawa, still in light mode. Both Qt probes changed from
 Catppuccin's window/foreground/highlight colors to Kanagawa's #f2ecbc/#545464/#c7d6b3,
 matching the freshly generated palettes. Fonts, icons, Fusion and protected config
@@ -517,23 +456,22 @@ The upstream hook calls `vicinae theme set noctalia`; reviewed v0.29.2 retains t
 v0.23.0 behavior: it rescans and reloads the
 current theme without writing settings when the selector already matches. Its
 normal config-writing branch is intentionally avoided. Other launcher settings,
-extensions and keybindings are unchanged. The old custom Stylix theme is removed.
+extensions and keybindings are unchanged.
 
 Only `~/.local/share/vicinae/themes/noctalia.toml` is writable runtime output. The
 shared preparer seeds a valid inherited built-in theme until rendering, privatizes
 protected legacy output with a backup, and leaves writable colors alone later.
 Upstream's optional icon argument copies the pinned Noctalia SVG only if absent;
 existing icons are preserved. No new watcher/service/restart script is added.
-The compatibility bridge no longer restarts Vicinae; native theme-set owns reload.
+Native `vicinae theme set noctalia` handles reload.
 
 Six tests render two palettes in both modes and use the actual pinned theme parser/
 resolver, exercise upstream hook calls with a fake CLI, and check legacy/icon/config
-preservation and bootstrap. No user server is contacted by tests. A bridge regression
-test forbids Vicinae restarts; config/unit invariants prevent mode-dependent restart
-triggers. Full build and native validation pass. The user rebuilt and confirmed
-palette propagation works. Inspection verified the writable theme, removal of the
-old Stylix output and active launcher/shell/overview services. PID stability across
-palette changes was not independently sampled.
+preservation and bootstrap. No user server is contacted by tests. The theme
+invariant checks both selectors and keeps the runtime theme out of Home Manager's
+managed data files. The user rebuilt and confirmed palette propagation works.
+Inspection verified the writable theme and active launcher/shell/overview services.
+PID stability across palette changes was not independently sampled.
 
 A startup hook ran before Vicinae's IPC socket was ready and logged connection
 refused. The generated theme was available for startup and later palette tests
@@ -545,11 +483,6 @@ palette and compare the launcher. It should update without a server restart or
 settings write. Confirm the running PID remains stable after palette/mode changes,
 the main overrides still select `noctalia`, and template/launcher logs have no errors.
 
-Zed's subsequent integration is described below. Remaining community-template
-migrations requested by the user are tracked below. Zen's safe CSS integration is
-prepared; VS Code, lazygit and fzf remain. All exist in the pinned repository; review
-per-app ownership/reload before enabling. The remaining three are not enabled here.
-
 ## Zed community template (accepted)
 
 `noctalia/zed.nix` registers the pinned upstream `zed/zed.json` verbatim, producing
@@ -558,8 +491,8 @@ The family always contains `Noctalia Dark`, `Noctalia Light` and their transpare
 variants. Declarative settings select the opaque pair with `theme.mode = system`,
 so Noctalia's existing native appearance preference determines the editor mode.
 
-Stylix's Zed target and static Base16 family are disabled. JetBrainsMono/Noto font
-families and their existing 4/3 point conversion are kept explicitly. Tab-bar settings,
+`noctalia/zed.nix` takes JetBrainsMono/Noto font families and sizes from
+`shared/appearance.nix` and converts points to pixels with a factor of 4/3. Tab-bar settings,
 Nix extension and other editor preferences are unchanged. Home Manager retains its
 existing mutable JSON5 merge: it owns the configured fields without discarding
 unrelated user settings (including icon theme and language-server preferences).
@@ -577,7 +510,7 @@ bootstrap and protected output. These validate rendered JSON/structure, not Zed'
 full schema/parser or GUI reload. Native config/invariants/lint/full build pass.
 The user rebuilt and confirmed it works. Live inspection verified the system-mode
 selectors, all four variants in a writable regular file, preserved font families/
-sizes, removed Stylix output and active shell/overview watcher. GUI behavior is
+sizes and active shell/overview watcher. GUI behavior is
 user-confirmed, not independently instrumented by the rendering tests.
 
 After rebuilding, open Zed and check it selects Noctalia Light/Dark through system
@@ -640,9 +573,8 @@ Nix-managed extension link or relying on the upstream versioned-directory layout
 No activation code, custom extension manifest/color theme or reload script is added.
 The shared preparer handles writable bootstrap/legacy output before linkGeneration.
 
-The dormant Stylix VS Code target/extension is disabled. Its intended static font
-mapping is retained from the pinned source, with NoctaliaTheme replacing the fixed
-selector. Automatic competing theme selection, editor updates and extension
+`noctalia/vscode.nix` sets fonts from `shared/appearance.nix` and selects
+`NoctaliaTheme`. Automatic competing theme selection, editor updates and extension
 updates are disabled; other extensions can still be installed/updated manually.
 Settings remain Nix-managed, not editable by the template.
 
@@ -677,7 +609,7 @@ explicit LG_CONFIG_FILE or --use-config-file can override it. Repo-local configs
 retain native precedence too. No new login is required; the existing Nushell `lg`
 function resolves the wrapped executable. Shared/Darwin configuration is unchanged.
 
-Stylix's lazygit target is disabled. A managed empty gui map keeps config.yml present
+A managed empty `gui` map keeps `config.yml` present
 when no other settings exist; user-defined non-theme settings still merge normally.
 The common preparer creates a valid empty-YAML output until rendering, safely backs
 up protected legacy data and preserves writable colors on later activations. No
@@ -712,7 +644,7 @@ No custom theme, Fish universal variable or shell-startup hook is introduced.
 `programs.fzf.enable` remains false, so existing Atuin/history/picker keybindings
 are untouched. The shared package list consumes programs.fzf.package: NixOS gets the
 wrapper while Darwin's package/integrations remain unchanged. The wrapper includes
-the original manual pages. Only the dormant Stylix color target is disabled.
+the original manual pages.
 
 The standard output preparer creates a valid comment until the first render and
 handles protected legacy snippets with a backup. XDG_CONFIG_HOME is resolved at
@@ -735,18 +667,18 @@ should be unchanged. For a simple Nu test:
 The user rebuilt and confirmed it works. Live inspection verified the writable
 snippet and per-invocation wrapper; a filter smoke test selected the expected line,
 and shell/overview services remain active. Detailed keybindings were not independently
-instrumented. All requested community integrations are accepted, but this does not
-finish all app migration or retire the compatibility bridge.
+instrumented.
 
 ## Umbriel colors (accepted)
 
 Umbriel does not use a managed include fragment. `umbriel/default.nix` registers the
-upstream community `umbriel` TOML template (`inputs.noctalia` assets) as a user
+shipped `umbriel` TOML template (`inputs.noctalia` assets) as a user
 template to render `~/.config/umbriel/noctalia.toml`; the compositor merges that
 optional include into the managed immutable `config.toml`. Activation seeds a valid
 placeholder/private output before linking, and the rendered colors can be re-applied
-at runtime without changing the managed file. Native Noctalia identity/backdrop colors
-remain the source; `test_wallpaper_mode.py` and the theme prepare checks cover it.
+at runtime without changing the managed file. `tools/desktopcheck/umbriel.go`
+checks both modes and verifies that rendering preserves the managed config symlink
+and its contents.
 
 The main config keeps the 4px border, 16px corner radius, 12px gap, transparent
 overview colors, window rules, keybinds, outputs, layout and autostart. Colors vary
@@ -769,14 +701,9 @@ prompt hooks, keybindings, completions, NixOS aliases and shared/Darwin configur
 are unchanged. The two static config theme files and env-stage dark-theme copy are
 removed. The output preparer supplies `{}` until first render without clearing defaults.
 
-The compatibility bridge no longer copies Nushell state and works without the old
-files. Its current remaining explicit refreshes are SwayOSD and wallpaper; do not
-remove it before reviewing every remaining specialisation consumer.
-
-Six real-Nu tests render two palettes/modes, assign actual color_config, exercise
-startup and same-session prompt updates, retained hooks/settings, cache/partial-read
-recovery and protected output. A bridge regression proves it never rewrites native
-NUON across mode changes. Native config/cache/invariants/lint/full build pass.
+The Go checks in `tools/noctaliacheck/nushell_theme.go` render two palettes in
+both modes with Noctalia, then use Nu to check `color_config`, startup and
+same-session prompt updates, retained hooks/settings and partial-read recovery.
 The user rebuilt and accepted the result. Live inspection verified writable data,
 removed static variants, the installed reader, native NUON parsing and active shell/
 overview services. Detailed integration behavior was not independently instrumented.
@@ -797,9 +724,8 @@ fade preserve the basic appearance; wallpaper must not be inside workspace previ
 presets. Palette source remains independent. Native automation is disabled.
 
 V5 supports mode-aware browse directories, but doesn't directly apply this fixed
-image pair on mode change without rotation or an extra command. Initially the temporary
-bridge chose the resolved light/dark image through `wallpaper-set` instead of awww.
-The accepted follow-up below moves that selection to native hooks. That IPC persists
+image pair on mode change without rotation or an extra command. Native startup and
+mode hooks select the image through `wallpaper-set`. That IPC persists
 the default/current-output paths; Noctalia owns rendering, transitions and output
 handling. Umbriel's transparent overview workspace previews keep the wallpaper
 out of workspace previews.
@@ -826,14 +752,12 @@ awww or extra backdrop, and no wallpaper inside workspace previews.
 Test desktop/overview appearance, manual dark/light changes, monitor reconnects and
 Noctalia restart behavior. Native surfaces depend on the shell, so a restart may
 briefly remove the background. Manual picker selections can be used, but a later
-mode/forced-startup refresh restores the declarative pair under the retained policy.
+mode change or shell startup restores the declarative pair.
 GUI wallpaper default overrides are reconciled by the native mode-pair IPC, not by
 rewriting the whole settings.toml. Tests mock IPC, never alter live wallpaper state.
 
-At the initial migration, two bridge tests covered image choices/no reverse palette
-writes and native-error retries. The independent-policy tests below replace them;
-the bridge now tests that it never selects wallpaper. Invariants enforce no active awww package/startup or custom
-hotplug service and a disabled extra backdrop. Umbriel's transparent workspace-wallpaper
+Invariants enforce a single mode hook shared with startup, path-only favorites
+and a disabled extra backdrop. Umbriel's transparent workspace-wallpaper
 setting and Umbriel config validation are checked in the session checks. Full config,
 lint and Framework build pass. Live inspection verified the single native wallpaper
 layer, disabled extra backdrop, absent awww process/hotplug service, correct dark image,
@@ -842,7 +766,7 @@ monitor reconnect and shell-restart behavior remain untested.
 
 ### Independent native wallpaper-pair policy (startup/mode accepted)
 
-Source review is against pinned V5.3.0 a33122c, not current upstream docs. Its
+The original source review used V5.3.0 (`a33122c`). That version's
 wallpaper directories resolve light/dark folders but only pick images on manual
 commands or startup/interval rotation. They do not immediately apply this fixed
 pair when app mode changes. Enabling rotation or changing the user's browse folder
@@ -861,26 +785,18 @@ not undo accepted IPC. No runtime directory creation, persistent poller, service
 build/activation, settings rewrite or process restart is added. A subsequent native
 startup/mode event retries the policy; there is no new automatic retry daemon.
 
-The retained theme bridge no longer imports wallpaper assets, exports wallpaper
-environment or calls wallpaper-set. Its refresh flag now requests only native
-templates-apply, checking the reply and retaining failed work for retry. Existing
-pre-session lock/defer/readiness protections remain. Native hooks retain the bridge
-request alongside image selection, so remaining prebuilt consumers still update.
-No swaylock/PAM, idle, inhibitor, hardware, styling/layout or shared/Darwin change.
-
-14 new private-runtime/fake-IPC tests exercise the actual rendered helper, both
+`tools/noctaliacheck/wallpaper_mode.go` exercises the rendered helper with fake IPC, both
 images, auto/current-mode resolution rather than stale event payload, overlapping
 processes with actual flock, repeat startup, bounded calls, errors, path quoting,
-registration and bridge independence; logger calls also target private fixtures,
-never the real journal. All 172 Noctalia + 19 suspend tests, 17 Linux
-checks, full Framework build, formatting/lint and Nix diagnostics pass. Those checks
+and hook registration. Logger calls target private fixtures, never the real journal. Those checks
 alone are not real mode/startup/reconnect acceptance. Relevant GUI hook/favorite overrides
 were inspected read-only; none needed migration. settings.toml was not edited.
 
 User validation, while unlocked: rebuild switch, select Light then Dark in Noctalia
 and confirm the matching image/fade and unchanged transparent overview previews;
-restore Auto. Then inspect worker/path/native state without restarting anything.
-The user rebuilt while unlocked and accepted the requested mode/appearance check.
+restore Auto. Check `noctalia msg theme-mode-get` and the `noctalia-wallpaper-mode` journal entries.
+During the October 2026 trial, before the theme worker was removed, the user
+rebuilt while unlocked and accepted the requested mode/appearance check.
 Noctalia started at 14:06:03; the native hook selected light at 14:06:04, dark at
 14:06:13 and light at 14:06:17. The rebuild therefore exercised the startup hook as
 well as later mode changes. Auto was restored (no theme-mode GUI override), native
@@ -893,23 +809,11 @@ all activation/mode changes were user-operated.
 
 Accept the observed shell-startup/mode-pair behavior, not a fresh OS boot of this
 policy or coverage of disconnected/external outputs. Monitor reconnect and broad
-restart appearance remain separate, previously deferred checks. Keep the
-bridge/specialisations and fallback/auth until their own retirement gates pass.
+restart appearance remain separate, previously deferred checks.
 
-## Remaining consumers and native Starship palette (accepted)
+## Native Starship palette (accepted)
 
-The audit compares actual enabled managed files across specialisations, not just
-Stylix target flags: many targets emit assets for apps not actively configured.
-Mode-dependent outputs still include swaylock, btop/gdu, GTK source styles, Vencord,
-Blender/Forge/Xresources and some environment/font paths. Package-generated Emacs
-configuration also needs review before removing the compatibility generations.
-
-SwayOSD's service has no mode-varying stylesheet here, but volume-ctl delegates the
-actual volume operation to its client. Replacing it with Noctalia OSD is a separate
-functional migration. This step leaves all volume/brightness/DDC controls, Framework
-audio initialization and lock/authentication code unchanged.
-
-`noctalia/starship.nix` consumes the shipped Starship palette unchanged. Since Starship
+`noctalia/starship.nix` consumes the pinned community Starship palette unchanged. Since Starship
 has no config include, a build-time concatenation composes the actual declarative
 Home Manager base (including any presets) and that palette input. Noctalia renders
 the complete runtime file to `$XDG_STATE_HOME/noctalia/starship.toml`. The managed
@@ -940,9 +844,9 @@ instrumented beyond automated tests.
 `noctalia/osd.nix` enables native output-volume and brightness OSD, with overdrive
 and input-volume OSD disabled. SwayOSD is disabled and removed from active controls.
 The Umbriel volume keys call Noctalia's native 5% up/down and mute commands; the same
-audio service supplies bar and OSD state. The cap is 100%. Horizontal/vertical OSD positions are bottom_center, as requested,
-so popups don't cover the topbar. Noctalia availability is
-now required for these keyboard volume commands; no second backend is added.
+audio service supplies bar and OSD state. The cap is 100%. Both `position` and
+`position_vertical` are `top_center`, with `offset_y = 50` to clear the 34px bar
+by 16px. The volume keys require Noctalia; there is no second backend.
 
 The old volume cache helper/startup entry is removed. Existing cache data is not
 deleted, inactive rollback files are untouched, and media keys remain playerctl.
@@ -955,11 +859,6 @@ An OSD failure still allows external synchronization; failed internal adjustment
 exits before stale values propagate. Target/lock files now live in per-user runtime
 state rather than shared /tmp paths. DDC locking/catch-up behavior is otherwise
 unchanged. No agent hardware changes are used for testing.
-
-The compatibility bridge no longer restarts SwayOSD or any other UI client. It
-still applies remaining prebuilt theme consumers and native templates. The accepted
-wallpaper-policy follow-up removes its image-selection role, not its other consumers.
-Do not remove it solely because its explicit client restart list is now empty.
 
 ### Framework function-row preference
 
@@ -975,8 +874,8 @@ not independently tested by the agent.
 Eight tests use fake brightnessctl/DDC/Noctalia programs, validate native volume key
 wiring without executing it, check limits/audio initialization, catch-up, lock/error
 paths and invalid actions. Existing umbriel config validation still covers all binds.
-Full build/cache/invariants/statix/shellcheck pass. The user rebuilt and confirmed
-the native controls, bottom-center position and Fn preference work. Live inspection
+During the original bottom-center trial, the user rebuilt and confirmed the
+native controls and Fn preference worked. Live inspection
 verified the retired SwayOSD service, native 5%/mute binds, output/brightness flags,
 100% limit, display-only brightness call and preserved pw-loopback initialization.
 Umbriel config validation and shell/overview services are healthy. No hardware settings were
@@ -989,8 +888,8 @@ report unwanted feedback separately. Authentication/idle/power behavior is uncha
 
 ## btop built-in template (commit approved; live test deferred)
 
-`noctalia/btop.nix` enables the unmodified shipped btop template and disables its
-fixed Stylix theme. The main config declaratively selects `color_theme = "noctalia"`,
+`noctalia/btop.nix` enables the unmodified shipped btop template.
+The main config declaratively selects `color_theme = "noctalia"`,
 retaining `update_ms = 1000` and `vim_keys = False`. Shared/Darwin behavior is unchanged.
 Only `~/.config/btop/themes/noctalia.theme` is writable runtime output, prepared with
 a valid comment/protected-output backup handling before linkGeneration.
@@ -1005,7 +904,7 @@ user process is signalled by tests; no custom reload watcher/controller is added
 Full build/native config/cache/invariants/lint pass. After rebuilding, open btop,
 select a different Noctalia palette and test light/dark separately. Expect colors to
 change in the running instance while refresh interval/keybindings stay unchanged.
-Confirm the main config remains a managed symlink and the old Stylix theme is gone.
+Confirm the main config remains a managed symlink and the theme file is writable.
 The user explicitly requested committing without live testing. Deployment and live
 palette/reload/GUI behavior remain unverified despite the passing automated tests.
 Lock screen/authentication and other remaining consumers are outside this checkpoint.
@@ -1023,8 +922,8 @@ The unmodified shipped Lisp template renders to
 previous font/opacity expressions, adds the runtime directory to theme lookup and
 loads Noctalia at startup if readable. A valid empty theme covers initial startup
 until rendering, and the shared preparer safely handles protected output.
-The fixed Base16 dependency disappears; the plain final package is identical across
-specialisations. Shared/Darwin settings remain unchanged.
+The theme data changes independently of the plain Emacs package.
+Shared/Darwin settings remain unchanged.
 
 The built-in output-discovery/client hooks are not used: discovery picks Doom's
 personal root first, and emacsclient assumes a default server. Startup loading is
@@ -1042,25 +941,13 @@ and restart/reload the plain theme. The user explicitly requested committing wit
 live testing; deployment, GUI appearance and GUI font resolution remain unverified.
 Passing automated batch tests are not live acceptance.
 
-Swaylock remains unchanged, including manual/idle/pre-sleep routes and custom
-fingerprint/lid-aware PAM. xterm is installed, so Xresources needs a real plan;
-other generated dormant-app assets need confirmation before removal. Do not retire
-the compatibility bridge merely because some generated files look unused.
-
 ## Dormant target/KDE overlay cleanup (commit approved; activation unverified)
 
 The post-Emacs audit found no configured Blender/Forge/gdu/gedit/Vencord or KDE/
 Plasma app installation in the declared home/system inventory or local Flatpak app
-list. These targets emitted files despite the absent app setup. `stylix.nix` now
-disables only those six generators; this is not a claim about never-used transient apps.
-No application is uninstalled. Native fonts/cursor/Papirus/Qt configs are retained.
-
-The KDE target was the sole mode-varying XDG_CONFIG_DIRS injection. Retiring it
-also stabilizes environment/fontconfig/autostart generated outputs. Eight files
-still differ between prebuilt modes: Xresources, Stylix palette HTML/JSON, swaylock
-and four GTKSourceView style versions. xterm is installed, so Xresources stays;
-shared viewers can use GTKSourceView, so those files stay too. Authentication and
-personal Emacs profiles remain untouched.
+list. These generators and the global KDE `XDG_CONFIG_DIRS` override were removed.
+Native fonts, cursor, Papirus and Qt settings remain declarative. Noctalia renders
+Xresources for xterm and GTKSourceView styles for shared consumers.
 
 Invariants reject dormant assets/the old KDE environment overlay while retaining
 protected consumers. Full Framework build, all 119 Noctalia/11 suspend tests, cache
@@ -1069,8 +956,7 @@ ordinary fonts/icons/cursor/Qt appearance. Home Manager should not delete non-ow
 copies; do not force-remove user files. Old processes can retain inherited KDE config
 values until a future login—no live session environment rewrite is performed here.
 The user explicitly approved committing and continuing without activation verification.
-Live cleanup/desktop regression acceptance remains unverified; bridge removal is a
-subsequent checkpoint.
+Live cleanup/desktop regression acceptance remains unverified.
 
 ## Xresources native colors (commit approved; live test deferred)
 
@@ -1099,16 +985,16 @@ remain unverified; isolated-server tests are not live acceptance.
 After rebuilding, change the Noctalia palette, open a new xterm and check colors/
 fonts/cursor. Test light/dark separately; don't expect an already-open window to
 recolor. `xrdb -query` is a read-only way to inspect the published values. Swaylock,
-PAM and personal Emacs profiles remain untouched; bridge removal is still separate.
+PAM and personal Emacs profiles remain untouched.
 
 ## GTKSourceView native colors (commit approved; live test deferred)
 
 A saved Gedit scheme setting still names 'stylix'. Although Gedit isn't installed,
 removing that available scheme could break a future/current shared consumer. No
-Noctalia entry exists in the pinned catalogs. `noctalia/gtksourceview.nix` reuses the
-pinned upstream XML syntax/style definitions and translates only color placeholders
-to Noctalia tokens at build time. The visible label is Noctalia; legacy ID and lookup
-filenames stay stylix, preserving saved selections without changing app preferences.
+Noctalia entry exists in the pinned catalogs. `noctalia/gtksourceview.nix` registers
+the local `noctalia/gtksourceview.xml` template. Noctalia renders the color tokens
+at runtime while preserving syntax styles. The visible label is Noctalia; the
+`stylix` ID and `stylix.xml` filename preserve saved selections.
 
 Noctalia writes one state XML; versioned GTKSourceView 2.0/3.0/4/5 style directories
 link to it through out-of-store symlinks. The old fixed target is disabled. The common
@@ -1126,11 +1012,14 @@ appearance remain unverified. Native style-manager tests are not GUI acceptance.
 legacy stylix ID should show Noctalia colors on its next scheme load. No extra app
 was installed just to test this.
 
-Only swaylock and the diagnostic palette JSON/HTML remain mode-dependent managed
-files. Lock/PAM are unchanged, and the compatibility bridge remains until its final
-real consumer has a separately reviewed migration.
+The rollback-only swaylock configuration uses fixed colors in
+`home-manager/nixos/swaylock.nix`, independent of Noctalia mode.
 
-## Native lock screen: stage-one PAM preflight (accepted)
+## Native lock screen migration history
+
+> These checkpoints describe past deployments. Today `noctalia/lockscreen.nix` and `noctalia/idle.nix` handle manual, idle and pre-sleep locking.
+
+### Stage-one PAM preflight (accepted)
 
 The user chose native Noctalia locking. This is staged: the native screen stays
 disabled and all existing swaylock/idle/manual/sleep routes remain unchanged until
@@ -1154,7 +1043,7 @@ needs native screen/route validation. Fingerprint/account
 policy, suspend delay, DPMS and compositor recovery also need review. Keep swaylock
 as the working current path for now. See the [staged migration guide](noctalia-lockscreen-migration.md).
 
-## Native lock screen: manual trial (password/fingerprint accepted)
+### Manual trial (password/fingerprint accepted)
 
 Stage-one password preflight is accepted/committed. `noctalia/lockscreen.nix` enables
 the native manual screen and Mod+Shift+X route with grace/empty-password/desktop
@@ -1183,7 +1072,7 @@ Live inspection verified native secure defaults/manual binding, retained automat
 swaylock paths and active native services. Wrong-password UI, multi-output coverage
 and sleep recovery remain separate checks. Automatic routes still use swaylock.
 
-## Native automatic lock/sleep route cutover (activated; basic integration verified)
+### Automatic lock/sleep route cutover (activated; basic integration verified)
 
 Native password/fingerprint unlock, wrong-password UI rejection, keyboard suspend
 and lid sleep/wake have passed their reported checks. The automatic swayidle trial
@@ -1245,6 +1134,16 @@ See the [stage history and recovery guide](noctalia-lockscreen-migration.md).
 
 ## Pre-session Home Manager activation and stale Nu bindings
 
+If packages are newer than the linked home files, check whether
+`home-manager-frank.service` completed and open a fresh Nu session after a
+successful activation. An existing shell retains its loaded definitions.
+The `noctaliaOverviewEnsure` activation hook skips user service startup without
+`$XDG_RUNTIME_DIR/bus`; the graphical session starts the overview watcher.
+
+### Historical incident (2026-10-23)
+
+> `08c7ff7` removed the theme worker, its units, locks and state cache. The recovery sequence below describes the old generation only.
+
 After booting the rebased generation on 2026-10-23, the kernel was 6.18.52-cachyos,
 but home-manager-frank.service failed in noctaliaThemeLock before linking files.
 The old hook attempted to create /run/user/1000 before login; permissions correctly
@@ -1288,14 +1187,6 @@ ensure the path watcher is started, including after manual recovery. No persiste
 poller or new mode controller is introduced. The subsequent retry and boot below
 provide live evidence; contract/parser/fixture checks alone are not that evidence.
 
-Before retrying while unlocked, the user can stop only the retrying adapter with
-`systemctl --user stop noctalia-theme.path noctalia-theme.service` (not noctalia.service),
-then run rebuild switch with the completed fix and open a fresh terminal. Inspect
-system HM success, current config link, Type=exec bridge readiness and restored path
-watcher. No reboot is needed for that immediate check. A separate user reboot is
-required to establish the pre-login path; fixture/build success alone is not a
-completed boot test. Both steps were subsequently completed as recorded below.
-
 The subsequent user retry completed: system HM activation ran 11:11:02–11:11:06
 with Result=success; the Type=exec worker then applied/refreshed the light mode and
 finished at 11:11:09, leaving its path watcher waiting. The live Nu config now sources
@@ -1323,21 +1214,10 @@ shell or activate a generation as an agent.
 
 ## Consolidation plan
 
-The next steps are documented in [Noctalia consolidation research and plan](./noctalia-consolidation-plan.md):
-peripheral batteries, storage, separate Caffeine/lid controls, native battery alerts,
-and moving runtime theme control from Darkman to Noctalia. OpenRouter and firewall
-summary widgets are no longer required. Headphone battery visibility has been accepted;
-the storage trial has passed its basic live test. Native Caffeine passed its inhibitor
-and idle tests, and the Lid Guard trial is accepted. Native battery warnings are
-accepted after deployment checks. The palette-warning fix is accepted; the runtime
-controller handover and Ghostty's native palette propagation have passed their live
-tests. The GTK checkpoint is approved with Files/GTK3 checks deferred; Qt is the next
-isolated migration with runtime palette propagation verified; Vicinae is now
-accepted by the user, as are Zed, Zen Browser, VS Code, lazygit and fzf's reviewed
-Nushell-compatible wrapper. Cache trust revocation is verified and each staged app
-is accepted.
-Nushell is accepted; the remaining-consumer audit, deferred GTK checks, bridge
-cleanup and artifact-integrity review remain separate.
+The [consolidation plan](./noctalia-consolidation-plan.md) records the migration,
+not the current configuration. See the [deferred backlog](./noctalia-backlog.md)
+for outstanding user-only checks. Removal of the old theme controller did not
+retire fallback authentication or establish live acceptance of every app.
 
 ## Build and validate
 
@@ -1345,21 +1225,20 @@ cleanup and artifact-integrity review remain separate.
 nix build --accept-flake-config .#nixosConfigurations.framework.config.home-manager.users.frank.programs.noctalia.package
 nix build --accept-flake-config '.#nixosConfigurations.framework.config.home-manager.users.frank.xdg.configFile."noctalia/config.toml".source'
 nix build --accept-flake-config .#checks.x86_64-linux.noctalia-overview
+nix build --accept-flake-config .#checks.x86_64-linux.noctalia-theme-invariants
 ```
 
 The official Noctalia cache/key are registered in `flake.nix` and `shared/caches.nix`.
 Its own nixpkgs pin is retained for upstream cache compatibility. V5 may still
 compile locally on a cache miss.
 
-Verification performed before activation:
-
-- Native package built successfully and reports `noctalia v5.3.0 (a33122c)`.
-- Generated configuration passes Noctalia's own validator without warnings.
-- Four overview-bridge unit tests pass (also exposed as `checks.x86_64-linux.noctalia-overview`).
-- Full Framework system toplevel built successfully, including light/dark generations.
-- Nix formatting and targeted statix checks pass.
-- User activated the configuration and reported that Noctalia works well in an initial
-  live smoke test. Extended suspend/resume, multi-monitor and plugin checks remain.
+`noctalia-overview` runs the Go `check-noctalia-overview` suites in
+`tools/noctaliacheck`, including template rendering, wallpaper IPC fixtures and
+overview startup. `noctalia-theme-invariants` groups the configuration checks in
+`checks/noctalia.nix`, including `noctalia-theme-no-stylix`, which rejects
+Stylix, Home Manager specialisations and the old theme service and path unit.
+The overview watcher's own Go tests (`tools/overview`) and output preparation
+tests (`tools/prepare`) run in `checks.x86_64-linux.runtime-tools`.
 
 Activation is manual:
 
@@ -1375,11 +1254,9 @@ history, tray actions, WiFi/Bluetooth, audio and theme transitions. Do not run
 
 ## Rollback
 
-Checkpoint `77d6c20` (originally `3f51f68`, before the origin rebase) is the
-accepted Noctalia palette configuration before the
-runtime-controller handover. To roll back that handover, restore the controller's
-system/HM imports, remove its path/worker/hooks, and reconcile only relevant saved
-`theme.mode` overrides. Keep newer plugin/UI choices rather than overwriting all state.
+To undo a manual mode override, use `noctalia msg theme-mode-set auto`. Revert
+declarative template changes in Nix, not by editing generated files. Preserve
+unrelated plugin and UI preferences in `settings.toml`.
 
 The older custom shell, notification daemon and theme controller were removed from
 this tree as part of the Noctalia consolidation. Rolling them back now means checking

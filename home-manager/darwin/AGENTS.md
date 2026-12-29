@@ -1,6 +1,6 @@
 # Darwin Home-Manager Configuration
 
-macOS-specific user configuration. No systemd, no Wayland, no Stylix.
+macOS-specific user configuration. No systemd or Wayland.
 
 ## What Goes Here
 
@@ -13,10 +13,10 @@ macOS-specific user configuration. No systemd, no Wayland, no Stylix.
 
 | Feature | NixOS | Darwin |
 |---------|-------|--------|
-| Theming | Stylix + Darkman | Native macOS appearance |
+| Theming | Noctalia V5 runtime mode and templates | Native macOS appearance |
 | Services | systemd | launchd (rarely needed) |
 | Window manager | umbriel (Wayland) | Native macOS |
-| Shell colors | Base16 injection | System defaults |
+| Nushell colors | Noctalia-rendered NUON | System defaults |
 | Ghostty package | nixpkgs | Homebrew cask |
 
 ## Darwin Gotchas
@@ -58,8 +58,7 @@ macOS-specific user configuration. No systemd, no Wayland, no Stylix.
 ## Theming
 
 Darwin uses native macOS appearance:
-- No Stylix or Darkman
-- Apps follow system dark/light mode automatically
+- Apps that support system appearance can follow light/dark mode automatically
 - No custom wallpaper management (use System Settings)
 - No Catppuccin/base16 color injection
 - GTK apps (if any) may need manual dark mode config
@@ -76,8 +75,8 @@ programs.ghostty.settings = {
 ```
 darwin/
 ├── frank.nix        # Main config - imports shared + darwin modules
-├── ghostty.nix      # Terminal (Homebrew package, no Stylix)
-├── nushell.nix      # Shell (Nix PATH setup, no Stylix)
+├── ghostty.nix      # Terminal (Homebrew package)
+├── nushell.nix      # Shell (Nix PATH setup)
 ├── packages.nix     # CLI packages
 ├── zed.nix          # Zed editor (Darwin-specific settings)
 ├── zellij.nix       # Terminal multiplexer

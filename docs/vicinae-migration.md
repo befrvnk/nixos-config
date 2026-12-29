@@ -80,7 +80,8 @@ rebuild switch
 - On macOS, test Rectangle-backed layouts and BetterDisplay brightness changes
   against the intended display; both companion apps must remain installed.
 - Asyar's custom system theme-toggle extension is not ported. Use macOS
-  appearance controls or Darkman's existing controls on NixOS.
+  appearance controls or `noctalia msg theme-mode-set auto` on NixOS to
+  follow the automatic schedule (`light` and `dark` select a fixed mode).
 - Previous macOS window-management findings are recorded in
   [the historical evaluation](vicinae-macos-evaluation.md), not assumed fixed.
 

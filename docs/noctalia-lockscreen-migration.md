@@ -1,5 +1,7 @@
 # Native Noctalia lock-screen migration
 
+> Historical checkpoints: `08c7ff7` removed the theme bridge and specialisations, not the rollback-only swaylock configuration.
+
 This is a security-sensitive, staged migration from swaylock. Native Noctalia is
 pinned at V5.3.0. The agent must not lock/suspend, enter/test passwords, use the
 fingerprint reader, restart a locked session, or activate the system configuration.

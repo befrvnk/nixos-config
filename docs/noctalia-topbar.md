@@ -214,9 +214,9 @@ shows the bar only in overview, this defines the whole visible bar:
   the ten-widget right cluster.
 
 Verification: patched package builds, the 432-case native before/after geometry
-probe and the declarative style probes pass (`test_bar_style.py` now guards
-background_fill, zero margins, bottom-only corner radius, disabled concavity, no
-border and the fixed text color; the policy JSON carries Umbriel's corner radius).
+probe and the declarative style probes pass. `tools/noctaliacheck/bar_style.go`
+checks the black fill, zero margins, concave bottom corners matching Umbriel's
+corner radius, no border and the fixed text color.
 The remaining pre-existing flake is the real-btop SIGUSR2 sandbox timeout, which
 fails identically on the unmodified baseline. Not yet visually accepted by the
 owner in a live Umbriel session.

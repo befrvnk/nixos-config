@@ -56,8 +56,7 @@ NixOS-specific user configuration including Wayland, systemd services, and Nocta
 - Keep both GTK CSS entrypoints declarative with the literal Noctalia import. Only
   `noctalia.css` is writable; the Go preparer seeds valid placeholders for
   both versions before linkGeneration. Never register runtime CSS as home.file.
-- Disabling the Stylix GTK target removes its flattened fixed theme/Flatpak pin.
-  Native GTK is covered; sandboxed-app integration remains separate.
+- Native GTK is covered; sandboxed-app integration remains separate.
 - Keep built-in template enablement declarative; upstream GTK undo hooks try to edit
   managed gtk.css. Roll back through Nix, not GUI template undo.
 - Native GTK/Xresources modules set cursor settings explicitly from
@@ -131,7 +130,7 @@ NixOS-specific user configuration including Wayland, systemd services, and Nocta
   Keep unrelated hooks/keybindings/shared/Darwin config unchanged; no source/eval of
   generated data. Old static light/dark NUON and env-stage copying are removed.
 
-- `noctalia/starship.nix` composes the managed base with the verbatim built-in palette
+- `noctalia/starship.nix` composes the managed base with the pinned community palette
   as a native input. STARSHIP_CONFIG points to a separate writable full runtime config
   because Starship has no include. No upstream config-writing hook/process scan.
 - Preserve prompt format/modules and integration. Session and Nu env pointers must
@@ -166,7 +165,7 @@ NixOS-specific user configuration including Wayland, systemd services, and Nocta
   Existing X11 windows may retain startup colors. Don't merge into a user display
   during preparation or call this existing-window hot reload.
 - GTKSourceView retains the legacy stylix scheme ID (saved Gedit selection exists),
-  but native Noctalia renders colors using the pinned upstream XML definitions.
+  but native Noctalia renders colors from the local `noctalia/gtksourceview.xml` template.
   Keep syntax style definitions/lookup compatibility; don't rewrite app preferences.
   Out-of-store links expose one mutable XML; native v4/v5 manager tests are headless,
   not proof of GUI or v2/v3 behavior. Other selected schemes remain unchanged.
@@ -271,8 +270,8 @@ NixOS-specific user configuration including Wayland, systemd services, and Nocta
   Noctalia's separate backdrop. Umbriel keeps overview workspace wallpaper transparent:
   exactly one surface behind overview, never inside workspace previews. Enabling
   ordinary wallpaper plus a separate backdrop duplicates the image in workspaces.
-- Native `started` and `theme_mode_changed` hooks call wallpaper-mode.sh, not the
-  HM bridge. V5 directory modes do not immediately apply a fixed pair on mode change.
+- Native `started` and `theme_mode_changed` hooks call `noctalia/wallpaper-mode.sh`.
+  V5 directory modes do not immediately apply a fixed pair on mode change.
   The helper locks only its own runtime file, queries current resolved app mode
   under that lock (never trust stale event env), and uses bounded wallpaper-set IPC.
   It never waits for HM, builds/activates, writes mode/palette or restarts a service.
@@ -280,9 +279,9 @@ NixOS-specific user configuration including Wayland, systemd services, and Nocta
 - Native async hooks discard stdio: log selection/errors explicitly with bounded
   logger calls (tag noctalia-wallpaper-mode). Fail without guessing a mode/image;
   a later native startup/mode event reasserts the pair. No persistent retry service.
-  Keep its registration/serialization/fake-IPC tests and the bridge non-ownership
-  regression. Mode/image and shell-startup hooks passed during the user's unlocked
-  rebuild on 2026-10-23; no shell restart on later mode changes. A fresh OS boot of
+  Keep the registration, serialization and fake-IPC checks in
+  `tools/noctaliacheck/wallpaper_mode.go`. Mode/image and shell-startup hooks passed
+  during the user's unlocked rebuild on 2026-10-23; no shell restart on later mode changes. A fresh OS boot of
   this policy and external-output/reconnect appearance were not tested.
 - Native Noctalia owns reconnects and wallpaper; the awww package/input and the
   legacy monitor-hotplug service were removed. Do not reintroduce either.
@@ -304,8 +303,6 @@ NixOS-specific user configuration including Wayland, systemd services, and Nocta
   block DDC, and internal control failure must not propagate stale values.
 - Per-user brightness runtime state replaces shared /tmp paths. Tests mock all
   hardware; never test actual volume/brightness changes as the agent.
-- The compatibility bridge must not restart retired SwayOSD/other native clients;
-  remaining prebuilt consumers still need audit before bridge removal.
 
 ### Framework pw-loopback
 - **Must start at session startup** for volume controls to work
@@ -477,7 +474,8 @@ Existing tuned Framework profiles are retained; do not enable power-profiles-dae
 | `umbriel/` | Compositor session (bindings, settings, session module) |
 | `desktop-tools/` | brightness/DDC, ABM and guarded-suspend helpers |
 | `noctalia/` | Native V5 shell, palettes and overview IPC bridge |
-| `noctalia/theme.nix` | Runtime mode hooks and temporary app-theme adapter |
+| `noctalia/theme.nix` | Automatic mode, system color-scheme sync and GNOME fonts |
+| `noctalia/wallpaper.nix` | Native wallpaper settings and startup/mode hooks |
 | `appearance.nix` | Shared fonts, fontconfig, and pointer cursor |
 | `android/` | Emulator environment variables |
 | `1password-session/` | Lock 1Password's SSH keys on suspend (auto-lock stays off) |
