@@ -64,10 +64,9 @@ overnight:
    retries the next night.
 2. **Signed cache publish (`main` only, after CI passes)**:
    After `flake-update.yml` pushes to `main`, or after `linux-checks` and
-   `hermi-check` pass in `build-check.yml` for a manual push to `main` (not
-   gated on `darwin-checks`, so macOS runner queue cancellations do not block
-   Pi publishes), `.github/workflows/hermi-publish.yml` builds the `hermi`
-   toplevel on `ubuntu-24.04-arm` inside the `main`-only GitHub Environment
+   `hermi-check` pass in `build-check.yml` for a manual push to `main`,
+   `.github/workflows/hermi-publish.yml` builds the `hermi` toplevel on
+   `ubuntu-24.04-arm` inside the `main`-only GitHub Environment
    `nix-cache-publish`, signs the runtime closure with `NIX_CACHE_SIGNING_KEY`,
    and pushes only paths missing from `cache.nixos.org` and
    `nixos-raspberrypi.cachix.org` to `https://nix-cache.befrvnk.dev` (see

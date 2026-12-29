@@ -70,9 +70,12 @@ shellcheck scripts/*.sh   # Lint top-level helper scripts
 `GITHUB_TOKEN`, or the token stored by `gh auth login`, to avoid GitHub's low
 unauthenticated API rate limit. The same script runs automatically in GitHub
 Actions (`.github/workflows/flake-update.yml`) every day at 21:37 UTC (and via
-manual dispatch); it runs the full Linux and Darwin checks from
+manual dispatch); it runs the Linux checks, the `hermi` build, and Linux-side
+evaluation of `darwinConfigurations.macbook` and all `aarch64-darwin` checks via
 `.github/workflows/build-check.yml` against the updated tree and pushes a
-`chore: flake-update` commit to `main` only when all checks pass.
+`chore: flake-update` commit to `main` only when all checks pass. Native macOS
+package builds live in the standalone `.github/workflows/darwin-check.yml`
+workflow so macOS runner queues never block automated updates.
 
 ### NixOS-only helpers
 ```bash

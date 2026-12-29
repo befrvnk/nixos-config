@@ -98,6 +98,9 @@ jobs:
       - name: Verify NixOS configuration (dry-run)
         run: nix build .#nixosConfigurations.framework.config.system.build.toplevel --dry-run --accept-flake-config
 
+      - name: Verify Darwin configuration evaluation
+        run: nix eval --raw .#darwinConfigurations.macbook.system.drvPath --accept-flake-config
+
       - name: Check Nix formatting
         run: nix fmt --accept-flake-config -- --ci .
 
@@ -145,51 +148,6 @@ jobs:
             .#checks.x86_64-linux.pi-bolt \
             .#checks.x86_64-linux.runtime-tools
 
-  darwin-checks:
-    runs-on: macos-latest
-    # The dry-run takes ~2-4 min; the package checks are mostly substituted
-    # dependencies plus short leaf builds, so this still ends before linux-checks.
-    timeout-minutes: 45
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          ref: ${{ inputs.ref }}
-
-      - name: Download update patch
-        if: inputs.patch-artifact != ''
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ${{ inputs.patch-artifact }}
-          path: ${{ runner.temp }}/flake-update
-
-      - name: Apply update patch
-        if: inputs.patch-artifact != ''
-        run: |
-          git apply --whitespace=nowarn "${{ runner.temp }}/flake-update/update.patch"
-          git status --short
-
-      - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-
-      - name: Verify Darwin configuration (dry-run)
-        run: nix build .#darwinConfigurations.macbook.system --dry-run --accept-flake-config
-
-      # Every aarch64-darwin check is a leaf build on top of substitutable
-      # dependencies, except cache-trust, which only asserts during evaluation
-      # (already covered by linux-checks via `nix flake check --all-systems`).
-      - name: Build Darwin checks
-        run: |
-          nix build --no-link --accept-flake-config \
-            .#checks.aarch64-darwin.falcon-observer \
-            .#checks.aarch64-darwin.google-antigravity \
-            .#checks.aarch64-darwin.home-cleanup \
-            .#checks.aarch64-darwin.kleinanzeigen \
-            .#checks.aarch64-darwin.kotlin-lsp \
-            .#checks.aarch64-darwin.openchamber \
-            .#checks.aarch64-darwin.pi-bolt \
-            .#checks.aarch64-darwin.runtime-tools
-
   hermi-check:
     runs-on: ubuntu-24.04-arm
     # Builds the Raspberry Pi toplevel natively without any secrets so broken
@@ -229,10 +187,8 @@ jobs:
 
   publish-hermi:
     # Publish after the Linux and hermi checks pass on a push to main.
-    # Deliberately omit darwin-checks so macOS runner queue cancellations do not
-    # block Raspberry Pi cache publishing (linux-checks already evaluates all
-    # systems via `nix flake check --all-systems`). Flake-update calls this
-    # workflow from a schedule/dispatch event and publishes after committing.
+    # Flake-update calls this workflow from a schedule/dispatch event and
+    # publishes after committing.
     needs: [linux-checks, hermi-check]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
@@ -258,9 +214,12 @@ jobs:
     secrets: inherit
 
   publish-r2-darwin:
-    # Publish compiled aarch64-darwin open-source packages once darwin-checks
-    # passes on main.
-    needs: [darwin-checks]
+    # Publish compiled aarch64-darwin open-source packages after linux-checks
+    # passes on main. linux-checks already evaluates darwinConfigurations.macbook
+    # and all checks.aarch64-darwin.*, and r2-cache-publish.yml's check-darwin
+    # pre-flight job runs on ubuntu-latest so a macOS runner is only acquired
+    # when a Darwin target is actually uncached.
+    needs: [linux-checks]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: read

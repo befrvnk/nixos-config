@@ -36,8 +36,8 @@ GitHub Environment, whose deployment branch policy restricts secrets strictly
 to `main`:
 
 - Triggered automatically by `.github/workflows/build-check.yml` after
-  `linux-checks` (`publish-r2-linux`) and `darwin-checks` (`publish-r2-darwin`)
-  pass on a push to `main`. `publish-r2-darwin` runs a fast `ubuntu-latest`
+  `linux-checks` passes on a push to `main` (both `publish-r2-linux` and
+  `publish-r2-darwin`). `publish-r2-darwin` runs a fast `ubuntu-latest`
   `check-darwin` pre-flight job (`--check-only`) so it only acquires a scarce
   macOS arm64 runner when a Darwin target is actually uncached.
 - Triggered automatically by `.github/workflows/flake-update.yml` after a daily

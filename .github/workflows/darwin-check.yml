@@ -1,0 +1,57 @@
+name: Darwin Native Build Check
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - checks/darwin.nix
+      - checks/packages.nix
+      - home-manager/darwin/**
+      - hosts/macbook-darwin/**
+      - lib/darwin.nix
+      - lib/overlays.nix
+      - overlays/google-antigravity.nix
+      - overlays/openchamber.nix
+      - pkgs/falcon-observer/**
+      - pkgs/google-antigravity/**
+      - pkgs/openchamber/**
+      - .github/workflows/darwin-check.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  darwin-checks:
+    # Pin macos-15 to avoid the more congested rolling macos-latest pool.
+    runs-on: macos-15
+    # The dry-run takes ~2-4 min; the package checks are mostly substituted
+    # dependencies plus short leaf builds.
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+
+      - name: Verify Darwin configuration (dry-run)
+        run: nix build .#darwinConfigurations.macbook.system --dry-run --accept-flake-config
+
+      # Every aarch64-darwin check is a leaf build on top of substitutable
+      # dependencies, except cache-trust, which only asserts during evaluation
+      # (already covered by linux-checks via `nix flake check --all-systems`).
+      - name: Build Darwin checks
+        run: |
+          nix build --no-link --accept-flake-config \
+            .#checks.aarch64-darwin.falcon-observer \
+            .#checks.aarch64-darwin.google-antigravity \
+            .#checks.aarch64-darwin.home-cleanup \
+            .#checks.aarch64-darwin.kleinanzeigen \
+            .#checks.aarch64-darwin.kotlin-lsp \
+            .#checks.aarch64-darwin.openchamber \
+            .#checks.aarch64-darwin.pi-bolt \
+            .#checks.aarch64-darwin.runtime-tools

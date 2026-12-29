@@ -135,7 +135,8 @@ jobs:
   publish-darwin:
     needs: check-darwin
     if: ${{ inputs.darwin != false && needs.check-darwin.outputs.needs_publish == 'true' }}
-    runs-on: macos-latest
+    # Pin macos-15 to avoid the more congested rolling macos-latest pool.
+    runs-on: macos-15
     timeout-minutes: 45
     concurrency:
       group: r2-cache-publish-darwin
