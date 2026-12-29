@@ -34,7 +34,15 @@ rebuild installs the pinned version without npm or network access. Mutable
 state remains under `/var/lib/openchamber`. The systemd sandbox makes kernel
 tunables and the cgroup hierarchy read-only and blocks explicit kernel module
 loading. It leaves namespace creation available because the headless AppImage
-wrapper uses bubblewrap.
+wrapper uses bubblewrap. Agent sessions cannot read other users' process
+command lines, such as root's LaraPaper plugin sync:
+`ProtectProc=invisible` mounts the service's `/proc` with `hidepid=invisible`,
+and `InaccessiblePaths=/run/dbus` blocks the system bus, whose unprivileged
+systemd `GetUnitProcesses` call would otherwise return every unit's command
+lines. bubblewrap shares the host PID namespace and recursively bind-mounts
+`/proc` and `/run` into its sandbox, so both restrictions also apply inside it.
+PIDs remain listed under `/sys/fs/cgroup`. Treat this as defense in depth and
+never pass secrets on a command line.
 
 `hermi` uses the Raspberry Pi flake's Nixpkgs input, separately from the top-level
 unstable pin. `flake.nix` follows upstream `nixos-raspberrypi/develop`, which
@@ -205,6 +213,16 @@ OpenCode directly for agent work.
 systemctl status openchamber
 journalctl -u openchamber -f
 sudo systemctl restart openchamber
+```
+
+To confirm the process restrictions, run commands as the service sees them.
+`ps` should list only `openchamber`'s own processes, not PID 1 or root's
+services, and `systemctl` should fail to connect to the system bus:
+
+```bash
+sudo nsenter -t "$(systemctl show -p MainPID --value openchamber)" -m \
+  -S "$(id -u openchamber)" -G "$(id -g openchamber)" -- \
+  sh -c 'ps -eo user,pid,args; systemctl status larapaper-sync-plugins'
 ```
 
 If a paired device cannot connect remotely, check **Settings -> Remote

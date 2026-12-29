@@ -22,9 +22,11 @@ in
         service.ProtectControlGroups
         && service.ProtectKernelModules
         && service.ProtectKernelTunables
+        && service.ProtectProc == "invisible"
+        && builtins.elem "/run/dbus" (service.InaccessiblePaths or [ ])
         && (service.RestrictNamespaces or false) == false
       )
-      "OpenChamber must protect kernel settings, modules and cgroups while allowing bubblewrap namespaces";
+      "OpenChamber must protect kernel settings, modules and cgroups, hide other users' processes in /proc and on the system bus, and allow bubblewrap namespaces";
     pkgs.runCommand "openchamber-sandbox-check" { } ''
       touch $out
     '';

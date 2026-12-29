@@ -157,13 +157,19 @@ in
       UMask = "0077";
 
       # The server is reachable from the LAN and runs agent sessions; keep its
-      # system view read-only except for its own state directory.
+      # system view read-only except for its own state directory, and hide other
+      # users' processes (and their command lines) in /proc and on the system
+      # bus, whose unprivileged GetUnitProcesses call returns every unit's argv.
       # Leave RestrictNamespaces unset: even the headless AppImage uses bubblewrap.
+      # bwrap shares the PID namespace, so its --proc bind-mounts this hidepid
+      # /proc rather than mounting a new procfs instance.
+      InaccessiblePaths = [ "/run/dbus" ];
       NoNewPrivileges = true;
       PrivateTmp = true;
       ProtectControlGroups = true;
       ProtectKernelModules = true;
       ProtectKernelTunables = true;
+      ProtectProc = "invisible";
       ProtectSystem = "strict";
       ReadWritePaths = [ "/var/lib/openchamber" ];
       RestrictAddressFamilies = [
