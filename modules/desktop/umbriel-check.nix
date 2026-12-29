@@ -71,6 +71,6 @@ pkgs.runCommand "umbriel-session-check"
     nativeBuildInputs = [ pkgs.bash ];
   }
   ''
-    ${pkgs.python3}/bin/python3 -B ${./test-umbriel.py}
+    ${pkgs.runtime-tools}/bin/check-umbriel-session
     touch $out
   ''

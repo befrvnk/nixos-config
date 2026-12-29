@@ -4,9 +4,12 @@ Runtime helpers, event-driven watchers, and CLI/CI tools (`umbriel-power-mode`,
 `audio-idle-inhibit`, `bluetooth-auto-on-ac`, `fprintd-lid-monitor`,
 `power-profile-auto-switch`, `spotify-suspend-handler`,
 `1password-lock-on-suspend`, `brightness-ctl`, `safe-suspend`,
-`r2-cache-publish`, `r2-cache-gc`, `gh-commit-branch`, `falcon-report`).
-The remaining config verification suite (`test_*.py`) stays in Python: Go owns
-what runs, Python owns what verifies.
+`r2-cache-publish`, `r2-cache-gc`, `gh-commit-branch`, `falcon-report`),
+plus build-time Noctalia C++ probe extractors (`extract-bar-geometry`,
+`extract-tray-anchor`) and desktop session/greeter checks
+(`check-noctalia-greeter`, `check-umbriel-session`).
+The remaining Noctalia config verification suite (`home-manager/nixos/noctalia/test_*.py`)
+still runs in Python.
 
 ## Layout
 
