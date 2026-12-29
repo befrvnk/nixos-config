@@ -82,6 +82,15 @@ func overrideSeams(t *testing.T, powerSupplyDir string, failFirst int) (*io.Pipe
 	return w, &calls
 }
 
+func changeOnline(w *io.PipeWriter, path, value string) error {
+	// The pipe blocks until Run scans again, after reading the baseline or
+	// processing the preceding event. The blank line itself is ignored.
+	if _, err := io.WriteString(w, "\n"); err != nil {
+		return err
+	}
+	return os.WriteFile(path, []byte(value+"\n"), 0o644)
+}
+
 func TestFindACOnlinePath(t *testing.T) {
 	dir, want := setupPowerSupply(t, "0")
 	// Add a Battery entry that sorts before ACAD so we verify type filtering.
@@ -112,21 +121,24 @@ func TestSwitchesOnlyOnACTransitions(t *testing.T) {
 		_, _ = io.WriteString(w, "monitor will print the received events for:\n")
 		// Battery tick while unplugged -> ignored.
 		_, _ = io.WriteString(w, "UDEV  [1.0] change   /devices/BAT1/power_supply/BAT1 (power_supply)\n")
-		time.Sleep(15 * time.Millisecond)
 		// Plug in AC -> performance.
-		_ = os.WriteFile(onlinePath, []byte("1\n"), 0o644)
+		if err := changeOnline(w, onlinePath, "1"); err != nil {
+			_ = w.CloseWithError(err)
+			return
+		}
 		_, _ = io.WriteString(w, "UDEV  [2.0] change   /devices/ACAD/power_supply/ACAD (power_supply)\n")
-		time.Sleep(15 * time.Millisecond)
 		// Duplicate event while plugged in -> ignored.
 		_, _ = io.WriteString(w, "UDEV  [3.0] change   /devices/BAT1/power_supply/BAT1 (power_supply)\n")
-		time.Sleep(15 * time.Millisecond)
 		// Unplug AC -> balanced.
-		_ = os.WriteFile(onlinePath, []byte("0\n"), 0o644)
+		if err := changeOnline(w, onlinePath, "0"); err != nil {
+			_ = w.CloseWithError(err)
+			return
+		}
 		_, _ = io.WriteString(w, "UDEV  [4.0] change   /devices/ACAD/power_supply/ACAD (power_supply)\n")
 	}()
 
 	err := Run(context.Background())
-	if err == nil || !strings.Contains(err.Error(), "udevadm monitor exited") {
+	if err == nil || err.Error() != "udevadm monitor exited" {
 		t.Fatalf("Run() error = %v, want monitor exit", err)
 	}
 	if got := strings.Join(*calls, ","); got != "performance,balanced" {
@@ -140,11 +152,16 @@ func TestRetriesTransientBusctlFailure(t *testing.T) {
 
 	go func() {
 		defer w.Close()
-		_ = os.WriteFile(onlinePath, []byte("1\n"), 0o644)
+		if err := changeOnline(w, onlinePath, "1"); err != nil {
+			_ = w.CloseWithError(err)
+			return
+		}
 		_, _ = io.WriteString(w, "UDEV  [2.0] change   /devices/ACAD/power_supply/ACAD (power_supply)\n")
 	}()
 
-	_ = Run(context.Background())
+	if err := Run(context.Background()); err == nil || err.Error() != "udevadm monitor exited" {
+		t.Fatalf("Run() error = %v, want monitor exit", err)
+	}
 	if got := strings.Join(*calls, ","); got != "performance,performance" {
 		t.Fatalf("setProfile calls = %q, want performance,performance", got)
 	}
