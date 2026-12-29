@@ -14,13 +14,9 @@ let
     ];
   };
 in
-pkgs.runCommandCC "noctalia-tray-anchor-check"
-  {
-    nativeBuildInputs = [ pkgs.python3 ];
-  }
-  ''
-    mkdir -p $out/bin
-    python3 ${./extract_tray_anchor.py} ${source} ${patched} > native-tray-anchor.h
-    $CXX -std=c++23 -I. ${./test_tray_anchor.cpp} -o $out/bin/probe
-    $out/bin/probe
-  ''
+pkgs.runCommandCC "noctalia-tray-anchor-check" { } ''
+  mkdir -p $out/bin
+  ${pkgs.runtime-tools}/bin/extract-tray-anchor ${source} ${patched} > native-tray-anchor.h
+  $CXX -std=c++23 -I. ${./test_tray_anchor.cpp} -o $out/bin/probe
+  $out/bin/probe
+''
