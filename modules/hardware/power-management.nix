@@ -46,9 +46,8 @@ let
         pkgs.coreutils
         pkgs.systemd
       ]
-    }"
-
-    ${builtins.readFile ./power-profile-auto-switch.sh}
+    }:$PATH"
+    exec ${pkgs.runtime-tools}/bin/power-profile-auto-switch "$@"
   '';
 in
 {

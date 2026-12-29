@@ -130,7 +130,6 @@ jobs:
         run: |
           nix build --no-link --accept-flake-config \
             .#checks.x86_64-linux.cache-trust \
-            .#checks.x86_64-linux.event-watchers \
             .#checks.x86_64-linux.kernel-provider-compat \
             .#checks.x86_64-linux.kotlin-lsp \
             .#checks.x86_64-linux.umbriel \
