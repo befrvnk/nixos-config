@@ -170,3 +170,29 @@ jobs:
     with:
       ref: ${{ needs.commit.outputs.sha }}
     secrets: inherit
+
+  # GITHUB_TOKEN pushes don't trigger Build Check. Keep the dispatch rerunnable
+  # for the same SHA without repeating the commit or blocking either publisher.
+  dispatch-darwin:
+    needs: commit
+    if: needs.commit.outputs.pushed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: write
+    steps:
+      - name: Request native Darwin checks for the new commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ needs.commit.outputs.sha }}
+        run: |
+          for attempt in 1 2 3; do
+            if gh api "repos/$GITHUB_REPOSITORY/dispatches" \
+              -f event_type=flake-update-committed -f "client_payload[sha]=$SHA"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then sleep 15; fi
+          done
+          echo "::error::Failed to dispatch Darwin checks for $SHA. Re-run dispatch-darwin."
+          exit 1

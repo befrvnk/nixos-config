@@ -177,19 +177,21 @@ scripts/
 The checks live in `checks/` and are wired up by `flake.nix`; `nix flake check`
 evaluates them. CI (`.github/workflows/build-check.yml`) evaluates every check
 for all systems plus `darwinConfigurations.macbook`, lints with nixfmt, statix,
-deadnix and shellcheck, and builds the cheap Linux subset and `hermi`. Native
-macOS package builds live in the separate, path-filtered and manually triggered
-`.github/workflows/darwin-check.yml` workflow so macOS runner queues never block
-Linux/Hermi publishing or daily updates. On a push to `main`, `build-check.yml`
-calls `hermi-publish.yml` to push the `hermi` closure delta and
-`r2-cache-publish.yml` (both Linux and Darwin; Darwin uses an `ubuntu-latest`
-`check-darwin` pre-flight so a macOS runner is only acquired for uncached
-targets) to push compiled open-source packages to `https://nix-cache.befrvnk.dev`
-(see `docs/r2-binary-cache.md`). `.github/workflows/flake-update.yml` runs
-`scripts/flake-update.sh` daily at 21:37 UTC (and on manual dispatch), verifies
-the resulting patch through `build-check.yml`, publishes the `hermi` closure
-from that patch to the same R2 cache, and only then commits to `main` and
-publishes the package cache.
+deadnix and shellcheck, and builds the cheap Linux subset and `hermi`. On a
+push to `main`, `build-check.yml` calls `hermi-publish.yml` for the `hermi`
+closure delta and `r2-cache-publish.yml` for compiled Linux packages.
+
+`.github/workflows/flake-update.yml` runs `scripts/flake-update.sh` daily at
+21:37 UTC (and on manual dispatch), verifies the patch with `build-check.yml`,
+publishes the `hermi` closure built from that patch, and only then commits to
+`main` and publishes the Linux package cache.
+
+`.github/workflows/darwin-check.yml` runs independently after a successful
+Build Check on a push to `main` or a daily update commit. One macOS runner
+checks the exact commit and then publishes Darwin packages to
+`https://nix-cache.befrvnk.dev` (see [CI publishing](r2-binary-cache.md#ci-publishing-main-only)).
+It also runs on path-filtered PRs and manual dispatches. Only `main` publishes;
+neither upstream workflow waits for a macOS runner.
 
 ## Configuration Flow
 

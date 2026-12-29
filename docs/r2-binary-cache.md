@@ -31,18 +31,28 @@ so no proprietary binaries are redistributed publicly.
 
 ## CI Publishing (`main` only)
 
-`.github/workflows/r2-cache-publish.yml` runs inside the `nix-cache-publish`
-GitHub Environment, whose deployment branch policy restricts secrets strictly
-to `main`:
+Publishing jobs use the `nix-cache-publish` GitHub Environment, whose deployment
+branch policy restricts secrets to `main`.
 
-- Triggered automatically by `.github/workflows/build-check.yml` after
-  `linux-checks` passes on a push to `main` (both `publish-r2-linux` and
-  `publish-r2-darwin`). `publish-r2-darwin` runs a fast `ubuntu-latest`
-  `check-darwin` pre-flight job (`--check-only`) so it only acquires a scarce
-  macOS arm64 runner when a Darwin target is actually uncached.
-- Triggered automatically by `.github/workflows/flake-update.yml` after a daily
-  update commits to `main`.
-- Can be triggered manually via `workflow_dispatch`.
+- **Linux:** `.github/workflows/r2-cache-publish.yml` runs after `linux-checks`
+  passes on a push to `main`, after a daily update commits to `main`, or on
+  manual dispatch.
+- **Darwin:** `.github/workflows/darwin-check.yml` takes `workflow_run.head_sha`
+  from a successful **Nix Configuration Build Check** push run on `main`.
+  Daily updates use `GITHUB_TOKEN`, so their pushes don't trigger Build Check.
+  Instead `dispatch-darwin` sends `repository_dispatch` (`flake-update-committed`)
+  with the new SHA using `contents: write`. If all three attempts fail, re-run
+  just that job to retry the same SHA. Its failure does not block Linux or
+  `hermi` publishing or fail the daily update.
+
+Both automatic Darwin triggers run on the default branch. Before running any
+project code, the job verifies the requested SHA is in that `main` history
+(first-parent history for daily updates) and checks it out. One `macos-15`
+runner performs the dry-run and native checks even on a warm cache, then
+publishes only if they pass. Concurrency is per commit:
+new commits don't displace pending checks or interrupt uploads. To run manually,
+dispatch **Darwin Native Build Check** on `main`. Other refs and path-filtered
+PRs run the same checks without the publishing environment.
 
 The upload logic lives in `tools/r2cache` (`r2-cache-publish`):
 

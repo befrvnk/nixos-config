@@ -74,9 +74,9 @@ manual dispatch); it runs the Linux checks, the `hermi` build, and Linux-side
 evaluation of `darwinConfigurations.macbook` and all `aarch64-darwin` checks via
 `.github/workflows/build-check.yml` against the updated tree and pushes a
 `chore: flake-update` commit to `main` only after the checks pass and the
-`hermi` closure is published. Native macOS package builds live in the standalone
-`.github/workflows/darwin-check.yml` workflow so macOS runner queues never block
-automated updates.
+`hermi` closure is published. Each new commit triggers
+`.github/workflows/darwin-check.yml` separately for native macOS checks and
+Darwin cache publishing, without blocking the daily update.
 
 ### NixOS-only helpers
 ```bash

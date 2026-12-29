@@ -209,23 +209,4 @@ jobs:
     uses: ./.github/workflows/r2-cache-publish.yml
     with:
       ref: ${{ github.sha }}
-      linux: true
-      darwin: false
-    secrets: inherit
-
-  publish-r2-darwin:
-    # Publish compiled aarch64-darwin open-source packages after linux-checks
-    # passes on main. linux-checks already evaluates darwinConfigurations.macbook
-    # and all checks.aarch64-darwin.*, and r2-cache-publish.yml's check-darwin
-    # pre-flight job runs on ubuntu-latest so a macOS runner is only acquired
-    # when a Darwin target is actually uncached.
-    needs: [linux-checks]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    permissions:
-      contents: read
-    uses: ./.github/workflows/r2-cache-publish.yml
-    with:
-      ref: ${{ github.sha }}
-      linux: false
-      darwin: true
     secrets: inherit

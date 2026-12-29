@@ -1,21 +1,10 @@
-name: Publish R2 Binary Cache
+name: Publish Linux R2 Binary Cache
 
 # Called by build-check.yml after checks pass on a push to main, and by
 # flake-update.yml after it commits. Publishes compiled open-source packages
 # (such as patched Noctalia and runtime-tools) to https://nix-cache.befrvnk.dev.
 on:
   workflow_dispatch:
-    inputs:
-      linux:
-        description: "Publish x86_64-linux compiled packages"
-        required: false
-        type: boolean
-        default: true
-      darwin:
-        description: "Publish aarch64-darwin compiled packages"
-        required: false
-        type: boolean
-        default: true
   workflow_call:
     inputs:
       ref:
@@ -23,23 +12,12 @@ on:
         required: false
         type: string
         default: ""
-      linux:
-        description: "Publish x86_64-linux compiled packages"
-        required: false
-        type: boolean
-        default: true
-      darwin:
-        description: "Publish aarch64-darwin compiled packages"
-        required: false
-        type: boolean
-        default: true
 
 permissions:
   contents: read
 
 jobs:
   publish-linux:
-    if: ${{ inputs.linux != false }}
     runs-on: ubuntu-latest
     # Usually <1 min when all targets are already cached; headroom covers a
     # fresh patched Noctalia build (~30 min) after a Noctalia bump or patch change.
@@ -88,78 +66,4 @@ jobs:
             go run -C tools ./cmd/r2-cache-publish --target-set linux
           else
             nix shell --accept-flake-config --inputs-from . nixpkgs#go --command go run -C tools ./cmd/r2-cache-publish --target-set linux
-          fi
-
-  check-darwin:
-    if: ${{ inputs.darwin != false }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    outputs:
-      needs_publish: ${{ steps.check.outputs.needs_publish }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          ref: ${{ inputs.ref }}
-
-      - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-
-      # Evaluating macbook's Home Manager profile references hunk's bun2nix
-      # subdirectory, which must exist in the store on a fresh Linux runner.
-      - name: Realise bun2nix cache-entry-creator source
-        run: |
-          for i in 1 2 3; do
-            if nix eval --raw --impure --accept-flake-config --expr '
-              builtins.path {
-                path = (builtins.getFlake (toString ./.)).inputs.hunk.inputs.bun2nix + "/programs/cache-entry-creator";
-                name = "cache-entry-creator";
-              }
-            '; then
-              exit 0
-            fi
-            echo "flake input fetch failed (attempt $i of 3)"
-            [ "$i" -lt 3 ] && sleep 60
-          done
-          exit 1
-
-      - name: Check whether any aarch64-darwin targets need publishing
-        id: check
-        run: |
-          if command -v go >/dev/null 2>&1; then
-            go run -C tools ./cmd/r2-cache-publish --target-set darwin --check-only
-          else
-            nix shell --accept-flake-config --inputs-from . nixpkgs#go --command go run -C tools ./cmd/r2-cache-publish --target-set darwin --check-only
-          fi
-
-  publish-darwin:
-    needs: check-darwin
-    if: ${{ inputs.darwin != false && needs.check-darwin.outputs.needs_publish == 'true' }}
-    # Pin macos-15 to avoid the more congested rolling macos-latest pool.
-    runs-on: macos-15
-    timeout-minutes: 45
-    concurrency:
-      group: r2-cache-publish-darwin
-      cancel-in-progress: false
-    environment: nix-cache-publish
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          ref: ${{ inputs.ref }}
-
-      - name: Install Nix
-        uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
-
-      - name: Publish aarch64-darwin packages to Cloudflare R2
-        env:
-          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
-        run: |
-          if command -v go >/dev/null 2>&1; then
-            go run -C tools ./cmd/r2-cache-publish --target-set darwin
-          else
-            nix shell --accept-flake-config --inputs-from . nixpkgs#go --command go run -C tools ./cmd/r2-cache-publish --target-set darwin
           fi

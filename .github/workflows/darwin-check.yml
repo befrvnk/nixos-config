@@ -1,6 +1,13 @@
 name: Darwin Native Build Check
+run-name: Darwin ${{ github.event.workflow_run.head_sha || github.event.client_payload.sha || github.sha }}
 
 on:
+  workflow_run:
+    workflows: ["Nix Configuration Build Check"]
+    branches: [main]
+    types: [completed]
+  repository_dispatch:
+    types: [flake-update-committed]
   workflow_dispatch:
   pull_request:
     paths:
@@ -20,12 +27,13 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   darwin-checks:
+    # PRs and manual runs off main must not enter the publishing environment.
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}
+      cancel-in-progress: true
     # Pin macos-15 to avoid the more congested rolling macos-latest pool.
     runs-on: macos-15
     # The dry-run takes ~2-4 min; the package checks are mostly substituted
@@ -35,16 +43,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
-      - name: Install Nix
+      - &install-nix
+        name: Install Nix
         uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
 
-      - name: Verify Darwin configuration (dry-run)
+      - &dry-run
+        name: Verify Darwin configuration (dry-run)
         run: nix build .#darwinConfigurations.macbook.system --dry-run --accept-flake-config
 
       # Every aarch64-darwin check is a leaf build on top of substitutable
       # dependencies, except cache-trust, which only asserts during evaluation
       # (already covered by linux-checks via `nix flake check --all-systems`).
-      - name: Build Darwin checks
+      - &build-checks
+        name: Build Darwin checks
         run: |
           nix build --no-link --accept-flake-config \
             .#checks.aarch64-darwin.falcon-observer \
@@ -55,3 +66,61 @@ jobs:
             .#checks.aarch64-darwin.openchamber \
             .#checks.aarch64-darwin.pi-bolt \
             .#checks.aarch64-darwin.runtime-tools
+
+  publish-darwin:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       github.event_name == 'repository_dispatch' ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.conclusion == 'success'))
+    runs-on: macos-15
+    timeout-minutes: 90
+    environment: nix-cache-publish
+    concurrency:
+      # A shared group would replace pending checks for earlier commits.
+      group: r2-cache-publish-darwin-${{ github.event.workflow_run.head_sha || github.event.client_payload.sha || github.sha }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout main with history
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Both automatic events default to the latest main, not the requested
+      # commit. The environment protects the ref, not a SHA supplied by dispatch.
+      - name: Select the exact commit from main
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.event.client_payload.sha }}
+        run: |
+          if [[ ! "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]] || ! git merge-base --is-ancestor "$TARGET_SHA" HEAD; then
+            echo "::error::Expected a full commit SHA from main."
+            exit 1
+          fi
+          # Daily updates commit directly to main, never to a merged side branch.
+          if [[ "$GITHUB_EVENT_NAME" == repository_dispatch ]] &&
+             ! git rev-list --first-parent HEAD | grep -Fx "$TARGET_SHA" >/dev/null; then
+            echo "::error::Expected a daily commit on main's first-parent history."
+            exit 1
+          fi
+          git checkout --detach "$TARGET_SHA"
+
+      - *install-nix
+      - *dry-run
+      - *build-checks
+
+      - name: Publish aarch64-darwin packages to Cloudflare R2
+        env:
+          R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
+        run: |
+          if command -v go >/dev/null 2>&1; then
+            go run -C tools ./cmd/r2-cache-publish --target-set darwin
+          else
+            nix shell --accept-flake-config --inputs-from . nixpkgs#go --command go run -C tools ./cmd/r2-cache-publish --target-set darwin
+          fi
