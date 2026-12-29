@@ -51,5 +51,8 @@ jobs:
           R2_UPSTREAM_CACHES: "https://cache.nixos.org https://nixos-raspberrypi.cachix.org"
           NIX_ACCEPT_FLAKE_CONFIG: "false"
         run: |
-          source ./scripts/r2-cache-targets.sh
-          ./scripts/publish-r2-cache.sh "${R2_HERMI_TARGETS[@]}"
+          if command -v go >/dev/null 2>&1; then
+            go run -C tools ./cmd/r2-cache-publish --target-set hermi
+          else
+            nix shell --inputs-from . nixpkgs#go --command go run -C tools ./cmd/r2-cache-publish --target-set hermi
+          fi
