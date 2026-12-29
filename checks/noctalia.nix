@@ -137,6 +137,11 @@
               $source/theme/theme-parser.cpp $source/theme/theme-file.cpp \
               $(pkg-config --cflags --libs Qt6Gui) -o $out/bin/probe
           '';
+      gtksourceProbe = pkgs.runCommandCC "noctalia-gtksourceview-probe" { } ''
+        mkdir -p $out/bin
+        $CC -std=c11 -Wall -Wextra -Werror ${../home-manager/nixos/noctalia/probe-gtksourceview.c} \
+          -ldl -o $out/bin/probe
+      '';
       probe =
         major: qtbase:
         pkgs.runCommandCC "noctalia-qt${major}-probe"
@@ -206,7 +211,7 @@
           }
         );
         GTKSOURCE_TEMPLATE = home.programs.noctalia.settings.theme.templates.user.gtksourceview.input_path;
-        GTKSOURCE_PROBE = ../home-manager/nixos/noctalia/probe-gtksourceview.py;
+        GTKSOURCE_PROBE = "${gtksourceProbe}/bin/probe";
         GTKSOURCE4_LIB = "${pkgs.lib.getLib pkgs.gtksourceview4}/lib/libgtksourceview-4.so.0";
         GTKSOURCE5_LIB = "${pkgs.lib.getLib pkgs.gtksourceview5}/lib/libgtksourceview-5.so.0";
         GTKSOURCE_LINKS = pkgs.writeText "gtksourceview-test-links.json" (

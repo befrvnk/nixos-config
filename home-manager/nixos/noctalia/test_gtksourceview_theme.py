@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 import re
 import subprocess
-import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -48,7 +47,7 @@ class GtkSourceviewThemeTests(unittest.TestCase):
 
     def probe(self, major):
         result = subprocess.run([
-            sys.executable, os.environ["GTKSOURCE_PROBE"], os.environ[f"GTKSOURCE{major}_LIB"], str(self.search),
+            os.environ["GTKSOURCE_PROBE"], os.environ[f"GTKSOURCE{major}_LIB"], str(self.search),
         ], env=self.environment, capture_output=True, text=True, timeout=15)
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(result.stdout)
