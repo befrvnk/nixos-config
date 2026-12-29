@@ -36,8 +36,8 @@ func testEntries(root string) []entry {
 		},
 		// A null placeholder mirrors the option default: use the preparer's own.
 		{
-			Theme:       root + "/config/ghostty/theme",
-			Backup:      root + "/state/ghostty.pre-template",
+			Theme:  root + "/config/ghostty/theme",
+			Backup: root + "/state/ghostty.pre-template",
 		},
 	}
 }

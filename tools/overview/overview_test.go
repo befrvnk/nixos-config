@@ -199,7 +199,7 @@ func TestSocketDiscoveryWithoutRuntimeDirIsEmpty(t *testing.T) {
 
 func TestBackendSelectionUsesTheActiveDesktopSocket(t *testing.T) {
 	path, err := SelectBackend(map[string]string{
-		"UMBRIEL_SOCKET":     "/active",
+		"UMBRIEL_SOCKET":      "/active",
 		"XDG_CURRENT_DESKTOP": "Umbriel",
 	})
 	if err != nil || path != "/active" {
@@ -247,12 +247,12 @@ func (f *fakeUmbrielConn) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func (f *fakeUmbrielConn) Close() error                       { return nil }
-func (f *fakeUmbrielConn) LocalAddr() net.Addr                { return nil }
-func (f *fakeUmbrielConn) RemoteAddr() net.Addr               { return nil }
-func (f *fakeUmbrielConn) SetDeadline(time.Time) error         { return nil }
-func (f *fakeUmbrielConn) SetReadDeadline(time.Time) error     { return nil }
-func (f *fakeUmbrielConn) SetWriteDeadline(time.Time) error    { return nil }
+func (f *fakeUmbrielConn) Close() error                     { return nil }
+func (f *fakeUmbrielConn) LocalAddr() net.Addr              { return nil }
+func (f *fakeUmbrielConn) RemoteAddr() net.Addr             { return nil }
+func (f *fakeUmbrielConn) SetDeadline(time.Time) error      { return nil }
+func (f *fakeUmbrielConn) SetReadDeadline(time.Time) error  { return nil }
+func (f *fakeUmbrielConn) SetWriteDeadline(time.Time) error { return nil }
 
 func overrideUmbriel(t *testing.T, script string) *fakeUmbrielConn {
 	t.Helper()
