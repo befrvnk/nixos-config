@@ -25,6 +25,5 @@ in
   // (import ./luciole.nix args)
   // (import ./umbriel.nix args)
   // (import ./noctalia.nix args)
-  // (import ./suspend.nix args)
 )
 // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin (import ./darwin.nix args)

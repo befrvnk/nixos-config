@@ -404,9 +404,9 @@ Existing tuned Framework profiles are retained; do not enable power-profiles-dae
 - Caffeine blocks idle; Lid Guard blocks only lid events and must be toggled on manually.
   Its transient `noctalia-lid-guard.service` can survive a shell/plugin restart; stop it
   explicitly to restore normal lid handling. Never assume Caffeine alone covers lids.
-- `desktop-tools/safe-suspend.sh` queries structured logind inhibitors, blocks on high-level
+- `tools/safesuspend` (`safe-suspend`) queries structured logind inhibitors, blocks on high-level
   sleep/block locks, and fails closed on query/parse errors. It never uses a bypass flag.
-  `checks.x86_64-linux.safe-suspend` tests this with fake commands, not real suspend.
+  Tests run in `checks.<system>.runtime-tools` with fake commands, not real suspend.
 - Stale `wifi-off` topbar glyphs come from Noctalia's once-per-shell-start backend
   selection: a shell racing NetworkManager onto the system bus locks onto the fragile
   standalone wpa_supplicant fallback (see docs/noctalia-overview.md, "Network

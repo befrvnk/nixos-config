@@ -139,7 +139,6 @@ jobs:
             .#checks.x86_64-linux.noctalia-bar-geometry \
             .#checks.x86_64-linux.noctalia-battery-warning \
             .#checks.x86_64-linux.noctalia-theme-invariants \
-            .#checks.x86_64-linux.safe-suspend \
             .#checks.x86_64-linux.openchamber-sandbox \
             .#checks.x86_64-linux.hermi-autoupgrade \
             .#checks.x86_64-linux.hermi-larapaper \
