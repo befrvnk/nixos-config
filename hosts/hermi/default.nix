@@ -76,13 +76,24 @@ in
 
   services.openssh = {
     enable = true;
+    hostKeys = [
+      {
+        path = "/etc/ssh/ssh_host_ed25519_key";
+        type = "ed25519";
+      }
+    ];
     settings = {
-      KbdInteractiveAuthentication = false;
-      PasswordAuthentication = false;
-      PermitRootLogin = "no";
       # Accept TERM from the Framework (SetEnv in home-manager/shared/ssh.nix)
       # so Ghostty's xterm-ghostty value never reaches the Pi's ncurses.
       AcceptEnv = [ "TERM" ];
+      AllowAgentForwarding = false;
+      AllowUsers = [ "frank" ];
+      AuthenticationMethods = "publickey";
+      KbdInteractiveAuthentication = false;
+      MaxAuthTries = 3;
+      PasswordAuthentication = false;
+      PermitRootLogin = "no";
+      X11Forwarding = false;
     };
   };
 
