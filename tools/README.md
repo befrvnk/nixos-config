@@ -6,10 +6,11 @@ Runtime helpers, event-driven watchers, and CLI/CI tools (`umbriel-power-mode`,
 `1password-lock-on-suspend`, `brightness-ctl`, `safe-suspend`,
 `r2-cache-publish`, `r2-cache-gc`, `gh-commit-branch`, `falcon-report`),
 plus build-time Noctalia C++ probe extractors (`extract-bar-geometry`,
-`extract-tray-anchor`) and desktop session/greeter checks
-(`check-noctalia-greeter`, `check-umbriel-session`).
-The remaining Noctalia config verification suite (`home-manager/nixos/noctalia/test_*.py`)
-still runs in Python.
+`extract-tray-anchor`), desktop session/greeter checks
+(`check-noctalia-greeter`, `check-umbriel-session`), and the Noctalia overview
+verification suite (`check-noctalia-overview`). All repository runtime tools and
+build-time verification checks now run in Go (with small C probes for
+`libxkbcommon` / `libgtksourceview` / Qt / Vicinae).
 
 ## Layout
 

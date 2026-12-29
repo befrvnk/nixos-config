@@ -334,15 +334,11 @@
           pkgs.git
           pkgs.gnugrep
           pkgs.gnused
-          # prepare_fixture.py seeds outputs through the production Go
-          # preparer's CLI.
           pkgs.runtime-tools
         ];
       }
       ''
         ${pkgs.runtime-tools}/bin/check-noctalia-overview
-        ${pkgs.python3}/bin/python3 -B -m unittest discover \
-          -s ${../home-manager/nixos/noctalia} -p 'test_*.py'
         touch $out
       '';
 }

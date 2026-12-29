@@ -75,13 +75,17 @@ nixos-config/
 └── docs/                  # Detailed guides
 ```
 
-### Runtime Tools (`tools/`)
+### Runtime Tools & Checks (`tools/`)
 
-Go owns what runs on user machines, Python owns what verifies. The former runtime Python scripts and all active event watchers (`umbriel-power-mode`,
-`audio-idle-inhibit`, `bluetooth-auto-on-ac`, `fprintd-lid-monitor`,
-`power-profile-auto-switch`, `spotify-suspend-handler`,
-`1password-lock-on-suspend`) live here as Go (`tools/cmd/<tool>/` per binary,
-logic + tests in `tools/<package>/`), packaged as `pkgs.runtime-tools`
+Go owns both what runs on user machines and the repo's build-time verification
+checks. All former runtime Python scripts, active event watchers
+(`umbriel-power-mode`, `audio-idle-inhibit`, `bluetooth-auto-on-ac`,
+`fprintd-lid-monitor`, `power-profile-auto-switch`, `spotify-suspend-handler`,
+`1password-lock-on-suspend`), C++ probe extractors (`extract-bar-geometry`,
+`extract-tray-anchor`), desktop session/greeter checks
+(`check-noctalia-greeter`, `check-umbriel-session`), and the Noctalia overview
+suite (`check-noctalia-overview`) live here as Go (`tools/cmd/<tool>/` per
+binary, logic + tests in `tools/<package>/`), packaged as `pkgs.runtime-tools`
 (`pkgs/runtime-tools/package.nix`, overlay `overlays/runtime-tools.nix`).
 `checks.<system>.runtime-tools` builds the module and runs `go test`,
 including the golden files under `tools/*/testdata`. Keep the module
