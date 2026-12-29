@@ -1,7 +1,7 @@
 { lib, pkgs, ... }:
 
 let
-  hmLib = import ../lib.nix { inherit lib pkgs; };
+  hmLib = import ../lib.nix;
 
   # Watch login1 PrepareForSleep on the system bus to pause/resume Spotify
   handleSpotifySuspendScript = pkgs.writeShellScript "handle-spotify-suspend" ''

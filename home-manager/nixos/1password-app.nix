@@ -1,12 +1,11 @@
 {
   lib,
-  pkgs,
   osConfig,
   ...
 }:
 
 let
-  hmLib = import ./lib.nix { inherit lib pkgs; };
+  hmLib = import ./lib.nix;
 
   # The desktop app must run in the initial (unsandboxed) user namespace for its
   # CLI integration to work: 1Password authenticates CLI peers by comparing the

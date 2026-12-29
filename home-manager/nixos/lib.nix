@@ -1,16 +1,4 @@
-{ lib, pkgs }:
 {
-  mkPathWrappedScript =
-    {
-      name,
-      packages,
-      script,
-    }:
-    pkgs.writeShellScript name ''
-      export PATH="${lib.makeBinPath packages}:$PATH"
-      ${builtins.readFile script}
-    '';
-
   mkGraphicalUserService =
     {
       description,

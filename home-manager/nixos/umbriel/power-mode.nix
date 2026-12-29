@@ -6,7 +6,7 @@
 }:
 let
   enabled = osConfig.programs.umbriel.enable;
-  hmLib = import ../lib.nix { inherit lib pkgs; };
+  hmLib = import ../lib.nix;
 
   powerModeScript = pkgs.writeShellScript "umbriel-power-mode" ''
     export PATH="${

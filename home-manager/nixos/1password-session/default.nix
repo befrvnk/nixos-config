@@ -1,7 +1,7 @@
 { lib, pkgs, ... }:
 
 let
-  hmLib = import ../lib.nix { inherit lib pkgs; };
+  hmLib = import ../lib.nix;
 
   lockOnSuspend = pkgs.writeShellScript "1password-lock-on-suspend" ''
     export PATH="${

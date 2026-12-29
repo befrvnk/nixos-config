@@ -1,7 +1,7 @@
 { lib, pkgs, ... }:
 
 let
-  hmLib = import ../lib.nix { inherit lib pkgs; };
+  hmLib = import ../lib.nix;
   audioIdleInhibitScript = pkgs.writeShellScript "audio-idle-inhibit" ''
     export PATH="${
       lib.makeBinPath [

@@ -82,20 +82,19 @@ Examples: `nixos/umbriel/`, `nixos/noctalia/`
 ## Configuration Patterns
 
 ### Script Embedding
-For NixOS Home Manager services, prefer the helpers in `home-manager/nixos/lib.nix`:
+For NixOS Home Manager services, wrap `pkgs.runtime-tools` binaries with explicit `PATH` and use `hmLib.mkGraphicalUserService` from `home-manager/nixos/lib.nix`:
 
 ```nix
 let
-  hmLib = import ../lib.nix { inherit lib pkgs; };
-  myScript = hmLib.mkPathWrappedScript {
-    name = "name";
-    packages = [ pkgs.foo pkgs.bar ];
-    script = ./script.sh;
-  };
+  hmLib = import ../lib.nix;
+  myWrapper = pkgs.writeShellScript "name" ''
+    export PATH="${lib.makeBinPath [ pkgs.foo pkgs.bar ]}:$PATH"
+    exec ${pkgs.runtime-tools}/bin/name "$@"
+  '';
 in {
   systemd.user.services.my-service = hmLib.mkGraphicalUserService {
     description = "My service";
-    execStart = "${myScript}";
+    execStart = "${myWrapper}";
   };
 }
 ```
