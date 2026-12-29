@@ -182,6 +182,7 @@ in
   ++ (with pkgs; [
     bash
     curl
+    dix
     git
     neovim
     nodejs_22
