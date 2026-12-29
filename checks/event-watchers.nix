@@ -3,7 +3,6 @@
   event-watchers =
     pkgs.runCommand "event-watchers-tests"
       {
-        LID_MONITOR_SCRIPT = ../modules/hardware/fprintd/lid-monitor.sh;
         POWER_PROFILE_AUTO_SWITCH_SCRIPT = ../modules/hardware/power-profile-auto-switch.sh;
         nativeBuildInputs = [
           pkgs.bash

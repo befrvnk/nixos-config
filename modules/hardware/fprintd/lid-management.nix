@@ -12,9 +12,8 @@ let
         pkgs.glib
         pkgs.systemd
       ]
-    }"
-
-    ${builtins.readFile ./lid-monitor.sh}
+    }:$PATH"
+    exec ${pkgs.runtime-tools}/bin/fprintd-lid-monitor "$@"
   '';
 in
 # Only enable lid management on hosts that have fingerprint readers
