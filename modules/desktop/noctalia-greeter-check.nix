@@ -81,6 +81,6 @@ pkgs.runCommand "noctalia-greeter-check"
     nativeBuildInputs = [ pkgs.bash ];
   }
   ''
-    ${pkgs.python3}/bin/python3 -B ${./test-greeter.py}
+    ${pkgs.runtime-tools}/bin/check-noctalia-greeter
     touch $out
   ''
