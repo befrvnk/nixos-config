@@ -34,9 +34,9 @@ func (e *ExitError) Error() string {
 
 // Package-level seams overridden in unit tests.
 var (
-	lookupEnv          = os.LookupEnv
-	getUID             = os.Getuid
-	errOut io.Writer   = os.Stderr
+	lookupEnv           = os.LookupEnv
+	getUID              = os.Getuid
+	errOut    io.Writer = os.Stderr
 
 	notify = func(summary, body string) error {
 		return exec.Command("notify-send", "-t", "5000", "-i", "dialog-warning", summary, body).Run()

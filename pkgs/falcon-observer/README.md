@@ -93,13 +93,13 @@ IT or CrowdStrike support personnel.
 
 ## Reporting
 
-Completed sessions are aggregated by `scripts/falcon-report.sh` from the repo
-root. The summaries are root-only, so run it with sudo:
+Completed sessions are aggregated by `falcon-report` (from `runtime-tools`,
+`tools/falconreport`). The summaries are root-only, so run it with sudo:
 
 ```bash
-sudo bash scripts/falcon-report.sh
-sudo bash scripts/falcon-report.sh --continuous --minutes 60
-sudo bash scripts/falcon-report.sh --output /tmp/falcon-report.md
+sudo falcon-report
+sudo falcon-report --continuous --minutes 60
+sudo falcon-report --output /tmp/falcon-report.md
 ```
 
 The report lists per-session baseline/build Falcon CPU, CPU and read

@@ -21,8 +21,8 @@ const (
 
 // Package-level seams overridden in unit tests.
 var (
-	lookupEnv  = os.LookupEnv
-	httpClient = &http.Client{}
+	lookupEnv            = os.LookupEnv
+	httpClient           = &http.Client{}
 	stdout     io.Writer = os.Stdout
 
 	nixEvalOutPath = func(ctx context.Context, acceptFlakeConfig bool, ref string) (string, error) {

@@ -185,11 +185,11 @@ func TestPublishUploadsNARBeforeNarinfoAndWritesSummary(t *testing.T) {
 	up := newMockCache(t, map[string]bool{"dep.narinfo": true})
 
 	overridePublishSeams(t, map[string]string{
-		"R2_ACCOUNT_ID":        "acct",
-		"R2_ACCESS_KEY_ID":     "key",
-		"R2_SECRET_ACCESS_KEY": "secret",
+		"R2_ACCOUNT_ID":         "acct",
+		"R2_ACCESS_KEY_ID":      "key",
+		"R2_SECRET_ACCESS_KEY":  "secret",
 		"NIX_CACHE_SIGNING_KEY": "nix-cache:deadbeef",
-		"GITHUB_STEP_SUMMARY":  ghSummary,
+		"GITHUB_STEP_SUMMARY":   ghSummary,
 	})
 	nixEvalOutPath = func(context.Context, bool, string) (string, error) {
 		return "/nix/store/app-1.0", nil
@@ -245,9 +245,9 @@ func TestPublishFailsWhenStagedNARMissing(t *testing.T) {
 	r2 := newMockCache(t, map[string]bool{})
 	up := newMockCache(t, map[string]bool{})
 	overridePublishSeams(t, map[string]string{
-		"R2_ACCOUNT_ID":        "acct",
-		"R2_ACCESS_KEY_ID":     "key",
-		"R2_SECRET_ACCESS_KEY": "secret",
+		"R2_ACCOUNT_ID":         "acct",
+		"R2_ACCESS_KEY_ID":      "key",
+		"R2_SECRET_ACCESS_KEY":  "secret",
 		"NIX_CACHE_SIGNING_KEY": "nix-cache:deadbeef",
 	})
 	nixEvalOutPath = func(context.Context, bool, string) (string, error) { return "/nix/store/app-1.0", nil }

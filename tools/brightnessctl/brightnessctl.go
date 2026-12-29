@@ -32,10 +32,10 @@ func (e *ExitError) Unwrap() error { return e.Err }
 
 // Package-level seams overridden in unit tests.
 var (
-	lookupEnv      = os.LookupEnv
-	out io.Writer  = os.Stdout
-	afterDDCUnlock = func() {}
-	afterDDCLock   = func() {}
+	lookupEnv                = os.LookupEnv
+	out            io.Writer = os.Stdout
+	afterDDCUnlock           = func() {}
+	afterDDCLock             = func() {}
 
 	runBrightnessSet = func(step string) error {
 		return exec.Command("brightnessctl", "-q", "set", step).Run()

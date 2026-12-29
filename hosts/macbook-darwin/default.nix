@@ -123,6 +123,7 @@ in
     curl
     falconObserver
     git
+    runtime-tools
     vim
     wget
   ];

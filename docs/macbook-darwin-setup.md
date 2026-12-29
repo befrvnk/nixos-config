@@ -218,8 +218,8 @@ Sensitive output is root-only under `/var/log/falcon-observer`:
 sudo launchctl print system/dev.befrvnk.falcon-observer
 sudo tail -f /var/log/falcon-observer/daemon.log
 sudo find /var/log/falcon-observer -maxdepth 2 -type f -print
-sudo bash scripts/falcon-report.sh
-sudo bash scripts/falcon-report.sh --continuous --minutes 60
+sudo falcon-report
+sudo falcon-report --continuous --minutes 60
 ```
 
 If the report finds no sessions, check the job state first. `job state = spawn

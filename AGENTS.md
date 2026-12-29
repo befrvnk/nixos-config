@@ -71,7 +71,7 @@ nixos-config/
 ├── overlays/              # Package modifications
 ├── shared/appearance.nix  # Central font, cursor, and TTY palette definitions
 ├── scripts/               # Maintenance and update scripts
-├── tools/                 # Go runtime helpers and all event-driven watchers
+├── tools/                 # Go runtime helpers, event watchers, and CI/reporting tools
 └── docs/                  # Detailed guides
 ```
 

@@ -163,8 +163,7 @@ shared/
 ```text
 scripts/
 ├── flake-update.sh            # Shared runner for `flake-update` (devenv + daily CI)
-├── update-*.sh                # Package update scripts called by `flake-update.sh`
-└── falcon-report.sh           # Falcon observer session report
+└── update-*.sh                # Package update scripts called by `flake-update.sh`
 ```
 
 ## Flake Outputs and Checks
