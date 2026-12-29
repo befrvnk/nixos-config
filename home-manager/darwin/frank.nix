@@ -6,7 +6,7 @@
 # Key differences from NixOS:
 # - No Stylix theming (macOS uses system appearance)
 # - No Wayland compositor
-# - No Linux-specific services (Noctalia, battery-notifications, etc.)
+# - No Linux-specific services (Noctalia, audio-idle-inhibit, etc.)
 # - No systemd user services
 
 { inputs, hostConfig, ... }:

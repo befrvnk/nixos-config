@@ -34,7 +34,7 @@ macOS-specific user configuration. No systemd, no Wayland, no Stylix.
 
 ### No systemd
 - Darwin doesn't have systemd
-- User services from NixOS don't apply (audio-keep-alive, battery-notifications, etc.)
+- User services from NixOS don't apply (audio-idle-inhibit, umbriel-power-mode, etc.)
 - macOS equivalents would use launchd, but most aren't needed
 - Check services: `launchctl list`, `launchctl print gui/<uid>/<service>`
 

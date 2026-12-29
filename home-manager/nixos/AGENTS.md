@@ -386,8 +386,7 @@ Existing tuned Framework profiles are retained; do not enable power-profiles-dae
   reconciliation can stop PartOf dependents while the shell's restart is cancelled,
   so the started hook alone cannot recover it. Never restart the shell to fix this.
 - Noctalia owns notifications and system-battery warnings (20%, native 5%/2% escalation).
-  Dunst and `battery-notifications` are not imported; keep those inactive while native
-  warnings are enabled. The old full-charge toast is not retained. Other managers remain.
+  Dunst is not imported and the legacy `battery-notifications` module has been removed; Noctalia owns native warnings. The old full-charge toast is not retained. Other managers remain.
 - `noctalia/battery-warning-no-spam.patch` (checked by `checks.<system>.noctalia-battery-warning`)
   stops the two upstream repeat sources: startup no longer repeats the configured low level
   (critical 5%/2% still notify), and charging/unknown charge states suppress without re-arming
@@ -483,7 +482,6 @@ Existing tuned Framework profiles are retained; do not enable power-profiles-dae
 | `android/` | Emulator environment variables |
 | `1password-session/` | Lock 1Password's SSH keys on suspend (auto-lock stays off) |
 | `1password-app.nix` | Launch the 1Password app in the initial user namespace (CLI integration requirement) |
-| `battery-notifications/` | Legacy warning monitor (inactive; Noctalia owns alerts) |
 | `profile-sync-daemon.nix` | Browser profile sync |
 | `vicinae.nix` | Application launcher |
 | `packages.nix` | User packages (GUI apps, dev tools) |
