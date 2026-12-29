@@ -61,12 +61,18 @@ config in place while preserving playlist assignments and filled-in custom field
 
 To enable automatic syncing, create a Sanctum API token at
 `http://192.168.178.71:4567/settings/api-tokens` and add it to `/var/lib/larapaper/env`
-on `hermi`:
+on `hermi` with `sudoedit`, which keeps it out of shell history:
 
 ```bash
-printf 'LARAPAPER_API_TOKEN=%s\n' 'REPLACE_WITH_API_TOKEN' | sudo tee -a /var/lib/larapaper/env >/dev/null
+sudoedit /var/lib/larapaper/env   # add: LARAPAPER_API_TOKEN=<token>
 sudo systemctl restart larapaper-sync-plugins
 ```
+
+The token can import plugin templates that LaraPaper compiles to PHP, so keep
+it in the root-only env file (LaraPaper itself also receives it via
+`--env-file`). The sync script hands the `Authorization` header to `curl` on
+stdin (`-H @-`) instead of its command line, which every local user could read
+from `/proc/<pid>/cmdline`; `checks.<system>.hermi-larapaper` enforces this.
 
 *(If `LARAPAPER_API_TOKEN` is unset, `larapaper-sync-plugins.service` logs a notice
 and exits cleanly so deploys never fail during initial bootstrap.)*

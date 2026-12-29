@@ -61,7 +61,31 @@ in
         && pluginSyncService.RestrictNamespaces
       )
       "hermi LaraPaper must listen on port 4567 without colliding with OpenChamber, expose lp-weather-dwd only to podman0 on port 4568 with systemd hardening, sync declarative plugins with hardening, load secrets from /var/lib/larapaper/env, omit --init for s6-overlay PID 1, set memory/shm guardrails, and enable daily SQLite backups";
+    # Other local users can read every process's argv via /proc/<pid>/cmdline.
+    # Run the plugin sync against a fake curl that records its argv and stdin.
     pkgs.runCommand "hermi-larapaper-check" { } ''
+      mkdir bin
+      cat > bin/curl <<'EOF'
+      #!${pkgs.runtimeShell}
+      printf '%s\n' "$@" >> "$NIX_BUILD_TOP/curl-argv"
+      case " $* " in
+        *" -w "*) printf 200 ;;
+        *) cat >> "$NIX_BUILD_TOP/curl-stdin" ;;
+      esac
+      EOF
+      chmod +x bin/curl
+
+      token='1|hermi-check-token'
+      PATH="$PWD/bin:$PATH" LARAPAPER_API_TOKEN="$token" \
+        ${pkgs.runtimeShell} ${../hosts/hermi/scripts/sync-larapaper-plugins.sh} 1=/plugin.zip
+      if grep -qF "$token" curl-argv; then
+        echo "sync-larapaper-plugins.sh must not pass LARAPAPER_API_TOKEN in curl's argv" >&2
+        exit 1
+      fi
+      if ! grep -qF "Authorization: Bearer $token" curl-stdin; then
+        echo "sync-larapaper-plugins.sh must send the Authorization header to curl on stdin" >&2
+        exit 1
+      fi
       touch $out
     '';
 

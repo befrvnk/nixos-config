@@ -27,11 +27,14 @@ for spec in "$@"; do
   trmnlp_id="${spec%%=*}"
   zip_path="${spec#*=}"
   echo "Syncing LaraPaper plugin ${trmnlp_id} from ${zip_path}..."
+  # Feed the token header on stdin from a here-string (a bash builtin) so it
+  # never appears in any process's argv, i.e. /proc/<pid>/cmdline.
   curl -fsS -o /dev/null -X POST \
-    -H "Authorization: Bearer ${LARAPAPER_API_TOKEN}" \
+    -H @- \
     -H "Accept: application/json" \
     -F "file=@${zip_path};type=application/zip" \
-    "${base_url}/api/plugin_settings/${trmnlp_id}/archive"
+    "${base_url}/api/plugin_settings/${trmnlp_id}/archive" \
+    <<<"Authorization: Bearer ${LARAPAPER_API_TOKEN}"
 done
 
 echo "Synced $# LaraPaper plugin(s)."
