@@ -18,12 +18,17 @@ func AllSuites() []Suite {
 	return []Suite{
 		{Name: "atuin_nushell", Run: runAtuinNushell},
 		{Name: "bar_style", Run: runBarStyle},
+		{Name: "emacs_theme", Run: runEmacsTheme},
+		{Name: "ghostty_theme", Run: runGhosttyTheme},
 		{Name: "gtk_theme", Run: runGtkTheme},
 		{Name: "gtksourceview_theme", Run: runGtkSourceviewTheme},
 		{Name: "lockscreen_policy", Run: runLockscreenPolicy},
+		{Name: "nushell_theme", Run: runNushellTheme},
 		{Name: "osd_controls", Run: runOSDControls},
 		{Name: "overview_ensure", Run: runOverviewEnsure},
 		{Name: "qt_theme", Run: runQtTheme},
+		{Name: "starship_theme", Run: runStarshipTheme},
+		{Name: "vicinae_theme", Run: runVicinaeTheme},
 		{Name: "wallpaper_mode", Run: runWallpaperMode},
 		{Name: "xresources_theme", Run: runXresourcesTheme},
 	}
