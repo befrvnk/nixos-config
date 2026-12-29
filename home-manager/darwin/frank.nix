@@ -4,7 +4,7 @@
 # Linux-specific modules (Wayland, systemd services, etc.) are excluded.
 #
 # Key differences from NixOS:
-# - No Stylix theming (macOS uses system appearance)
+# - No Noctalia theming (macOS uses system appearance)
 # - No Wayland compositor
 # - No Linux-specific services (Noctalia, audio-idle-inhibit, etc.)
 # - No systemd user services
