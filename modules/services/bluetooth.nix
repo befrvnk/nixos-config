@@ -6,12 +6,10 @@ let
       lib.makeBinPath [
         pkgs.bluez
         pkgs.coreutils
-        pkgs.gnugrep
         pkgs.upower
       ]
-    }"
-
-    ${builtins.readFile ./bluetooth-auto-on-ac.sh}
+    }:$PATH"
+    exec ${pkgs.runtime-tools}/bin/bluetooth-auto-on-ac "$@"
   '';
 in
 {
