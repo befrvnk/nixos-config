@@ -42,7 +42,8 @@ mode 0400). It never exists in plaintext on disk.
 
 ### Identity
 
-`/var/lib/agenix/framework.key` is a root-only age identity, created once per
+`/var/lib/agenix/framework.key` is a hybrid post-quantum (`ML-KEM-768 + X25519`,
+`age1pq1...`) root-only age identity (default in `age` 1.4+), created once per
 machine. It is not an SSH host key, so enabling `sshd` is not required.
 
 Create it once on a fresh install. If `$XDG_RUNTIME_DIR/framework.age-key`
@@ -52,8 +53,8 @@ normal terminal, not an agent session:
 
 ```nu
 let key = $"($env.XDG_RUNTIME_DIR)/framework.age-key"
-nix shell nixpkgs#age -c age-keygen -o $key
-nix shell nixpkgs#age -c age-keygen -y $key
+nix shell --inputs-from . nixpkgs#age -c age-keygen -o $key
+nix shell --inputs-from . nixpkgs#age -c age-keygen -y $key
 sudo mkdir -p -m 0700 /var/lib/agenix
 sudo install -m 0400 -o root -g root $key /var/lib/agenix/framework.key
 rm $key
@@ -65,9 +66,10 @@ before the next switch.
 ### Rotating the agent key
 
 1. Generate a new key with `ssh-keygen -t ed25519 -N ""` in tmpfs.
-2. Encrypt it: `age -r <framework-age-pubkey> -o secrets/agent-signing.age <key>`.
-3. Replace the public key in `home-manager/shared/git.nix`.
-4. Delete the plaintext key, rebuild, and remove the old key from GitHub.
+2. Encrypt it: `nix shell --inputs-from . nixpkgs#age -c age -r <framework-age-pubkey> -o secrets/agent-signing.age <key>`.
+3. Verify post-quantum encryption: `nix shell --inputs-from . nixpkgs#age -c age-inspect secrets/agent-signing.age` (confirm recipient type `mlkem768x25519`).
+4. Replace the public key in `home-manager/shared/git.nix`.
+5. Delete the plaintext key, rebuild, and remove the old key from GitHub.
 
 ## GitHub
 
