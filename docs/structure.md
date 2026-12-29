@@ -187,8 +187,9 @@ calls `hermi-publish.yml` to push the `hermi` closure delta and
 targets) to push compiled open-source packages to `https://nix-cache.befrvnk.dev`
 (see `docs/r2-binary-cache.md`). `.github/workflows/flake-update.yml` runs
 `scripts/flake-update.sh` daily at 21:37 UTC (and on manual dispatch), verifies
-the resulting patch through `build-check.yml`, commits to `main` only if all
-checks pass, and then publishes the `hermi` closure delta and packages to the same R2 cache.
+the resulting patch through `build-check.yml`, publishes the `hermi` closure
+from that patch to the same R2 cache, and only then commits to `main` and
+publishes the package cache.
 
 ## Configuration Flow
 

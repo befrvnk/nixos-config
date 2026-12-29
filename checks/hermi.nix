@@ -66,6 +66,9 @@ in
     '';
 
   hermi-autoupgrade =
+    assert pkgs.lib.assertMsg (
+      hermi.system.configurationRevision == null
+    ) "hermi must not embed the Git revision: flake-update publishes the system before committing";
     assert pkgs.lib.assertMsg
       (
         autoUpgrade.enable

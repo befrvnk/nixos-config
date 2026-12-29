@@ -58,19 +58,24 @@ overnight:
    `.github/workflows/flake-update.yml` updates `flake.lock` and
    `pkgs/openchamber/package.nix`, then calls `.github/workflows/build-check.yml`,
    whose `hermi-check` job builds `nixosConfigurations.hermi.config.system.build.toplevel`
-   natively on `ubuntu-24.04-arm` without secrets. GitHub can start scheduled
-   runs hours late; if the publish has not finished by 05:00, `hermi` either
-   stays on the previous published commit or aborts on the cache miss and
-   retries the next night.
+   natively on `ubuntu-24.04-arm` without secrets. GitHub has started runs
+   3h22m to 6h18m late, so the schedule alone cannot guarantee a publish
+   before the Pi pulls.
 2. **Signed cache publish (`main` only, after CI passes)**:
-   After `flake-update.yml` pushes to `main`, or after `linux-checks` and
-   `hermi-check` pass in `build-check.yml` for a manual push to `main`,
-   `.github/workflows/hermi-publish.yml` builds the `hermi` toplevel on
-   `ubuntu-24.04-arm` inside the `main`-only GitHub Environment
+   `flake-update.yml` calls `.github/workflows/hermi-publish.yml` with the
+   same base SHA and `update.patch` that passed verification. It builds the
+   `hermi` toplevel on `ubuntu-24.04-arm` inside the `main`-only GitHub Environment
    `nix-cache-publish`, signs the runtime closure with `NIX_CACHE_SIGNING_KEY`,
    and pushes only paths missing from `cache.nixos.org` and
    `nixos-raspberrypi.cachix.org` to `https://nix-cache.befrvnk.dev` (see
-   `docs/r2-binary-cache.md`).
+   `docs/r2-binary-cache.md`). Only then does `flake-update.yml` commit to
+   `main`. `system.configurationRevision` stays `null` so the commit SHA
+   does not change the published system path. If CI runs late or publishing
+   fails, the Pi still sees the previous `main`.
+
+   Manual pushes to `main` still publish **after** `linux-checks` and
+   `hermi-check` pass. A pull between the push and publication can miss the
+   cache and abort; the Pi retries the next night.
 3. **Nightly pull on `hermi` (`05:00` `Europe/Berlin`, + up to 15 min jitter)**:
    `system.autoUpgrade` evaluates `github:befrvnk/nixos-config#hermi` with
    `--refresh --option max-jobs 0` and `accept-flake-config = false`, fetching

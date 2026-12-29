@@ -2,9 +2,8 @@ name: Daily Flake Update
 
 on:
   schedule:
-    # 21:37 UTC (22:37 CET / 23:37 CEST). GitHub delays top-of-hour schedules
-    # under load (01:00 runs started ~6 h late), so use an off-hour minute and
-    # leave hours of slack before hermi's 05:00 Europe/Berlin auto-upgrade.
+    # 21:37 UTC (22:37 CET / 23:37 CEST). Starts have slipped by up to 6h18m,
+    # so publish hermi before advancing main rather than racing its 05:00 pull.
     - cron: "37 21 * * *"
   workflow_dispatch:
 
@@ -97,8 +96,19 @@ jobs:
       ref: ${{ needs.update.outputs.base-sha }}
       patch-artifact: flake-update
 
-  commit:
+  publish-hermi:
     needs: [update, verify]
+    if: needs.update.outputs.changed == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/hermi-publish.yml
+    with:
+      ref: ${{ needs.update.outputs.base-sha }}
+      patch-artifact: flake-update
+    secrets: inherit
+
+  commit:
+    needs: [update, publish-hermi]
     if: needs.update.outputs.changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -150,16 +160,6 @@ jobs:
 
           echo "pushed=true" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-
-  publish-hermi:
-    needs: [update, verify, commit]
-    if: needs.commit.outputs.pushed == 'true'
-    permissions:
-      contents: read
-    uses: ./.github/workflows/hermi-publish.yml
-    with:
-      ref: ${{ needs.commit.outputs.sha }}
-    secrets: inherit
 
   publish-r2:
     needs: [update, verify, commit]
