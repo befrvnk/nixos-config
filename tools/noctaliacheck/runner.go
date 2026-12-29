@@ -29,8 +29,11 @@ func AllSuites() []Suite {
 		{Name: "qt_theme", Run: runQtTheme},
 		{Name: "starship_theme", Run: runStarshipTheme},
 		{Name: "vicinae_theme", Run: runVicinaeTheme},
+		{Name: "vscode_theme", Run: runVscodeTheme},
 		{Name: "wallpaper_mode", Run: runWallpaperMode},
 		{Name: "xresources_theme", Run: runXresourcesTheme},
+		{Name: "zed_theme", Run: runZedTheme},
+		{Name: "zen_theme", Run: runZenTheme},
 	}
 }
 
