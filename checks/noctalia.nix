@@ -182,6 +182,7 @@
             userUnits = builtins.attrNames home.systemd.user.services;
           }
         );
+        WALLPAPER_MODE_TEMPLATE = ../home-manager/nixos/noctalia/wallpaper-mode.sh;
         QT5_PROBE = "${probe "5" qt5}/bin/probe";
         QT6_PROBE = "${probe "6" qt6}/bin/probe";
         QT5_PLUGIN_PATH = "${pkgs.libsForQt5.qt5ct}/${qt5.qtPluginPrefix}:${qt5}/${qt5.qtPluginPrefix}";
@@ -339,6 +340,7 @@
         ];
       }
       ''
+        ${pkgs.runtime-tools}/bin/check-noctalia-overview
         ${pkgs.python3}/bin/python3 -B -m unittest discover \
           -s ${../home-manager/nixos/noctalia} -p 'test_*.py'
         touch $out
