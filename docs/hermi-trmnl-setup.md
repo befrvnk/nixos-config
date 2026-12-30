@@ -58,13 +58,15 @@ config in place while preserving playlist assignments and filled-in custom field
   MIT-licensed `lucaspimentel/trmnl-plugins`).
 - **MVG – Munich Public Transport (`37373`, for TRMNL OG):** Stored under
   `hosts/hermi/trmnl-plugins/mvg-munich/`.
-- **Cloudflare Website Stats (`cf-stats`, for Kindle Voyage Portrait):** Stored
-  under `hosts/hermi/trmnl-plugins/cf-stats/` (with `sample-data.json` stripped
-  from the synced ZIP), polling `https://{{ website }}/stats.json` (published
-  nightly by `sidera`; no Cloudflare API token or adapter service is needed on
-  `hermi`). Select the **Website** (`lvma.app`, `paperzine.app`, or
-  `bruno-on-tour.de`) in LaraPaper's recipe settings and use **▾ → Duplicate
-  Plugin** to create one screen per site.
+- **Cloudflare Website Stats (`cf-stats`):** Stored under
+  `hosts/hermi/trmnl-plugins/cf-stats/` (with `sample-data.json` stripped from
+  the synced ZIP), adapting automatically between portrait (Kindle Voyage) and
+  landscape (TRMNL X, TRMNL OG, Kindle Voyage landscape). It polls
+  `https://{{ website }}/stats.json` (published nightly by `sidera`; no
+  Cloudflare API token or adapter service is needed on `hermi`). Select the
+  **Website** (`lvma.app`, `paperzine.app`, or `bruno-on-tour.de`) in
+  LaraPaper's recipe settings and use **▾ → Duplicate Plugin** to create one
+  screen per site.
 
 To enable automatic syncing, create a Sanctum API token at
 `http://192.168.178.71:4567/settings/api-tokens` and add it to `/var/lib/larapaper/env`

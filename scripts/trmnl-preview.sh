@@ -248,6 +248,10 @@ render_plugin_by_name() {
 
   local out_file="${out_override:-${repo_root}/screenshots/trmnl/${name}.png}"
   render_one "$name" "$target_device" "$data_file" "$out_file"
+
+  if [ "$name" = "cf-stats" ] && [ -z "$device" ] && [ -z "$out_override" ]; then
+    render_one "$name" "kindle-voyage" "$data_file" "${repo_root}/screenshots/trmnl/${name}-landscape.png"
+  fi
 }
 
 if [ "$plugin" = "all" ]; then

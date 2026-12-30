@@ -319,6 +319,197 @@ body {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+@media (min-aspect-ratio: 1/1) {
+  .cfs {
+    padding: 3cqh 3cqw 2.8cqh;
+    display: grid;
+    grid-template-columns: 1.48fr 1fr;
+    grid-template-rows: auto 1fr 1fr;
+    column-gap: 2.4cqw;
+    row-gap: 0;
+  }
+
+  .cfs-header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    padding-bottom: 1.8cqh;
+  }
+
+  .cfs-header-left {
+    gap: 0.35cqh;
+  }
+
+  .cfs-kicker {
+    font-size: min(2.15cqh, 1.35cqw);
+  }
+
+  .cfs-site {
+    font-size: min(5.6cqh, 3.8cqw);
+  }
+
+  .cfs-updated {
+    font-size: min(2.25cqh, 1.45cqw);
+  }
+
+  .cfs-section {
+    min-height: 0;
+    padding: 2cqh 0 1.8cqh;
+    border-bottom: 1.5px solid #999;
+  }
+
+  .cfs-section-head {
+    margin-bottom: 1.1cqh;
+  }
+
+  .cfs-section-meta {
+    font-size: min(2.15cqh, 1.35cqw);
+  }
+
+  .cfs-section-hourly {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .cfs-section-daily {
+    grid-column: 1;
+    grid-row: 3;
+    padding: 2cqh 0 0;
+    border-bottom: none;
+  }
+
+  .cfs-kpis {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 1.6cqh;
+    padding: 2cqh 0 1.8cqh 2.4cqw;
+    border-left: 1.5px solid #999;
+    border-bottom: 1.5px solid #999;
+    min-height: 0;
+  }
+
+  .cfs-card {
+    flex: 1 1 0%;
+    min-height: 0;
+    justify-content: center;
+    gap: 0.55cqh;
+    padding: 1.2cqh 1.6cqw;
+    border-radius: 1.3cqh;
+  }
+
+  .cfs-card-label {
+    font-size: min(2.05cqh, 1.3cqw);
+  }
+
+  .cfs-card-row {
+    gap: 1cqw;
+  }
+
+  .cfs-card-value {
+    font-size: min(7.6cqh, 4.9cqw);
+  }
+
+  .cfs-delta {
+    font-size: min(2.25cqh, 1.45cqw);
+    padding: 0.35cqh 0.9cqw;
+  }
+
+  .cfs-card-sub {
+    font-size: min(2.2cqh, 1.4cqw);
+    white-space: nowrap;
+  }
+
+  .cfs-section-countries {
+    grid-column: 2;
+    grid-row: 3;
+    border-left: 1.5px solid #999;
+    border-bottom: none;
+    padding: 2cqh 0 0 2.4cqw;
+  }
+
+  .cfs-bars {
+    gap: 1.2cqw;
+    padding-top: 0.3cqh;
+  }
+
+  .cfs-bar-col {
+    gap: 0.7cqh;
+  }
+
+  .cfs-bar-num {
+    font-size: min(2.35cqh, 1.5cqw);
+  }
+
+  .cfs-bar-rect {
+    width: 68%;
+    min-height: 6px;
+    border-radius: 0.65cqh 0.65cqh 0.2cqh 0.2cqh;
+  }
+
+  .cfs-bar-day {
+    font-size: min(2.25cqh, 1.45cqw);
+  }
+
+  .cfs-country-list {
+    flex: 1 1 0%;
+    min-height: 0;
+    justify-content: space-between;
+    gap: 0.8cqh;
+  }
+
+  .cfs-country-row {
+    grid-template-columns: 4.6cqh minmax(0, 1.15fr) minmax(0, 0.85fr) 6.2cqh;
+    gap: 0.9cqw;
+  }
+
+  .cfs-country-code {
+    font-size: min(2.1cqh, 1.35cqw);
+    border-radius: 0.45cqh;
+    padding: 0.25cqh 0;
+  }
+
+  .cfs-country-name {
+    font-size: min(2.35cqh, 1.5cqw);
+  }
+
+  .cfs-country-track {
+    height: 1.45cqh;
+    min-height: 8px;
+  }
+
+  .cfs-country-pct {
+    font-size: min(2.3cqh, 1.45cqw);
+  }
+}
+
+.screen--1bit .cfs-kicker,
+.screen--1bit .cfs-updated,
+.screen--1bit .cfs-card-label,
+.screen--1bit .cfs-card-sub,
+.screen--1bit .cfs-section-meta,
+.screen--1bit .cfs-bar-num,
+.screen--1bit .cfs-bar-day {
+  color: #000;
+}
+
+.screen--1bit .cfs-kpis,
+.screen--1bit .cfs-section,
+.screen--1bit .cfs-section-countries {
+  border-color: #000;
+}
+
+.screen--1bit .cfs-country-code,
+.screen--1bit .cfs-delta-down {
+  background: #fff;
+  border-color: #000;
+}
+
+.screen--1bit .cfs-country-track {
+  background: #fff;
+  border-color: #000;
+}
 </style>
 
 {% assign max_daily = 1 %}
@@ -435,8 +626,8 @@ body {
     var h = Math.round(el.clientHeight);
     if (w < 40 || h < 40) return;
 
-    var axisFont = Math.max(12, Math.round(h * 0.09));
-    var lineW = Math.max(3, Math.round(h * 0.02));
+    var axisFont = Math.max(11, Math.min(Math.round(h * 0.1), Math.round(w * 0.03)));
+    var lineW = Math.max(2, Math.min(Math.round(h * 0.02), Math.round(w * 0.006)));
 
     Highcharts.chart(el, {
       chart: {

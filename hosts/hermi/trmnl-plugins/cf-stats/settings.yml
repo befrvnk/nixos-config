@@ -11,7 +11,7 @@ polling_headers: ''
 polling_body: ''
 id: cf-stats
 name: Cloudflare Website Stats
-description: 24h and 7-day visitor analytics from Cloudflare Zone HTTP Analytics, designed for portrait Kindle Voyage.
+description: 24h and 7-day visitor analytics from Cloudflare Zone HTTP Analytics, responsive across portrait and landscape screens.
 refresh_interval: 60
 custom_fields:
 - keyname: website
