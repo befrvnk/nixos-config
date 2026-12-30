@@ -1,0 +1,59 @@
+{
+  "site": "lvma.app",
+  "source": "HTTP Analytics",
+  "updated_at": "18:15",
+  "last_24h": {
+    "visitors": 342,
+    "delta_pct": 12,
+    "page_views": 268,
+    "requests": 1940
+  },
+  "last_7d": {
+    "visitors": 2139,
+    "delta_pct": 18,
+    "page_views": 1726,
+    "requests": 12984
+  },
+  "hourly": [
+    { "label": "19h", "visitors": 14 },
+    { "label": "20h", "visitors": 18 },
+    { "label": "21h", "visitors": 22 },
+    { "label": "22h", "visitors": 15 },
+    { "label": "23h", "visitors": 9 },
+    { "label": "00h", "visitors": 7 },
+    { "label": "01h", "visitors": 5 },
+    { "label": "02h", "visitors": 4 },
+    { "label": "03h", "visitors": 4 },
+    { "label": "04h", "visitors": 6 },
+    { "label": "05h", "visitors": 8 },
+    { "label": "06h", "visitors": 11 },
+    { "label": "07h", "visitors": 16 },
+    { "label": "08h", "visitors": 21 },
+    { "label": "09h", "visitors": 27 },
+    { "label": "10h", "visitors": 24 },
+    { "label": "11h", "visitors": 19 },
+    { "label": "12h", "visitors": 23 },
+    { "label": "13h", "visitors": 26 },
+    { "label": "14h", "visitors": 31 },
+    { "label": "15h", "visitors": 28 },
+    { "label": "16h", "visitors": 25 },
+    { "label": "17h", "visitors": 22 },
+    { "label": "18h", "visitors": 19 }
+  ],
+  "daily": [
+    { "label": "Wed", "visitors": 298, "page_views": 241, "is_today": false },
+    { "label": "Thu", "visitors": 274, "page_views": 215, "is_today": false },
+    { "label": "Fri", "visitors": 338, "page_views": 284, "is_today": false },
+    { "label": "Sat", "visitors": 261, "page_views": 209, "is_today": false },
+    { "label": "Sun", "visitors": 294, "page_views": 236, "is_today": false },
+    { "label": "Mon", "visitors": 332, "page_views": 273, "is_today": false },
+    { "label": "Today", "visitors": 342, "page_views": 268, "is_today": true }
+  ],
+  "countries": [
+    { "code": "DE", "name": "Germany", "share_pct": 46 },
+    { "code": "US", "name": "United States", "share_pct": 24 },
+    { "code": "GB", "name": "United Kingdom", "share_pct": 11 },
+    { "code": "AT", "name": "Austria", "share_pct": 8 },
+    { "code": "CH", "name": "Switzerland", "share_pct": 5 }
+  ]
+}

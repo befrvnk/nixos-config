@@ -6,7 +6,7 @@ repo_root="$(cd "${script_dir}/.." && pwd)"
 
 usage() {
   cat <<'EOF'
-Usage: trmnl-preview [lp-weather|mvg-munich|all|<plugin>] [--device x|og|kindle-voyage] [--data file.json] [--out file.png]
+Usage: trmnl-preview [lp-weather|mvg-munich|cf-stats|all|<plugin>] [--device x|og|kindle-voyage|kindle-voyage-portrait] [--data file.json] [--out file.png]
 
 Renders TRMNL plugin Liquid templates locally via Ruby Liquid + headless Chromium + ImageMagick
 and writes PNG previews into screenshots/trmnl/ (or --out).
@@ -132,6 +132,15 @@ fetch_mvg_data() {
     -o "$out_json"
 }
 
+fetch_cf_stats_data() {
+  local out_json="$1"
+  local sample_file="${repo_root}/hosts/hermi/trmnl-plugins/cf-stats/sample-data.json"
+  if ! curl -fsS "https://lvma.app/stats.json" -o "$out_json"; then
+    echo "Warning: failed to fetch https://lvma.app/stats.json; falling back to sample-data.json" >&2
+    cp "$sample_file" "$out_json"
+  fi
+}
+
 render_one() {
   local name="$1"
   local target_device="$2"
@@ -164,8 +173,14 @@ render_one() {
       variant="amazon_kindle_paperwhite_7th_gen"
       color_depth="4bit"
       ;;
+    kindle-voyage-portrait|kindle-portrait)
+      width=1072
+      height=1448
+      variant="kindle_voyage_portrait"
+      color_depth="4bit"
+      ;;
     *)
-      echo "Unsupported device '${target_device}' (use x, og, or kindle-voyage)" >&2
+      echo "Unsupported device '${target_device}' (use x, og, kindle-voyage, or kindle-voyage-portrait)" >&2
       exit 1
       ;;
   esac
@@ -207,6 +222,7 @@ render_plugin_by_name() {
     case "$name" in
       lp-weather) target_device="x" ;;
       mvg-munich) target_device="og" ;;
+      cf-stats) target_device="kindle-voyage-portrait" ;;
       *) target_device="x" ;;
     esac
   fi
@@ -217,9 +233,15 @@ render_plugin_by_name() {
     case "$name" in
       lp-weather) fetch_lp_weather_data "$data_file" ;;
       mvg-munich) fetch_mvg_data "$data_file" ;;
+      cf-stats) fetch_cf_stats_data "$data_file" ;;
       *)
-        echo "No automatic data fetcher for '${name}'; pass --data <file.json>" >&2
-        exit 1
+        local sample_file="${repo_root}/hosts/hermi/trmnl-plugins/${name}/sample-data.json"
+        if [ -f "$sample_file" ]; then
+          cp "$sample_file" "$data_file"
+        else
+          echo "No automatic data fetcher or sample-data.json for '${name}'; pass --data <file.json>" >&2
+          exit 1
+        fi
         ;;
     esac
   fi
@@ -231,6 +253,7 @@ render_plugin_by_name() {
 if [ "$plugin" = "all" ]; then
   render_plugin_by_name "lp-weather"
   render_plugin_by_name "mvg-munich"
+  render_plugin_by_name "cf-stats"
 else
   render_plugin_by_name "$plugin"
 fi

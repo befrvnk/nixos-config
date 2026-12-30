@@ -58,6 +58,12 @@ config in place while preserving playlist assignments and filled-in custom field
   MIT-licensed `lucaspimentel/trmnl-plugins`).
 - **MVG – Munich Public Transport (`37373`, for TRMNL OG):** Stored under
   `hosts/hermi/trmnl-plugins/mvg-munich/`.
+- **Cloudflare Website Stats (`cf-stats-lvma`, `cf-stats-paperzine`, `cf-stats-bruno`, for Kindle Voyage Portrait):**
+  All three are built from the shared template in
+  `hosts/hermi/trmnl-plugins/cf-stats/` (with `sample-data.json` stripped from
+  the synced ZIPs) and poll `https://<domain>/stats.json` directly (published
+  nightly by `sidera`; no Cloudflare API token or adapter service is needed on
+  `hermi`).
 
 To enable automatic syncing, create a Sanctum API token at
 `http://192.168.178.71:4567/settings/api-tokens` and add it to `/var/lib/larapaper/env`
@@ -82,9 +88,10 @@ device-sized screenshots (Ruby Liquid + headless Chromium + ImageMagick) into
 `screenshots/trmnl/`:
 
 ```bash
-trmnl-preview               # renders lp-weather (TRMNL X 1872x1404 4-bit) & mvg-munich (OG 800x480 1-bit)
+trmnl-preview               # renders lp-weather, mvg-munich, and cf-stats
+trmnl-preview cf-stats      # renders portrait Kindle Voyage (1072x1448 4-bit) from live lvma.app/stats.json (sample-data.json fallback)
 trmnl-preview lp-weather    # single plugin (~3s)
-trmnl-preview lp-weather --device kindle-voyage
+trmnl-preview lp-weather --device kindle-voyage-portrait
 ```
 
 ### 2. TRMNL OG (800×480)
@@ -104,19 +111,33 @@ trmnl-preview lp-weather --device kindle-voyage
 3. Assign the **LP Weather (DWD ICON)** playlist and confirm the device uses the
    TRMNL X 1872×1404 4-bit (16-shade) grayscale profile.
 
-### 4. Kindle Voyage + KOReader (1072×1448, 4-bit Grayscale)
+### 4. Kindle Voyage + KOReader (1072×1448 Portrait, 4-bit Grayscale)
 
-1. Create a device in LaraPaper using the **Kindle Paperwhite 7th Gen** profile
-   (exact `1072×1448`, 300 PPI match for the Kindle Voyage) and copy its Device API Key.
-2. Copy `trmnl.koplugin` from [`usetrmnl/trmnl-koreader`](https://github.com/usetrmnl/trmnl-koreader)
-   to `/koreader/plugins/` over USB and restart KOReader.
-3. Open **Tools → TRMNL Display → Configure TRMNL** and set:
+1. In LaraPaper (`/device-models`), create a custom portrait model
+   (`kindle_voyage_portrait`, **Width:** `1072`, **Height:** `1448`,
+   **Rotation:** `0`, `image/png`, `8`-bit / `256` colors, scale factor `1.4`).
+2. Add the Kindle device under `/devices` using its Wi-Fi MAC address
+   (**Menu → Network → Info** in KOReader), assign the portrait model, and pick a
+   local device API token.
+3. Copy `trmnl.koplugin` from [`usetrmnl/trmnl-koreader`](https://github.com/usetrmnl/trmnl-koreader)
+   to `/koreader/plugins/` over USB, put the token into `trmnl.koplugin/apikey.txt`,
+   and restart KOReader.
+4. Open **Tools → TRMNL Display → Configure TRMNL** and set:
    - **Base URL:** `http://192.168.178.71:4567` (no trailing slash or `/api`)
    - **API Key:** the device token from LaraPaper
-   *(If logs report missing auth headers, verify the plugin's `ID` / `Access-Token` headers in `main.lua`.)*
-4. For dashboard battery life: enable **Tools → More tools → Keep alive**, disable
-   **Auto suspend timeout**, set **Frontlight** to `0`, and configure KOReader to turn
-   Wi-Fi on only during refreshes.
+   - **MAC address header name:** `ID`
+5. Assign the `Cloudflare: lvma.app`, `Cloudflare: paperzine.app`, and
+   `Cloudflare: bruno-on-tour.de` screens to the Kindle's playlist (recommended
+   refresh interval: **60 min**, with Sleep Mode overnight).
+6. To prevent sleeping and extend battery life (~1–3 weeks):
+   - Enable **Tools → More tools → Keep alive** (if Amazon's screensaver still
+     triggers, enter `~ds` in the Kindle home search bar before opening KOReader).
+   - Disable **Settings → Device → Auto suspend timeout**.
+   - Set **Frontlight** to `0`.
+   - In **Settings → Network**, uncheck **Wi-Fi connection**, set
+     **Action when Wi-Fi is off** → `turn on`, and
+     **Action when done with Wi-Fi** → `turn off`.
+   - Start with **Tools → TRMNL Display → Start dashboard**.
 
 ## Routine Operations
 

@@ -61,8 +61,11 @@ in
         && pluginSyncService.NoNewPrivileges
         && pluginSyncService.ProtectSystem == "strict"
         && pluginSyncService.RestrictNamespaces
+        && pkgs.lib.hasInfix "cf-stats-lvma=" pluginSyncService.ExecStart
+        && pkgs.lib.hasInfix "cf-stats-paperzine=" pluginSyncService.ExecStart
+        && pkgs.lib.hasInfix "cf-stats-bruno=" pluginSyncService.ExecStart
       )
-      "hermi LaraPaper must listen on port 4567 without colliding with OpenChamber, expose lp-weather-dwd only to podman0 on port 4568 with systemd hardening, sync declarative plugins with hardening, load secrets from /var/lib/larapaper/env, omit --init for s6-overlay PID 1, set memory/shm guardrails, and enable daily SQLite backups";
+      "hermi LaraPaper must listen on port 4567 without colliding with OpenChamber, expose lp-weather-dwd only to podman0 on port 4568 with systemd hardening, sync declarative plugins including all 3 Cloudflare screens with hardening, load secrets from /var/lib/larapaper/env, omit --init for s6-overlay PID 1, set memory/shm guardrails, and enable daily SQLite backups";
     # Other local users can read every process's argv via /proc/<pid>/cmdline.
     # Run the plugin sync against a fake curl that records its argv and stdin.
     pkgs.runCommand "hermi-larapaper-check" { } ''

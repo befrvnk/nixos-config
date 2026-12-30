@@ -1,0 +1,508 @@
+<style>
+.view,
+.layout {
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: 0 !important;
+}
+
+.cfs {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 3.2cqh 5cqw 2.8cqh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #000;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  container-type: size;
+  overflow: hidden;
+}
+
+.cfs-header {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding-bottom: 1.8cqh;
+  border-bottom: 2px solid #111;
+}
+
+.cfs-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45cqh;
+}
+
+.cfs-kicker {
+  font-size: 2cqw;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #444;
+}
+
+.cfs-site {
+  font-size: 5.4cqw;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: #000;
+}
+
+.cfs-updated {
+  font-size: 2.1cqw;
+  font-weight: 500;
+  color: #555;
+  text-align: right;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.cfs-kpis {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3.2cqw;
+  padding: 2.4cqh 0;
+  border-bottom: 1.5px solid #999;
+}
+
+.cfs-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75cqh;
+  padding: 2cqh 3.2cqw;
+  border: 2px solid #222;
+  border-radius: 1.4cqh;
+  background: #fff;
+}
+
+.cfs-card-label {
+  font-size: 2.05cqw;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #444;
+}
+
+.cfs-card-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.2cqw;
+}
+
+.cfs-card-value {
+  font-size: 9.2cqw;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: #000;
+  font-variant-numeric: tabular-nums;
+}
+
+.cfs-delta {
+  font-size: 2.3cqw;
+  font-weight: 700;
+  padding: 0.35cqh 1.3cqw;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cfs-delta-up {
+  background: #111;
+  color: #fff;
+}
+
+.cfs-delta-down {
+  background: #e0e0e0;
+  color: #111;
+  border: 1.5px solid #444;
+}
+
+.cfs-card-sub {
+  font-size: 2.25cqw;
+  font-weight: 500;
+  color: #333;
+  font-variant-numeric: tabular-nums;
+}
+
+.cfs-section {
+  display: flex;
+  flex-direction: column;
+  padding: 2cqh 0 1.8cqh;
+  border-bottom: 1.5px solid #999;
+}
+
+.cfs-section-hourly {
+  flex: 1 1 0%;
+  min-height: 0;
+}
+
+.cfs-section-daily {
+  flex: 1.15 1 0%;
+  min-height: 0;
+}
+
+.cfs-section-countries {
+  flex: 0 0 auto;
+  padding: 2cqh 0 0;
+  border-bottom: none;
+}
+
+.cfs-section-head {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 1.1cqh;
+}
+
+.cfs-section-meta {
+  font-size: 2cqw;
+  font-weight: 500;
+  color: #555;
+  font-variant-numeric: tabular-nums;
+}
+
+.cfs-chart-box {
+  flex: 1 1 0%;
+  min-height: 0;
+  width: 100%;
+}
+
+.cfs-bars {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2.2cqw;
+  align-items: end;
+  padding-top: 0.4cqh;
+}
+
+.cfs-bar-col {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.7cqh;
+}
+
+.cfs-bar-num {
+  font-size: 2.35cqw;
+  font-weight: 600;
+  color: #222;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.cfs-bar-col-today .cfs-bar-num {
+  font-weight: 700;
+  color: #000;
+}
+
+.cfs-bar-slot {
+  flex: 1 1 0%;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.cfs-bar-rect {
+  width: 72%;
+  min-height: 8px;
+  border-radius: 0.65cqh 0.65cqh 0.15cqh 0.15cqh;
+  background: #666;
+  border: 1.5px solid #222;
+  box-sizing: border-box;
+}
+
+.cfs-bar-col-today .cfs-bar-rect {
+  background: #111;
+  border-color: #000;
+}
+
+.cfs-bar-day {
+  font-size: 2.25cqw;
+  font-weight: 500;
+  color: #333;
+  line-height: 1.1;
+}
+
+.cfs-bar-col-today .cfs-bar-day {
+  font-weight: 700;
+  color: #000;
+}
+
+.cfs-country-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1cqh;
+}
+
+.cfs-country-row {
+  display: grid;
+  grid-template-columns: 5.5cqw 29cqw 1fr 8cqw;
+  align-items: center;
+  gap: 1.8cqw;
+}
+
+.cfs-country-code {
+  font-size: 2.1cqw;
+  font-weight: 700;
+  color: #111;
+  background: #e0e0e0;
+  border: 1.5px solid #555;
+  border-radius: 0.45cqh;
+  text-align: center;
+  padding: 0.25cqh 0;
+}
+
+.cfs-country-name {
+  font-size: 2.4cqw;
+  font-weight: 500;
+  color: #111;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cfs-country-track {
+  height: 1.25cqh;
+  min-height: 10px;
+  background: #cccccc;
+  border: 1.5px solid #555;
+  border-radius: 999px;
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.cfs-country-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: #111;
+  border-radius: 999px;
+}
+
+.cfs-country-pct {
+  font-size: 2.35cqw;
+  font-weight: 600;
+  color: #111;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+</style>
+
+{% assign max_daily = 1 %}
+{% for d in daily %}
+  {% if d.visitors > max_daily %}{% assign max_daily = d.visitors %}{% endif %}
+{% endfor %}
+
+{% assign max_hourly = 0 %}
+{% for h in hourly %}
+  {% if h.visitors > max_hourly %}{% assign max_hourly = h.visitors %}{% endif %}
+{% endfor %}
+
+<div class="cfs">
+  <div class="cfs-header">
+    <div class="cfs-header-left">
+      <div class="cfs-kicker">Cloudflare Analytics</div>
+      <div class="cfs-site">{{ site | default: "Website" }}</div>
+    </div>
+    <div class="cfs-updated">
+      {{ source | default: "HTTP Analytics" }}<br />
+      Updated {{ updated_at | default: "--:--" }}
+    </div>
+  </div>
+
+  <div class="cfs-kpis">
+    <div class="cfs-card">
+      <div class="cfs-card-label">Last 24 Hours</div>
+      <div class="cfs-card-row">
+        <div class="cfs-card-value">{{ last_24h.visitors | default: 0 }}</div>
+        {% if last_24h.delta_pct != nil %}
+          {% if last_24h.delta_pct >= 0 %}
+            <span class="cfs-delta cfs-delta-up">+{{ last_24h.delta_pct }}%</span>
+          {% else %}
+            <span class="cfs-delta cfs-delta-down">{{ last_24h.delta_pct }}%</span>
+          {% endif %}
+        {% endif %}
+      </div>
+      <div class="cfs-card-sub">Unique visitors &middot; {{ last_24h.page_views | default: 0 }} views</div>
+    </div>
+
+    <div class="cfs-card">
+      <div class="cfs-card-label">Last 7 Days</div>
+      <div class="cfs-card-row">
+        <div class="cfs-card-value">{{ last_7d.visitors | default: 0 }}</div>
+        {% if last_7d.delta_pct != nil %}
+          {% if last_7d.delta_pct >= 0 %}
+            <span class="cfs-delta cfs-delta-up">+{{ last_7d.delta_pct }}%</span>
+          {% else %}
+            <span class="cfs-delta cfs-delta-down">{{ last_7d.delta_pct }}%</span>
+          {% endif %}
+        {% endif %}
+      </div>
+      <div class="cfs-card-sub">Unique visitors &middot; {{ last_7d.page_views | default: 0 }} views</div>
+    </div>
+  </div>
+
+  <div class="cfs-section cfs-section-hourly">
+    <div class="cfs-section-head">
+      <span class="cfs-kicker">Last 24 Hours &middot; Hourly</span>
+      <span class="cfs-section-meta">Peak {{ max_hourly }}/h</span>
+    </div>
+    <div id="cfs-hourly-chart" class="cfs-chart-box"></div>
+  </div>
+
+  <div class="cfs-section cfs-section-daily">
+    <div class="cfs-section-head">
+      <span class="cfs-kicker">Last 7 Days &middot; Daily Visitors</span>
+      <span class="cfs-section-meta">{{ last_7d.requests | default: 0 }} requests</span>
+    </div>
+    <div class="cfs-bars" style="grid-template-columns: repeat({{ daily.size | at_least: 1 }}, minmax(0, 1fr));">
+      {% for d in daily %}
+        {% assign bar_pct = d.visitors | times: 100 | divided_by: max_daily | at_least: 6 | at_most: 100 %}
+        <div class="cfs-bar-col {% if d.is_today %}cfs-bar-col-today{% endif %}">
+          <div class="cfs-bar-num">{{ d.visitors }}</div>
+          <div class="cfs-bar-slot">
+            <div class="cfs-bar-rect" style="height:{{ bar_pct }}%;"></div>
+          </div>
+          <div class="cfs-bar-day">{{ d.label }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="cfs-section cfs-section-countries">
+    <div class="cfs-section-head">
+      <span class="cfs-kicker">Top Countries &middot; 7 Days</span>
+      <span class="cfs-section-meta">Share of requests</span>
+    </div>
+    <div class="cfs-country-list">
+      {% for c in countries limit: 5 %}
+        <div class="cfs-country-row">
+          <div class="cfs-country-code">{{ c.code }}</div>
+          <div class="cfs-country-name">{{ c.name }}</div>
+          <div class="cfs-country-track">
+            <div class="cfs-country-fill" style="width:{{ c.share_pct | at_least: 3 | at_most: 100 }}%;"></div>
+          </div>
+          <div class="cfs-country-pct">{{ c.share_pct }}%</div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<script src="https://trmnl.com/js/highcharts/12.3.0/highcharts.js"></script>
+<script>
+(function () {
+  var labels = [{% for h in hourly %}{% unless forloop.first %},{% endunless %}"{{ h.label }}"{% endfor %}];
+  var values = [{% for h in hourly %}{% unless forloop.first %},{% endunless %}{{ h.visitors }}{% endfor %}];
+
+  function render() {
+    var el = document.getElementById('cfs-hourly-chart');
+    if (!el || !window.Highcharts || !values.length) return;
+    var w = Math.round(el.clientWidth);
+    var h = Math.round(el.clientHeight);
+    if (w < 40 || h < 40) return;
+
+    var axisFont = Math.max(12, Math.round(h * 0.09));
+    var lineW = Math.max(3, Math.round(h * 0.02));
+
+    Highcharts.chart(el, {
+      chart: {
+        width: w,
+        height: h,
+        animation: false,
+        backgroundColor: 'transparent',
+        spacing: [0, 0, 0, 0],
+        margin: [
+          Math.round(h * 0.08),
+          Math.round(w * 0.025),
+          Math.round(h * 0.2),
+          Math.round(w * 0.025)
+        ]
+      },
+      title: { text: null },
+      credits: { enabled: false },
+      legend: { enabled: false },
+      tooltip: { enabled: false },
+      plotOptions: {
+        series: {
+          animation: false,
+          enableMouseTracking: false,
+          states: { hover: { enabled: false } },
+          marker: { enabled: false }
+        }
+      },
+      xAxis: {
+        categories: labels,
+        tickInterval: 4,
+        tickLength: 0,
+        lineWidth: 1.5,
+        lineColor: '#333',
+        gridLineWidth: 0,
+        labels: {
+          rotation: 0,
+          align: 'center',
+          overflow: 'allow',
+          y: Math.round(axisFont * 1.35),
+          style: {
+            fontSize: axisFont + 'px',
+            fontWeight: '500',
+            color: '#222',
+            fontFamily: 'Inter, sans-serif',
+            textOverflow: 'none'
+          }
+        }
+      },
+      yAxis: {
+        title: { text: null },
+        min: 0,
+        tickAmount: 4,
+        gridLineColor: '#bbbbbb',
+        gridLineDashStyle: 'ShortDash',
+        gridLineWidth: 1,
+        labels: { enabled: false }
+      },
+      series: [
+        {
+          name: 'Visitors',
+          type: 'areaspline',
+          data: values,
+          color: '#000',
+          fillColor: 'rgba(0, 0, 0, 0.18)',
+          lineWidth: lineW
+        }
+      ]
+    });
+  }
+
+  function init() {
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(render);
+    } else {
+      render();
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
