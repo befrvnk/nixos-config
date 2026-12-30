@@ -326,8 +326,7 @@ in
     ]
     # AMD-specific: Use P-State active (EPP) mode for hardware-controlled frequency scaling
     # Active mode: hardware autonomously controls frequency based on Energy Performance Preference (EPP)
-    # EPP handles frequency; scx_lavd scheduler handles task placement/gating on top of it
-    # Better idle efficiency and works well with sched_ext schedulers
+    # EPP handles frequency while the kernel's built-in scheduler (EEVDF + BORE on CachyOS) handles task placement
     ++ lib.optionals isAmd [ "amd_pstate=active" ];
 
     # Runtime kernel settings

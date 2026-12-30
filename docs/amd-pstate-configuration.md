@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document explains the AMD P-State configuration used in this NixOS setup, including what Energy Performance Preference (EPP) is, how Active mode works with the scx_lavd scheduler, and the power management architecture.
+This document explains the AMD P-State configuration used in this NixOS setup, including what Energy Performance Preference (EPP) is, how Active mode works with the CachyOS kernel's built-in scheduler (EEVDF + BORE), and the power management architecture.
 
 ## What is AMD P-State?
 
@@ -80,13 +80,13 @@ On the Framework AMD Ryzen AI 300 series with current BIOS (03.04):
 - This is likely a BIOS/firmware limitation or early hardware support issue
 - Without `balance_performance` or `power` EPP options, Active mode couldn't dynamically adjust behavior
 
-## Current Configuration: Active Mode + scx_lavd
+## Current Configuration: Active Mode + Built-in Scheduler (EEVDF + BORE)
 
-After initially switching to Passive mode to work around BIOS EPP limitations, we returned to **Active mode** so the CPU hardware handles frequency autonomously via EPP, while the `scx_lavd` sched_ext scheduler handles task placement and core gating on top of it.
+After initially switching to Passive mode to work around BIOS EPP limitations, we returned to **Active mode** so the CPU hardware handles frequency autonomously via EPP, while the CachyOS kernel's built-in scheduler (**EEVDF + BORE**) handles task placement natively.
 
 ### Why Active Mode Now?
 
-Active mode (`amd_pstate=active`) exposes EPP via sysfs and lets the CPU hardware make low-latency autonomous frequency decisions. This pairs well with the `scx_lavd` scheduler, which focuses on task placement and responsiveness rather than frequency control.
+Active mode (`amd_pstate=active`) exposes EPP via sysfs and lets the CPU hardware make low-latency autonomous frequency decisions. This pairs cleanly with the in-kernel EEVDF + BORE scheduler, which keeps interactive tasks responsive under load while retaining native hybrid-topology and cache-aware scheduling.
 
 ### Kernel Parameter
 Configured in `modules/hardware/power-management.nix`:
@@ -141,7 +141,7 @@ balance_performance  # or performance, power, etc.
 $ cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_available_preferences
 ```
 
-## How Active Mode + scx_lavd Work Together
+## How Active Mode + EEVDF + BORE Work Together
 
 ### The Power Management Stack
 
@@ -154,9 +154,8 @@ $ cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_available_preferen
 └─────────────────────────────────────────────────────────────┘
                               │
 ┌─────────────────────────────────────────────────────────────┐
-│              scx_lavd scheduler                             │
-│    Latency virtual deadlines, core compaction               │
-│    Power mode follows tuned/PPD (--autopower)               │
+│         Built-in kernel scheduler (EEVDF + BORE)            │
+│    Burst-oriented interactivity, native topology/CAS        │
 └─────────────────────────────────────────────────────────────┘
                               │
 ┌─────────────────────────────────────────────────────────────┐
@@ -168,18 +167,18 @@ $ cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_available_preferen
 
 ### Benefits of This Architecture
 
-1. **Responsiveness under load**: lavd's latency-criticality virtual deadlines keep latency-sensitive tasks responsive even when all cores are saturated by parallel builds
-2. **Core compaction by profile**: `--autopower` consolidates work onto fewer cores and parks the rest in the battery profiles; on AC balanced it releases them as load rises
+1. **Responsiveness under load**: BORE's burst-oriented heuristics prioritize short interactive tasks over sustained CPU-bound workloads like parallel builds
+2. **Native topology awareness**: In-kernel EEVDF + BORE directly respects hybrid cores, SMT siblings, AMD preferred cores, and cache-aware scheduling (CAS) without BPF dispatch overhead
 3. **Hardware Efficiency**: Active mode lets the CPU make autonomous frequency decisions with lower latency
-4. **Layered Control**: Platform profile controls system-wide behavior, while scx_lavd optimizes task scheduling
+4. **Layered Control**: Platform profile controls system-wide behavior, while the kernel scheduler handles task placement
 
 ### Trade-offs
 
-| Aspect | Active Mode + scx_lavd | Previous Passive Mode |
-|--------|------------------------|----------------------|
+| Aspect | Active Mode + EEVDF + BORE | Previous Passive Mode |
+|--------|----------------------------|-----------------------|
 | Frequency control | Hardware autonomous | Kernel controlled |
-| Scheduling | scx_lavd (userspace BPF) | CFS (kernel) |
-| Power optimization | Core compaction (profile-based) | schedutil governor |
+| Scheduling | EEVDF + BORE (in-kernel) | CFS (kernel) |
+| Power optimization | tuned profiles + EPP + RCU lazy | schedutil governor |
 | EPP support required | No (frequency via hardware) | No |
 | Latency | Lower (hardware decisions) | Slightly higher |
 
@@ -207,31 +206,15 @@ You should see frequencies scale down to ~400-800 MHz during idle and scale up t
 
 ## Future Considerations
 
-### Tuning scx_lavd
-The default is `--autopower`: lavd follows the tuned/PPD profile (powersave on battery,
-balanced on AC). To pin a mode instead, adjust the options in `modules/services/scx.nix`:
-```nix
-# Pin a mode instead of following tuned: "--performance" | "--balanced" | "--powersave"
-extraArgs = [ "--performance" ];
-
-# Longer scheduling slices for throughput-oriented workloads (default 5000us)
-extraArgs = [ "--slice-max-us" "10000" ];
-```
-
 ### Switching Back to Passive Mode
 If EPP-based scheduling causes issues, you can return to kernel-controlled frequency scaling:
 ```nix
 boot.kernelParams = [ "amd_pstate=passive" ];
 ```
-This enables full governor support (`schedutil`, `ondemand`, etc.). lavd has no frequency
-driver control either way, so frequency stays with the governor/EPP.
+This enables full governor support (`schedutil`, `ondemand`, etc.).
 
-### Alternative Schedulers
-If scx_lavd doesn't work well for your use case:
-- `scx_flash` - EDF with dynamic latency weighting and profile-gated core domains (the scheduler used here before lavd)
-- `scx_bpfland` - vruntime scheduler that explicitly prioritizes interactive tasks
-- `scx_rusty` - Better for throughput-focused workloads
-- `scx_simple` - Minimal reference scheduler
+### Re-enabling sched_ext (Optional)
+This setup previously used `scx_lavd` via `services.scx-loader` with `--autopower` for profile-driven core compaction on battery. If you ever want to experiment with `sched_ext` again, re-enable `services.scx-loader` in a module under `modules/services/`.
 
 ## Unified Power Profiles
 
@@ -308,90 +291,16 @@ Enabling `snd_hda_intel power_save=1` causes pipewire/wireplumber to repeatedly 
 
 No sudo required for profile switching - tuned-ppd uses D-Bus for authorization.
 
-## SCX sched_ext Scheduler
+## CPU Scheduler (EEVDF + BORE)
 
-This system uses the **SCX (sched_ext)** BPF scheduler framework with **scx_lavd** for responsive, latency-aware scheduling.
-
-### What is sched_ext?
-
-**sched_ext** is a Linux kernel feature that enables user-space schedulers written in BPF. This allows for:
-- Custom scheduling policies without kernel modifications
-- Easy experimentation with scheduling algorithms
-- Workload-specific optimizations (gaming, power saving, etc.)
-
-### Current Configuration
-
-Configured in `modules/services/scx.nix`:
-
-```nix
-{
-  services.scx = {
-    enable = true;
-    scheduler = "scx_lavd";
-    extraArgs = [ "--autopower" ];
-  };
-}
-```
-
-### Why scx_lavd?
-
-**scx_lavd** (Latency-criticality Aware Virtual Deadline) derives each task's virtual
-deadline from how latency-critical it has already proven to be:
-
-- **Latency-criticality aware**: Tasks that release the CPU early (frequent short bursts, e.g. UI, input, audio) get tighter deadlines and are prioritized over tasks that fully consume their time slice (e.g. compilers)
-- **Responsive under overcommit**: Designed to stay responsive and consistent even when all cores are saturated by CPU-bound builds
-- **`--autopower`**: Takes the power mode from the tuned/PPD profile - powersave with core compaction on battery, balanced on AC. The bar's profile switch is the control; system load does not override it.
-- **Core compaction**: In powersave/balanced modes work consolidates onto fewer cores so the others can sleep, which is the "park unused cores" battery behaviour
-- **No cpufreq control**: On this host frequency is handled by `amd_pstate=active` EPP (hardware autonomous), not schedutil
-
-### Alternative Schedulers
-
-- `scx_bpfland` - vruntime scheduler that explicitly prioritizes interactive tasks (lavd/rustland lineage)
-- `scx_rusty` - Work-conserving scheduler (good for throughput)
-- `scx_simple` - Minimal reference scheduler
-
-### How scx_lavd + AMD P-State Work Together
-
-```
-AMD P-State (Active)     →  Controls CPU frequency (hardware autonomous)
-         ↓
-scx_lavd                 →  Task placement + core compaction under light load
-         ↓
-Virtual deadlines        →  Interactive tasks stay responsive under load
-```
-
-Together they provide:
-- Responsiveness even under saturated CPU-bound workloads (parallel builds)
-- Efficient core utilization (idle cores sleep deeply on battery)
-- Low-latency scheduling for interactive tasks
-- Hardware-controlled frequency scaling
+The Framework runs the CachyOS kernel's built-in **EEVDF + BORE** scheduler rather than a `sched_ext` userspace BPF scheduler (`scx_lavd` / `scx-loader` was removed).
 
 ### Verification
 
 ```bash
-# Check if scx_lavd is running
-systemctl status scx
-
-# Check the active scheduler via sysfs (no root needed)
-cat /sys/kernel/sched_ext/state      # enabled
-cat /sys/kernel/sched_ext/root/ops   # lavd_1.1.4_x86_64_unknown_linux_gnu
-
-# ...or straight from the kernel log
-journalctl -k -b -g 'sched_ext: BPF scheduler' | tail -1
-# sched_ext: BPF scheduler "lavd_1.1.4_x86_64_unknown_linux_gnu" enabled
-
-# Event counters (no root) and full stats (root only)
-cat /sys/kernel/sched_ext/root/events
-sudo ls /sys/kernel/debug/sched_ext/
+# Confirm no sched_ext BPF scheduler is active
+cat /sys/kernel/sched_ext/state      # disabled
 ```
-
-### Troubleshooting
-
-If the system feels sluggish:
-1. Check SCX service: `systemctl status scx`
-2. Restart SCX: `sudo systemctl restart scx`
-3. Verify EPP is available: `cat /sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference`
-4. Try a different scheduler or mode by editing `modules/services/scx.nix`
 
 ## Platform Profile Switching
 
@@ -447,7 +356,7 @@ tuned-adm profile framework-ac
 |---------|-------|------------------|
 | **tuned** | System-wide | Platform profile + EPP + WiFi + ABM |
 | **AMD P-State** | CPU frequency | Hardware-controlled scaling |
-| **SCX Scheduler** | Task scheduling | Which tasks run when/where |
+| **CPU Scheduler** | Task scheduling | Built-in EEVDF + BORE (which tasks run when/where) |
 
 tuned coordinates these settings via custom profiles, with tuned-ppd providing the PPD API for compatibility with existing tools.
 
@@ -456,7 +365,7 @@ tuned coordinates these settings via custom profiles, with tuned-ppd providing t
 - [Arch Linux Wiki: CPU Frequency Scaling](https://wiki.archlinux.org/title/CPU_frequency_scaling)
 - [AMD P-State Driver Documentation](https://www.kernel.org/doc/html/latest/admin-guide/pm/amd-pstate.html)
 - [Linux Kernel schedutil Governor](https://docs.kernel.org/scheduler/schedutil.html)
-- [sched_ext Documentation](https://github.com/sched-ext/scx)
+- [sched_ext Documentation](https://github.com/sched-ext/scx) (optional alternative)
 - [ACPI Platform Profile](https://www.kernel.org/doc/html/latest/userspace-api/sysfs-platform_profile.html)
 
 ## Related Files
@@ -467,10 +376,9 @@ tuned coordinates these settings via custom profiles, with tuned-ppd providing t
   - Audio power save config (disabled)
   - Kernel parameters (nmi_watchdog, ASPM, amd_pstate)
   - udev rules (USB autosuspend, I/O scheduler)
-- `modules/services/scx.nix` - SCX sched_ext scheduler configuration
 - `home-manager/nixos/noctalia/` - Active desktop shell integration
 
 ---
 
-**Last Updated**: 2026-10-23
+**Last Updated**: 2026-12-30
 **Applies To**: Framework Laptop 13 (AMD Ryzen AI 300 Series), NixOS 26.11

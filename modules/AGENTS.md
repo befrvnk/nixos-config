@@ -10,7 +10,7 @@ modules/
 ├── users.nix          # User account definitions
 ├── desktop/           # Display manager (greetd), compositor
 ├── hardware/          # fprintd, power management, keyboard
-├── services/          # System services (pipewire, bluetooth, scx, oomd)
+├── services/          # System services (pipewire, bluetooth, oomd)
 ├── system/            # Core settings (boot, networking, packages, security)
 └── theming/           # System-level fonts, fontconfig, and TTY palette
 ```
@@ -193,15 +193,8 @@ echo 3 > /sys/class/drm/card1-eDP-1/amdgpu/panel_power_savings
 
 ## System Optimizations
 
-### SCX Scheduler (`modules/services/scx.nix`)
-- Uses `scx_lavd` BPF scheduler (Latency-criticality Aware Virtual Deadline)
-- `--autopower` takes the power mode from the tuned/PPD profile: powersave with core
-  compaction on battery profiles, balanced on AC. The bar's profile switch controls it;
-  system load does not override it.
-- No cpufreq control: frequency is left to `amd_pstate=active` EPP (hardware autonomous)
-- `flash`'s flags (`--primary-domain`, `--throttle-us`) are *not* valid for lavd - the
-  service fails to start with `unexpected argument`
-- **CachyOS kernel** provides best integration
+### CPU Scheduler
+- Uses the CachyOS kernel's built-in EEVDF + BORE scheduler instead of `sched_ext` (`scx_lavd` / `scx-loader` was removed).
 
 ### CachyOS-Style Sysctls (`modules/system/core.nix`)
 Based on [CachyOS Settings](https://github.com/CachyOS/CachyOS-Settings):

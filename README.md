@@ -637,7 +637,7 @@ Atuin duplicate-binding warning), check [pre-session Home Manager activation](do
 - **ABM (Adaptive Backlight Management)** on battery for display power savings (disabled on AC for accurate colors)
 - **Auto-brightness** via ambient light sensor with hysteresis (toggle with `Mod+Shift+B` for photo editing)
 - **Bluetooth power savings** - Off on boot (~0.5W savings), automatically turns on when AC is connected, manual control via Noctalia / adw-bluetooth
-- **SCX scheduler (scx_lavd)** keeps interactive work responsive under heavy builds; `--autopower` follows the tuned/PPD profile, keeping powersave with core compaction on battery
+- **Built-in kernel scheduler (EEVDF + BORE)** via the CachyOS kernel keeps interactive work responsive under heavy builds with native hybrid-topology and cache-aware scheduling
 - **Battery and power controls** in Noctalia for manual profile switching
 - **wayland-pipewire-idle-inhibit** - Screen stays on during audio/video playback
 - Auto-suspend after 5 minutes idle (when no media playing)
@@ -696,7 +696,7 @@ Detailed guides for specific topics:
 - [External Monitor Brightness](./docs/external-monitor-brightness.md) - DDC/CI brightness control
 
 ### Hardware & System
-- [AMD P-State & Power](./docs/amd-pstate-configuration.md) - CPU scaling, SCX scheduler, platform profiles
+- [AMD P-State & Power](./docs/amd-pstate-configuration.md) - CPU scaling, scheduler, platform profiles
 - [Clamshell Mode Thermals](./docs/clamshell-mode-thermals.md) - Thermal behavior with lid closed
 - [MT7925 WiFi Boot Issues](./docs/mt7925-wifi-boot-failure.md) - WiFi driver troubleshooting
 

@@ -83,7 +83,6 @@ modules/
 │   ├── noctalia-auth.nix  # Password-only PAM stack for the native locker
 │   ├── oomd.nix           # systemd-oomd
 │   ├── pipewire.nix       # PipeWire + ALSA mixer init
-│   ├── scx.nix            # sched_ext scheduler
 │   ├── udisks.nix         # udisks2 + exFAT
 │   └── wifi-wakeup-log.nix # Suspend/resume WiFi diagnostics
 ├── system/
