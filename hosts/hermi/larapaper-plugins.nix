@@ -15,25 +15,7 @@ let
         work=$(mktemp -d)
         cp -r ${src}/. "$work/"
         chmod -R u+w "$work"
-        find "$work" -exec touch -d @0 {} +
-        (cd "$work" && zip -X -q -r "$out" .)
-      '';
-
-  mkCfStatsZip =
-    id: zone:
-    pkgs.runCommand "trmnl-plugin-${id}.zip"
-      {
-        nativeBuildInputs = [ pkgs.zip ];
-      }
-      ''
-        work=$(mktemp -d)
-        cp -r ${./trmnl-plugins/cf-stats}/. "$work/"
-        chmod -R u+w "$work"
         rm -f "$work/sample-data.json"
-        substituteInPlace "$work/settings.yml" \
-          --replace-fail 'id: cf-stats' 'id: ${id}' \
-          --replace-fail 'name: Cloudflare Website Stats' 'name: "Cloudflare: ${zone}"' \
-          --replace-fail 'https://lvma.app/stats.json' 'https://${zone}/stats.json'
         find "$work" -exec touch -d @0 {} +
         (cd "$work" && zip -X -q -r "$out" .)
       '';
@@ -48,16 +30,8 @@ let
       zip = mkPluginZip "mvg-munich" ./trmnl-plugins/mvg-munich;
     }
     {
-      id = "cf-stats-lvma";
-      zip = mkCfStatsZip "cf-stats-lvma" "lvma.app";
-    }
-    {
-      id = "cf-stats-paperzine";
-      zip = mkCfStatsZip "cf-stats-paperzine" "paperzine.app";
-    }
-    {
-      id = "cf-stats-bruno";
-      zip = mkCfStatsZip "cf-stats-bruno" "bruno-on-tour.de";
+      id = "cf-stats";
+      zip = mkPluginZip "cf-stats" ./trmnl-plugins/cf-stats;
     }
   ];
 

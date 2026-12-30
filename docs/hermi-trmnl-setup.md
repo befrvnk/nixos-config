@@ -58,12 +58,13 @@ config in place while preserving playlist assignments and filled-in custom field
   MIT-licensed `lucaspimentel/trmnl-plugins`).
 - **MVG – Munich Public Transport (`37373`, for TRMNL OG):** Stored under
   `hosts/hermi/trmnl-plugins/mvg-munich/`.
-- **Cloudflare Website Stats (`cf-stats-lvma`, `cf-stats-paperzine`, `cf-stats-bruno`, for Kindle Voyage Portrait):**
-  All three are built from the shared template in
-  `hosts/hermi/trmnl-plugins/cf-stats/` (with `sample-data.json` stripped from
-  the synced ZIPs) and poll `https://<domain>/stats.json` directly (published
+- **Cloudflare Website Stats (`cf-stats`, for Kindle Voyage Portrait):** Stored
+  under `hosts/hermi/trmnl-plugins/cf-stats/` (with `sample-data.json` stripped
+  from the synced ZIP), polling `https://{{ website }}/stats.json` (published
   nightly by `sidera`; no Cloudflare API token or adapter service is needed on
-  `hermi`).
+  `hermi`). Select the **Website** (`lvma.app`, `paperzine.app`, or
+  `bruno-on-tour.de`) in LaraPaper's recipe settings and use **▾ → Duplicate
+  Plugin** to create one screen per site.
 
 To enable automatic syncing, create a Sanctum API token at
 `http://192.168.178.71:4567/settings/api-tokens` and add it to `/var/lib/larapaper/env`
@@ -126,9 +127,12 @@ trmnl-preview lp-weather --device kindle-voyage-portrait
    - **Base URL:** `http://192.168.178.71:4567` (no trailing slash or `/api`)
    - **API Key:** the device token from LaraPaper
    - **MAC address header name:** `ID`
-5. Assign the `Cloudflare: lvma.app`, `Cloudflare: paperzine.app`, and
-   `Cloudflare: bruno-on-tour.de` screens to the Kindle's playlist (recommended
-   refresh interval: **60 min**, with Sleep Mode overnight).
+5. Open **Cloudflare Website Stats**, choose the **Website** (`lvma.app`,
+   `paperzine.app`, or `bruno-on-tour.de`), duplicate it via **▾ → Duplicate
+   Plugin** for each additional site, and assign the screens to the Kindle's
+   playlist (recommended refresh interval: **60 min**, with Sleep Mode
+   overnight). *(Duplicated plugins drop `trmnlp_id`, so future Nix syncs only
+   update the original `cf-stats` plugin.)*
 6. To prevent sleeping and extend battery life (~1–3 weeks):
    - Enable **Tools → More tools → Keep alive** (if Amazon's screensaver still
      triggers, enter `~ds` in the Kindle home search bar before opening KOReader).

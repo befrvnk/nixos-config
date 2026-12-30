@@ -6,10 +6,20 @@ static_data: ''
 polling_verb: get
 framework_version: 3.3.1
 serverless_language:
-polling_url: "https://lvma.app/stats.json"
+polling_url: "https://{{ website }}/stats.json"
 polling_headers: ''
 polling_body: ''
 id: cf-stats
 name: Cloudflare Website Stats
 description: 24h and 7-day visitor analytics from Cloudflare Zone HTTP Analytics, designed for portrait Kindle Voyage.
 refresh_interval: 60
+custom_fields:
+- keyname: website
+  field_type: select
+  name: Website
+  description: Website to fetch Cloudflare analytics from.
+  default: lvma.app
+  options:
+  - 'lvma.app'
+  - 'paperzine.app'
+  - 'bruno-on-tour.de'

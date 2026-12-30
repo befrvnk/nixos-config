@@ -70,13 +70,6 @@ screen_classes = [
   "screen--fonts-trmnl"
 ].compact.join(" ")
 
-custom_screen_css =
-  if device_variant == "kindle_voyage_portrait"
-    ".screen { width: 100vw !important; height: 100vh !important; }"
-  else
-    ""
-  end
-
 html = <<~HTML
   <!DOCTYPE html>
   <html lang="en">
@@ -88,7 +81,6 @@ html = <<~HTML
     <script src="#{js_url}"></script>
     <style>
       html, body { margin: 0; padding: 0; overflow: hidden; background: #fff; }
-      #{custom_screen_css}
     </style>
     <title>#{settings["name"] || File.basename(plugin_dir)}</title>
   </head>

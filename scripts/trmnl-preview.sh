@@ -176,7 +176,7 @@ render_one() {
     kindle-voyage-portrait|kindle-portrait)
       width=1072
       height=1448
-      variant="kindle_voyage_portrait"
+      variant="amazon_kindle_voyage"
       color_depth="4bit"
       ;;
     *)
