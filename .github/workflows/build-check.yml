@@ -144,7 +144,9 @@ jobs:
             .#checks.x86_64-linux.noctalia-theme-invariants \
             .#checks.x86_64-linux.openchamber-sandbox \
             .#checks.x86_64-linux.hermi-autoupgrade \
+            .#checks.x86_64-linux.hermi-dashboard \
             .#checks.x86_64-linux.hermi-larapaper \
+            .#checks.x86_64-linux.hermi-zigbee \
             .#checks.x86_64-linux.pi-bolt \
             .#checks.x86_64-linux.runtime-tools
 

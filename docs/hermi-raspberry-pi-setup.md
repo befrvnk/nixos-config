@@ -12,25 +12,35 @@ Relay; no router port-forward is required.
 - **Primary user:** `frank`
 - **Agent workspace:** OpenChamber with OpenCode
 - **Service user and state:** `openchamber`, `/var/lib/openchamber`
-- **Dashboard:** `http://hermi.fritz.box` (`http://hermi`) on port `80` — links to OpenChamber & LaraPaper with device stats and `nixos-upgrade.timer` schedule
+- **Dashboard:** `http://hermi.fritz.box` (`http://hermi`) on port `80` — links to OpenChamber, LaraPaper & Zigbee2MQTT with device stats, Zigbee sensor cards + 7-day trend sparklines, TRMNL previews, and `nixos-upgrade.timer` schedule
 - **Web UI:** `http://hermi:3000` on the home LAN
+- **Zigbee2MQTT UI:** `http://hermi:8080` on the home LAN
 - **Mobile access:** Android app paired with a single-use QR code
 - **Remote access:** OpenChamber Private Relay, enabled only for paired devices
 - **LAN identity:** fixed lease `192.168.178.71`, hostname `hermi` (Wi-Fi MAC
   `dc:a6:32:cf:0e:46`)
 
 The firewall permits SSH (`22`), the LAN dashboard (`80`), OpenChamber (`3000`),
-and LaraPaper (`4567`) on the LAN. Do not configure a FRITZ!Box port-forward. Paired Android devices use the
-Private Relay while away from home, and use the direct LAN connection while home.
-See [docs/hermi-trmnl-setup.md](./hermi-trmnl-setup.md) for the self-hosted TRMNL
-server setup.
+LaraPaper (`4567`), and Zigbee2MQTT (`8080`) on the LAN. Mosquitto (`1883`)
+stays strictly loopback-only. Do not configure a FRITZ!Box port-forward. Paired
+Android devices use the Private Relay while away from home, and use the direct
+LAN connection while home. See [docs/hermi-trmnl-setup.md](./hermi-trmnl-setup.md)
+for the self-hosted TRMNL server setup and
+[docs/hermi-zigbee-setup.md](./hermi-zigbee-setup.md) for the Zigbee dongle and
+plant sensor setup.
 
 The LAN dashboard is defined in `hosts/hermi/dashboard.nix` and served by the
 stdlib-only Go binary `tools/cmd/hermi-dashboard` (packaged via
 `pkgs/runtime-tools/package.nix`). It runs as a hardened `DynamicUser` with only
 `CAP_NET_BIND_SERVICE` to bind port `80`, keeps `/run/dbus` accessible so it can
 read `nixos-upgrade.timer` via `systemctl show`, and probes local services on
-`127.0.0.1`.
+`127.0.0.1`. It also subscribes read-only to Zigbee2MQTT on `127.0.0.1:1883`
+(credential loaded via systemd `LoadCredential`), storing up to 7 days of
+throttled sensor history under `/var/lib/hermi-dashboard/history.jsonl`. It also
+shows live previews of all registered LaraPaper TRMNL
+screens exported every 60s to `/run/hermi-trmnl-screens/` by
+`larapaper-export-screens.timer` (read-only SQLite query; `/var/lib/larapaper/env`,
+device API keys, and MAC addresses are never exposed to the dashboard).
 
 ## Configuration and Updates
 
@@ -218,8 +228,8 @@ OpenCode directly for agent work.
 ## Routine Operations
 
 ```bash
-systemctl status hermi-dashboard openchamber
-journalctl -u hermi-dashboard -n 50
+systemctl status hermi-dashboard larapaper-export-screens.timer openchamber
+journalctl -u hermi-dashboard -u larapaper-export-screens -n 50
 journalctl -u openchamber -f
 sudo systemctl restart openchamber
 ```

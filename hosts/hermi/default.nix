@@ -12,6 +12,7 @@ in
   imports = [
     ./dashboard.nix
     ./larapaper.nix
+    ./zigbee.nix
     nixos-raspberrypi.nixosModules.raspberry-pi-4.base
     nixos-raspberrypi.nixosModules.sd-image
   ];

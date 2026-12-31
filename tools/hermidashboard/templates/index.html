@@ -98,9 +98,31 @@
       white-space: nowrap;
     }
 
+    .badge.ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
     .badge.warn {
       background: var(--warn-soft);
       color: var(--warn);
+    }
+
+    .badge.crit {
+      background: var(--crit-soft);
+      color: var(--crit);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .section-head h2 {
+      margin: 0;
     }
 
     .meta {
@@ -281,6 +303,227 @@
 
     .kv-val.warn { color: var(--warn); }
 
+    .trmnl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .trmnl-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .trmnl-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .trmnl-title {
+      font-size: 1rem;
+      font-weight: 650;
+    }
+
+    .trmnl-plugin {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .trmnl-model {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--track);
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .screen-frame {
+      background: #f8f8f6;
+      border: 1px solid #c9cdd4;
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 180px;
+      overflow: hidden;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .screen-frame {
+        border-color: #3a4350;
+      }
+    }
+
+    .screen-frame a {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .screen-frame img {
+      max-width: 100%;
+      max-height: 360px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      border-radius: 4px;
+    }
+
+    .screen-frame img.rot-90 { transform: rotate(90deg); }
+    .screen-frame img.rot-180 { transform: rotate(180deg); }
+    .screen-frame img.rot-270 { transform: rotate(270deg); }
+
+    .screen-empty {
+      font-size: 0.84rem;
+      color: #5c6b78;
+      text-align: center;
+    }
+
+    .trmnl-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      margin-top: auto;
+    }
+
+    .sensors-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .sensor-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sensor-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sensor-name {
+      font-size: 1.02rem;
+      font-weight: 650;
+    }
+
+    .sensor-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .sensor-primary {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sensor-primary-val {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sensor-primary-val.ok { color: var(--ok); }
+    .sensor-primary-val.warn { color: var(--warn); }
+    .sensor-primary-val.crit { color: var(--crit); }
+
+    .sensor-spark {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .spark-svg {
+      width: 100%;
+      height: 30px;
+      display: block;
+      border-radius: 6px;
+      background: var(--track);
+      padding: 2px;
+    }
+
+    .spark-svg polyline {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .spark-svg.ok polyline { stroke: var(--ok); }
+    .spark-svg.warn polyline { stroke: var(--warn); }
+    .spark-svg.crit polyline { stroke: var(--crit); }
+
+    .spark-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sensor-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sensor-metrics strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .sensor-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sensor-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 550;
+    }
+
+    .sensor-pill.ok { color: var(--ok); }
+    .sensor-pill.warn { color: var(--warn); }
+    .sensor-pill.crit { color: var(--crit); }
+
+    .sensor-empty {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
     footer {
       margin-top: 18px;
       font-size: 0.78rem;
@@ -335,6 +578,115 @@
           </div>
         </div>
         {{end}}
+        {{end}}
+      </div>
+    </section>
+
+    <section id="sensors-section" aria-labelledby="sensors-heading"{{if and (not .Zigbee.Enabled) (not .Sensors)}} hidden{{end}}>
+      <div class="section-head">
+        <h2 id="sensors-heading">Sensors</h2>
+        <span class="{{zigbeeBadgeClass .Zigbee}}" id="zigbee-badge">{{zigbeeBadgeText .Zigbee}}</span>
+      </div>
+      <div id="sensors-body">
+        {{if .Sensors}}
+        <div class="sensors-grid">
+          {{range .Sensors}}
+          <div class="card sensor-card" data-sensor-id="{{.ID}}">
+            <div class="sensor-head">
+              <div>
+                <div class="sensor-name">{{.FriendlyName}}</div>
+                {{if or .Vendor .Model}}<div class="sensor-sub">{{if .Vendor}}{{.Vendor}} {{end}}{{.Model}}</div>{{end}}
+              </div>
+              <span class="sensor-pill {{if .Available}}ok{{else if .Stale}}warn{{else}}crit{{end}}">
+                <span class="dot"></span>
+                <span>{{.StatusText}}</span>
+              </span>
+            </div>
+
+            {{if .MoisturePercent}}
+            <div>
+              <div class="sensor-primary">
+                <span class="stat-label">{{.MoistureLabel}}</span>
+                <span class="sensor-primary-val {{.MoistureTone}}">{{formatPct (deref .MoisturePercent)}}</span>
+              </div>
+              <div class="bar"><div class="bar-fill {{.MoistureTone}}" style="width: {{barWidth (deref .MoisturePercent)}}"></div></div>
+            </div>
+            {{if .MoistureHistory}}
+            <div class="sensor-spark">
+              <svg class="spark-svg {{.MoistureTone}}" viewBox="0 0 120 28" preserveAspectRatio="none" role="img" aria-label="{{.MoistureLabel}} trend">
+                <polyline points="{{sparklinePoints .MoistureHistory 120 28}}"></polyline>
+              </svg>
+              <div class="spark-meta">
+                <span>{{.MoistureHistory.SpanLabel}} trend</span>
+                <span>{{formatPct .MoistureHistory.Min}} – {{formatPct .MoistureHistory.Max}}</span>
+              </div>
+            </div>
+            {{end}}
+            {{end}}
+
+            {{if or .Temperature (and .SoilMoisture .Humidity) .Illuminance .Conductivity}}
+            <div class="sensor-metrics">
+              {{if .Temperature}}<span>Temp: <strong>{{formatTemp (deref .Temperature)}}</strong></span>{{end}}
+              {{if and .SoilMoisture .Humidity}}<span>Air: <strong>{{formatPct (deref .Humidity)}}</strong></span>{{end}}
+              {{if .Illuminance}}<span>Light: <strong>{{formatInt (deref .Illuminance)}} lx</strong></span>{{end}}
+              {{if .Conductivity}}<span>EC: <strong>{{formatInt (deref .Conductivity)}} µS/cm</strong></span>{{end}}
+            </div>
+            {{end}}
+
+            {{if .TempHistory}}
+            <div class="sensor-spark">
+              <svg class="spark-svg" viewBox="0 0 120 28" preserveAspectRatio="none" role="img" aria-label="Temperature trend">
+                <polyline points="{{sparklinePoints .TempHistory 120 28}}"></polyline>
+              </svg>
+              <div class="spark-meta">
+                <span>Temp ({{.TempHistory.SpanLabel}})</span>
+                <span>{{formatTemp .TempHistory.Min}} – {{formatTemp .TempHistory.Max}}</span>
+              </div>
+            </div>
+            {{end}}
+
+            <div class="sensor-foot">
+              <span>{{if .LastSeenAgo}}Seen {{.LastSeenAgo}}{{else}}Waiting for reading{{end}}</span>
+              <span>
+                {{if .Battery}}<span class="sensor-pill {{batteryTone .Battery}}">Bat {{formatInt (deref .Battery)}}%</span>{{end}}{{if and .Battery .LinkQuality}} · {{end}}{{if .LinkQuality}}LQI {{formatInt (deref .LinkQuality)}}{{end}}
+              </span>
+            </div>
+          </div>
+          {{end}}
+        </div>
+        {{else}}
+        <div class="card sensor-empty">No Zigbee sensors paired yet. Plug the SONOFF ZBDongle-PMG24 into a USB 2.0 port (with extension cable) and pair your plant sensor in Zigbee2MQTT (<code>:8080</code>).</div>
+        {{end}}
+      </div>
+    </section>
+
+    <section id="trmnl-section" aria-labelledby="trmnl-heading"{{if not .TRMNLDevices}} hidden{{end}}>
+      <h2 id="trmnl-heading">TRMNL Screens</h2>
+      <div class="trmnl-grid" id="trmnl-grid">
+        {{range .TRMNLDevices}}
+        <div class="card trmnl-card" data-trmnl-id="{{.ID}}" data-has-image="{{if .ImageFile}}1{{else}}0{{end}}">
+          <div class="trmnl-head">
+            <div>
+              <div class="trmnl-title" data-role="name">{{.Name}}</div>
+              <div class="trmnl-plugin" data-role="plugin"{{if not .ActivePlugin}} hidden{{end}}>{{.ActivePlugin}}</div>
+            </div>
+            <span class="trmnl-model" data-role="model"{{if not .ModelLabel}} hidden{{end}}>{{.ModelLabel}}</span>
+          </div>
+          <div class="screen-frame" data-role="frame">
+            {{if .ImageFile}}
+            <a href="/api/trmnl/screens/{{.ID}}?v={{.ImageUUID}}" target="_blank" rel="noopener">
+              <img src="/api/trmnl/screens/{{.ID}}?v={{.ImageUUID}}" alt="{{.Name}} screen" data-uuid="{{.ImageUUID}}" loading="lazy"{{if .PreviewRotation}} class="rot-{{.PreviewRotation}}"{{end}}>
+            </a>
+            {{else}}
+            <div class="screen-empty">No screen rendered yet</div>
+            {{end}}
+          </div>
+          <div class="trmnl-meta">
+            <span data-role="battery"{{if not (formatBattery .BatteryPercent .BatteryVoltage)}} hidden{{end}}>{{with formatBattery .BatteryPercent .BatteryVoltage}}Battery: {{.}}{{end}}</span>
+            <span data-role="rssi"{{if not (formatRSSI .RSSI)}} hidden{{end}}>{{with formatRSSI .RSSI}}Wi-Fi: {{.}}{{end}}</span>
+            <span data-role="refreshed"{{if not .LastRefreshedAt}} hidden{{end}}>{{if .LastRefreshedAt}}Updated: {{.LastRefreshedAt}}{{end}}</span>
+          </div>
+        </div>
         {{end}}
       </div>
     </section>
@@ -447,6 +799,368 @@
         el.className = `bar-fill ${usageTone(clamped)}`;
       }
 
+      function fmtBattery(dev) {
+        if (typeof dev.battery_percent !== "number" || typeof dev.battery_voltage !== "number") {
+          return "";
+        }
+        return `Battery: ${dev.battery_percent}% (${dev.battery_voltage.toFixed(2)}V)`;
+      }
+
+      function fmtRSSI(dev) {
+        if (typeof dev.rssi !== "number") return "";
+        return `Wi-Fi: ${dev.rssi} dBm`;
+      }
+
+      function rotationClass(rot) {
+        return (rot === 90 || rot === 180 || rot === 270) ? `rot-${rot}` : "";
+      }
+
+      function setMetaSpan(el, text) {
+        if (!el) return;
+        el.textContent = text;
+        el.hidden = !text;
+      }
+
+      function buildTrmnlCard(dev) {
+        const card = document.createElement("div");
+        card.className = "card trmnl-card";
+        card.dataset.trmnlId = String(dev.id);
+        card.dataset.hasImage = dev.image_file ? "1" : "0";
+
+        const head = document.createElement("div");
+        head.className = "trmnl-head";
+
+        const titleWrap = document.createElement("div");
+        const nameEl = document.createElement("div");
+        nameEl.className = "trmnl-title";
+        nameEl.dataset.role = "name";
+        nameEl.textContent = dev.name || `Device #${dev.id}`;
+        const pluginEl = document.createElement("div");
+        pluginEl.className = "trmnl-plugin";
+        pluginEl.dataset.role = "plugin";
+        setMetaSpan(pluginEl, dev.active_plugin || "");
+        titleWrap.append(nameEl, pluginEl);
+
+        const modelEl = document.createElement("span");
+        modelEl.className = "trmnl-model";
+        modelEl.dataset.role = "model";
+        setMetaSpan(modelEl, dev.model_label || "");
+
+        head.append(titleWrap, modelEl);
+
+        const frame = document.createElement("div");
+        frame.className = "screen-frame";
+        frame.dataset.role = "frame";
+        if (dev.image_file) {
+          const url = `/api/trmnl/screens/${encodeURIComponent(dev.id)}?v=${encodeURIComponent(dev.image_uuid || "")}`;
+          const link = document.createElement("a");
+          link.href = url;
+          link.target = "_blank";
+          link.rel = "noopener";
+          const img = document.createElement("img");
+          img.src = url;
+          img.alt = `${dev.name || "TRMNL"} screen`;
+          img.dataset.uuid = dev.image_uuid || "";
+          img.loading = "lazy";
+          const rc = rotationClass(dev.preview_rotation);
+          if (rc) img.className = rc;
+          link.appendChild(img);
+          frame.appendChild(link);
+        } else {
+          const empty = document.createElement("div");
+          empty.className = "screen-empty";
+          empty.textContent = "No screen rendered yet";
+          frame.appendChild(empty);
+        }
+
+        const meta = document.createElement("div");
+        meta.className = "trmnl-meta";
+        const bat = document.createElement("span");
+        bat.dataset.role = "battery";
+        setMetaSpan(bat, fmtBattery(dev));
+        const rssi = document.createElement("span");
+        rssi.dataset.role = "rssi";
+        setMetaSpan(rssi, fmtRSSI(dev));
+        const ref = document.createElement("span");
+        ref.dataset.role = "refreshed";
+        setMetaSpan(ref, dev.last_refreshed_at ? `Updated: ${dev.last_refreshed_at}` : "");
+        meta.append(bat, rssi, ref);
+
+        card.append(head, frame, meta);
+        return card;
+      }
+
+      function zigbeeBadgeInfo(z) {
+        if (!z || !z.enabled) return { cls: "badge", text: "Zigbee disabled" };
+        if (!z.mqtt_connected) return { cls: "badge crit", text: "MQTT offline" };
+        if (z.bridge_state === "online") return { cls: "badge ok", text: "Bridge online" };
+        if (z.bridge_state === "offline") return { cls: "badge crit", text: "Bridge offline" };
+        return { cls: "badge warn", text: "MQTT connected" };
+      }
+
+      function batteryTone(pct) {
+        if (pct <= 10) return "crit";
+        if (pct <= 20) return "warn";
+        return "ok";
+      }
+
+      function buildSparkline(series, label, tone, fmtVal) {
+        if (!series || !Array.isArray(series.points) || series.points.length === 0) return null;
+        const wrap = document.createElement("div");
+        wrap.className = "sensor-spark";
+
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("class", tone ? `spark-svg ${tone}` : "spark-svg");
+        svg.setAttribute("viewBox", "0 0 120 28");
+        svg.setAttribute("preserveAspectRatio", "none");
+        svg.setAttribute("role", "img");
+        svg.setAttribute("aria-label", label);
+
+        const padX = 2;
+        const padY = 3;
+        const w = 120;
+        const h = 28;
+        const pts = series.points;
+        let coords = "";
+        if (pts.length === 1) {
+          coords = `${padX.toFixed(1)},${(h / 2).toFixed(1)} ${(w - padX).toFixed(1)},${(h / 2).toFixed(1)}`;
+        } else {
+          const startTS = pts[0].ts;
+          const endTS = pts[pts.length - 1].ts;
+          const tsSpan = endTS - startTS;
+          const valSpan = series.max - series.min;
+          coords = pts.map((p, idx) => {
+            const x = tsSpan > 0
+              ? padX + ((p.ts - startTS) / tsSpan) * (w - 2 * padX)
+              : padX + (idx / (pts.length - 1)) * (w - 2 * padX);
+            const y = valSpan > 0
+              ? padY + (1 - (p.value - series.min) / valSpan) * (h - 2 * padY)
+              : h / 2;
+            return `${x.toFixed(1)},${y.toFixed(1)}`;
+          }).join(" ");
+        }
+
+        const poly = document.createElementNS(svgNS, "polyline");
+        poly.setAttribute("points", coords);
+        svg.appendChild(poly);
+
+        const meta = document.createElement("div");
+        meta.className = "spark-meta";
+        const left = document.createElement("span");
+        left.textContent = label;
+        const right = document.createElement("span");
+        right.textContent = `${fmtVal(series.min)} – ${fmtVal(series.max)}`;
+        meta.append(left, right);
+
+        wrap.append(svg, meta);
+        return wrap;
+      }
+
+      function addMetricChip(parent, prefix, value) {
+        const span = document.createElement("span");
+        span.textContent = `${prefix}: `;
+        const strong = document.createElement("strong");
+        strong.textContent = value;
+        span.appendChild(strong);
+        parent.appendChild(span);
+      }
+
+      function buildSensorCard(s) {
+        const card = document.createElement("div");
+        card.className = "card sensor-card";
+        card.dataset.sensorId = String(s.id || "");
+
+        const head = document.createElement("div");
+        head.className = "sensor-head";
+        const titleWrap = document.createElement("div");
+        const name = document.createElement("div");
+        name.className = "sensor-name";
+        name.textContent = s.friendly_name || s.id || "Sensor";
+        titleWrap.appendChild(name);
+        if (s.vendor || s.model) {
+          const sub = document.createElement("div");
+          sub.className = "sensor-sub";
+          sub.textContent = `${s.vendor ? `${s.vendor} ` : ""}${s.model || ""}`.trim();
+          titleWrap.appendChild(sub);
+        }
+
+        const pill = document.createElement("span");
+        pill.className = `sensor-pill ${s.available ? "ok" : (s.stale ? "warn" : "crit")}`;
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        const ptxt = document.createElement("span");
+        ptxt.textContent = s.status_text || (s.available ? "Online" : "Offline");
+        pill.append(dot, ptxt);
+        head.append(titleWrap, pill);
+        card.appendChild(head);
+
+        if (typeof s.moisture_percent === "number") {
+          const tone = s.moisture_tone || "ok";
+          const primaryWrap = document.createElement("div");
+          const row = document.createElement("div");
+          row.className = "sensor-primary";
+          const lbl = document.createElement("span");
+          lbl.className = "stat-label";
+          lbl.textContent = s.moisture_label || "Moisture";
+          const val = document.createElement("span");
+          val.className = `sensor-primary-val ${tone}`;
+          val.textContent = `${s.moisture_percent.toFixed(1)}%`;
+          row.append(lbl, val);
+
+          const bar = document.createElement("div");
+          bar.className = "bar";
+          const fill = document.createElement("div");
+          fill.className = `bar-fill ${tone}`;
+          const clamped = Math.max(0, Math.min(100, s.moisture_percent));
+          fill.style.width = `${clamped.toFixed(1)}%`;
+          bar.appendChild(fill);
+
+          primaryWrap.append(row, bar);
+          card.appendChild(primaryWrap);
+
+          const mSpark = buildSparkline(
+            s.moisture_history,
+            `${(s.moisture_history && s.moisture_history.span_label) || "7d"} trend`,
+            tone,
+            (v) => `${Number(v).toFixed(1)}%`
+          );
+          if (mSpark) card.appendChild(mSpark);
+        }
+
+        const hasTemp = typeof s.temperature === "number";
+        const hasAir = typeof s.soil_moisture === "number" && typeof s.humidity === "number";
+        const hasLux = typeof s.illuminance === "number";
+        const hasCond = typeof s.conductivity === "number";
+        if (hasTemp || hasAir || hasLux || hasCond) {
+          const metrics = document.createElement("div");
+          metrics.className = "sensor-metrics";
+          if (hasTemp) addMetricChip(metrics, "Temp", `${s.temperature.toFixed(1)} °C`);
+          if (hasAir) addMetricChip(metrics, "Air", `${s.humidity.toFixed(1)}%`);
+          if (hasLux) addMetricChip(metrics, "Light", `${Math.round(s.illuminance)} lx`);
+          if (hasCond) addMetricChip(metrics, "EC", `${Math.round(s.conductivity)} µS/cm`);
+          card.appendChild(metrics);
+        }
+
+        const tSpark = buildSparkline(
+          s.temp_history,
+          `Temp (${(s.temp_history && s.temp_history.span_label) || "7d"})`,
+          "",
+          (v) => `${Number(v).toFixed(1)} °C`
+        );
+        if (tSpark) card.appendChild(tSpark);
+
+        const foot = document.createElement("div");
+        foot.className = "sensor-foot";
+        const seen = document.createElement("span");
+        seen.textContent = s.last_seen_ago ? `Seen ${s.last_seen_ago}` : "Waiting for reading";
+        const right = document.createElement("span");
+        if (typeof s.battery === "number") {
+          const bat = document.createElement("span");
+          bat.className = `sensor-pill ${batteryTone(s.battery)}`;
+          bat.textContent = `Bat ${Math.round(s.battery)}%`;
+          right.appendChild(bat);
+        }
+        if (typeof s.linkquality === "number") {
+          if (right.childNodes.length > 0) {
+            right.appendChild(document.createTextNode(" · "));
+          }
+          right.appendChild(document.createTextNode(`LQI ${Math.round(s.linkquality)}`));
+        }
+        foot.append(seen, right);
+        card.appendChild(foot);
+
+        return card;
+      }
+
+      function updateSensors(zigbee, sensors) {
+        const section = byId("sensors-section");
+        const body = byId("sensors-body");
+        const badge = byId("zigbee-badge");
+        if (!section || !body) return;
+
+        const list = Array.isArray(sensors) ? sensors : [];
+        const enabled = Boolean(zigbee && zigbee.enabled);
+        section.hidden = !enabled && list.length === 0;
+
+        if (badge) {
+          const info = zigbeeBadgeInfo(zigbee);
+          badge.className = info.cls;
+          badge.textContent = info.text;
+        }
+
+        if (list.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "card sensor-empty";
+          empty.appendChild(document.createTextNode("No Zigbee sensors paired yet. Plug the SONOFF ZBDongle-PMG24 into a USB 2.0 port (with extension cable) and pair your plant sensor in Zigbee2MQTT ("));
+          const code = document.createElement("code");
+          code.textContent = ":8080";
+          empty.appendChild(code);
+          empty.appendChild(document.createTextNode(")."));
+          body.replaceChildren(empty);
+          return;
+        }
+
+        const grid = document.createElement("div");
+        grid.className = "sensors-grid";
+        for (const s of list) {
+          grid.appendChild(buildSensorCard(s));
+        }
+        body.replaceChildren(grid);
+      }
+
+      function updateTrmnlScreens(devices) {
+        const section = byId("trmnl-section");
+        const grid = byId("trmnl-grid");
+        if (!section || !grid) return;
+
+        const list = Array.isArray(devices) ? devices : [];
+        section.hidden = list.length === 0;
+        if (list.length === 0) {
+          grid.replaceChildren();
+          return;
+        }
+
+        const existing = Array.from(grid.children);
+        const sameShape = existing.length === list.length && existing.every((el, idx) => {
+          const dev = list[idx];
+          const wantHasImg = dev.image_file ? "1" : "0";
+          return el.dataset.trmnlId === String(dev.id) && el.dataset.hasImage === wantHasImg;
+        });
+
+        if (!sameShape) {
+          grid.replaceChildren(...list.map(buildTrmnlCard));
+          return;
+        }
+
+        for (let i = 0; i < list.length; i++) {
+          const dev = list[i];
+          const card = existing[i];
+          setMetaSpan(card.querySelector('[data-role="name"]'), dev.name || `Device #${dev.id}`);
+          setMetaSpan(card.querySelector('[data-role="plugin"]'), dev.active_plugin || "");
+          setMetaSpan(card.querySelector('[data-role="model"]'), dev.model_label || "");
+          setMetaSpan(card.querySelector('[data-role="battery"]'), fmtBattery(dev));
+          setMetaSpan(card.querySelector('[data-role="rssi"]'), fmtRSSI(dev));
+          setMetaSpan(card.querySelector('[data-role="refreshed"]'), dev.last_refreshed_at ? `Updated: ${dev.last_refreshed_at}` : "");
+
+          if (dev.image_file) {
+            const img = card.querySelector("img");
+            const link = card.querySelector("a");
+            const uuid = dev.image_uuid || "";
+            if (img && img.dataset.uuid !== uuid) {
+              const url = `/api/trmnl/screens/${encodeURIComponent(dev.id)}?v=${encodeURIComponent(uuid)}`;
+              img.dataset.uuid = uuid;
+              img.src = url;
+              if (link) link.href = url;
+            }
+            if (img) {
+              img.alt = `${dev.name || "TRMNL"} screen`;
+              img.className = rotationClass(dev.preview_rotation);
+            }
+          }
+        }
+      }
+
       async function refresh() {
         try {
           const res = await fetch("/api/stats", { cache: "no-store" });
@@ -541,6 +1255,9 @@
               }
             }
           }
+
+          updateSensors(d.zigbee, d.sensors);
+          updateTrmnlScreens(d.trmnl_devices);
         } catch (_) {
           // Keep last rendered values on transient network errors.
         }

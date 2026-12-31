@@ -42,6 +42,12 @@ type Config struct {
 	SystemctlPath     string
 	PollInterval      time.Duration
 	DefaultHost       string
+	TRMNLDir          string
+	MQTTAddr          string
+	MQTTUsername      string
+	MQTTPasswordFile  string
+	MQTTBaseTopic     string
+	StateDir          string
 	Services          []ServiceTarget
 
 	// Test seams.
@@ -75,8 +81,11 @@ type Snapshot struct {
 	Swap        SwapStats       `json:"swap"`
 	Disk        DiskStats       `json:"disk"`
 	System      SystemStats     `json:"system"`
-	Upgrade     UpgradeStats    `json:"upgrade"`
-	Services    []ServiceStatus `json:"services"`
+	Upgrade      UpgradeStats    `json:"upgrade"`
+	Services     []ServiceStatus `json:"services"`
+	TRMNLDevices []TRMNLDevice   `json:"trmnl_devices,omitempty"`
+	Zigbee       ZigbeeStatus    `json:"zigbee"`
+	Sensors      []SensorStatus  `json:"sensors,omitempty"`
 }
 
 // UptimeStats reports host uptime.
@@ -178,6 +187,14 @@ func DefaultServices() []ServiceTarget {
 			ProbeURL:    "http://127.0.0.1:4567/",
 		},
 		{
+			ID:          "zigbee2mqtt",
+			Name:        "Zigbee2MQTT",
+			Description: "Zigbee coordinator & device manager",
+			Port:        8080,
+			Linkable:    true,
+			ProbeURL:    "http://127.0.0.1:8080/",
+		},
+		{
 			ID:             "lp-weather-dwd",
 			Name:           "LP Weather (DWD)",
 			Description:    "Open-Meteo DWD ICON adapter",
@@ -216,6 +233,9 @@ func normalizeConfig(cfg Config) Config {
 	}
 	if cfg.DefaultHost == "" {
 		cfg.DefaultHost = defaultHostFallback
+	}
+	if cfg.MQTTBaseTopic == "" {
+		cfg.MQTTBaseTopic = "zigbee2mqtt"
 	}
 	if cfg.Services == nil {
 		cfg.Services = DefaultServices()
@@ -310,6 +330,12 @@ func (s *Server) collect(ctx context.Context) Snapshot {
 	snap.System = collectSystemStats(s.cfg)
 	snap.Upgrade = collectUpgradeStats(ctx, s.cfg)
 	snap.Services = probeServices(ctx, s.cfg.HTTPClient, s.cfg.Services)
+	if s.cfg.TRMNLDir != "" {
+		snap.TRMNLDevices = loadTRMNLManifest(s.cfg.TRMNLDir)
+	}
+	if s.sensors != nil {
+		snap.Zigbee, snap.Sensors = s.sensors.Snapshot()
+	}
 	return snap
 }
 

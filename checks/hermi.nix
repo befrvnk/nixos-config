@@ -9,8 +9,16 @@ let
   inherit (oci-containers.containers) larapaper;
   larapaperBackup = hermi.systemd.timers.larapaper-backup;
   dashboardService = hermi.systemd.services.hermi-dashboard.serviceConfig;
+  exportService = hermi.systemd.services.larapaper-export-screens.serviceConfig;
+  exportTimer = hermi.systemd.timers.larapaper-export-screens;
   weatherService = hermi.systemd.services.lp-weather-dwd.serviceConfig;
   pluginSyncService = hermi.systemd.services.larapaper-sync-plugins.serviceConfig;
+  mosquitto = hermi.services.mosquitto;
+  mosquittoListener = builtins.head mosquitto.listeners;
+  zigbee = hermi.services.zigbee2mqtt;
+  zigbeeUnit = hermi.systemd.services.zigbee2mqtt;
+  zigbeeBootstrap = hermi.systemd.services.zigbee-bootstrap;
+  udevRules = hermi.services.udev.extraRules;
   nixSettings = hermi.nix.settings;
   substituters = nixSettings.extra-substituters or [ ];
   publicKeys = nixSettings.trusted-public-keys or [ ];
@@ -46,8 +54,26 @@ in
         && builtins.elem "CAP_NET_BIND_SERVICE" (dashboardService.CapabilityBoundingSet or [ ])
         && !(builtins.elem "/run/dbus" (dashboardService.InaccessiblePaths or [ ]))
         && pkgs.lib.hasInfix "hermi-dashboard" dashboardService.ExecStart
+        && pkgs.lib.hasInfix "-trmnl-dir /run/hermi-trmnl-screens" dashboardService.ExecStart
+        && pkgs.lib.hasInfix "-zigbee2mqtt-url http://127.0.0.1:8080/" dashboardService.ExecStart
+        && pkgs.lib.hasInfix "-mqtt-addr 127.0.0.1:1883" dashboardService.ExecStart
+        && pkgs.lib.hasInfix "-mqtt-password-file %d/mqtt-password" dashboardService.ExecStart
+        && pkgs.lib.hasInfix "-state-dir /var/lib/hermi-dashboard" dashboardService.ExecStart
+        && (dashboardService.StateDirectory or "") == "hermi-dashboard"
+        && builtins.elem "mqtt-password:/var/lib/zigbee-secrets/mosquitto-dashboard-password" (
+          dashboardService.LoadCredential or [ ]
+        )
+        && exportService.NoNewPrivileges
+        && exportService.PrivateNetwork
+        && exportService.ProtectSystem == "strict"
+        && exportService.RestrictNamespaces
+        && exportService.RuntimeDirectory == "hermi-trmnl-screens"
+        && exportService.RuntimeDirectoryPreserve == "yes"
+        && builtins.elem "/var/lib/larapaper/env" (exportService.InaccessiblePaths or [ ])
+        && pkgs.lib.hasInfix "larapaper-export-screens" exportService.ExecStart
+        && builtins.elem "timers.target" exportTimer.wantedBy
       )
-      "hermi dashboard must listen on port 80 as a hardened DynamicUser with CAP_NET_BIND_SERVICE and access to /run/dbus for nixos-upgrade.timer status";
+      "hermi dashboard must listen on port 80 as a hardened DynamicUser with CAP_NET_BIND_SERVICE, access to /run/dbus for nixos-upgrade.timer status, and consume read-only TRMNL screen snapshots exported to /run/hermi-trmnl-screens without exposing /var/lib/larapaper/env";
     pkgs.runCommand "hermi-dashboard-check" { } ''
       touch $out
     '';
@@ -142,6 +168,51 @@ in
       )
       "hermi must pin Europe/Berlin timezone, disable flake nixConfig acceptance, and trust prioritized binary caches";
     pkgs.runCommand "hermi-autoupgrade-check" { } ''
+      touch $out
+    '';
+
+  hermi-zigbee =
+    assert pkgs.lib.assertMsg
+      (
+        mosquitto.enable
+        && mosquitto.persistence
+        && mosquittoListener.address == "127.0.0.1"
+        && mosquittoListener.port == 1883
+        && (mosquittoListener.settings.allow_anonymous or true) == false
+        && !(builtins.elem 1883 allowedTCPPorts)
+        &&
+          (mosquittoListener.users.zigbee2mqtt.passwordFile or "")
+          == "/var/lib/zigbee-secrets/mosquitto-z2m-password"
+        && builtins.elem "readwrite zigbee2mqtt/#" (mosquittoListener.users.zigbee2mqtt.acl or [ ])
+        &&
+          (mosquittoListener.users.dashboard.passwordFile or "")
+          == "/var/lib/zigbee-secrets/mosquitto-dashboard-password"
+        && builtins.elem "read zigbee2mqtt/#" (mosquittoListener.users.dashboard.acl or [ ])
+        && (mosquittoListener.users.zigbee2mqtt.password or null) == null
+        && (mosquittoListener.users.dashboard.password or null) == null
+      )
+      "hermi Mosquitto must enable persistence, listen only on 127.0.0.1:1883 without anonymous access, and configure scoped file-backed users for zigbee2mqtt (rw) and dashboard (ro)";
+    assert pkgs.lib.assertMsg
+      (
+        zigbee.enable
+        && builtins.elem 8080 allowedTCPPorts
+        && zigbee.settings.serial.port == "/dev/zigbee"
+        && zigbee.settings.serial.adapter == "ember"
+        && zigbee.settings.permit_join == false
+        && (zigbee.settings.device_options.retain or false)
+        && (zigbee.settings.advanced.last_seen or "") == "ISO_8601"
+        && zigbee.settings.mqtt.password == "!secret.yaml mqtt_password"
+        && zigbee.settings.advanced.network_key == "!secret.yaml network_key"
+        && (zigbeeUnit.unitConfig.ConditionPathExists or "") == "/dev/zigbee"
+        && builtins.elem "dialout" (zigbeeUnit.serviceConfig.SupplementaryGroups or [ ])
+        && pkgs.lib.hasInfix "10c4" udevRules
+        && pkgs.lib.hasInfix "ea60" udevRules
+        && pkgs.lib.hasInfix ''SYMLINK+="zigbee"'' udevRules
+        && builtins.elem "mosquitto.service" (zigbeeBootstrap.before or [ ])
+        && builtins.elem "zigbee2mqtt.service" (zigbeeBootstrap.before or [ ])
+      )
+      "hermi Zigbee2MQTT must expose port 8080, use /dev/zigbee with ember adapter, retain messages, keep secrets in secret.yaml, skip cleanly when unplugged via ConditionPathExists, include udev rule for 10c4:ea60, and order zigbee-bootstrap before mosquitto and zigbee2mqtt";
+    pkgs.runCommand "hermi-zigbee-check" { } ''
       touch $out
     '';
 }

@@ -22,9 +22,16 @@ func main() {
 	pollInterval := flag.Duration("poll-interval", 5*time.Second, "Background stats polling interval")
 	systemctlPath := flag.String("systemctl", "systemctl", "Path to systemctl binary")
 	defaultHost := flag.String("default-host", "hermi.fritz.box", "Fallback hostname for service links")
+	trmnlDir := flag.String("trmnl-dir", "", "Directory containing exported TRMNL devices.json and screen images")
 	openchamberURL := flag.String("openchamber-url", "http://127.0.0.1:3000/", "Local probe URL for OpenChamber")
 	larapaperURL := flag.String("larapaper-url", "http://127.0.0.1:4567/", "Local probe URL for LaraPaper")
+	zigbee2mqttURL := flag.String("zigbee2mqtt-url", "http://127.0.0.1:8080/", "Local probe URL for Zigbee2MQTT")
 	weatherURL := flag.String("weather-url", "http://127.0.0.1:4568/healthz", "Local probe URL for lp-weather-dwd")
+	mqttAddr := flag.String("mqtt-addr", "", "MQTT broker address (host:port) for Zigbee sensor readings")
+	mqttUser := flag.String("mqtt-user", "", "MQTT username")
+	mqttPasswordFile := flag.String("mqtt-password-file", "", "Path to file containing MQTT password")
+	mqttTopic := flag.String("mqtt-topic", "zigbee2mqtt", "Zigbee2MQTT MQTT base topic")
+	stateDir := flag.String("state-dir", "", "Directory for persisted 7-day sensor history")
 	flag.Parse()
 
 	services := hermidashboard.DefaultServices()
@@ -34,16 +41,24 @@ func main() {
 			services[i].ProbeURL = *openchamberURL
 		case "larapaper":
 			services[i].ProbeURL = *larapaperURL
+		case "zigbee2mqtt":
+			services[i].ProbeURL = *zigbee2mqttURL
 		case "lp-weather-dwd":
 			services[i].ProbeURL = *weatherURL
 		}
 	}
 
 	srv := hermidashboard.NewServer(hermidashboard.Config{
-		PollInterval:  *pollInterval,
-		SystemctlPath: *systemctlPath,
-		DefaultHost:   *defaultHost,
-		Services:      services,
+		PollInterval:     *pollInterval,
+		SystemctlPath:    *systemctlPath,
+		DefaultHost:      *defaultHost,
+		TRMNLDir:         *trmnlDir,
+		MQTTAddr:         *mqttAddr,
+		MQTTUsername:     *mqttUser,
+		MQTTPasswordFile: *mqttPasswordFile,
+		MQTTBaseTopic:    *mqttTopic,
+		StateDir:         *stateDir,
+		Services:         services,
 	})
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

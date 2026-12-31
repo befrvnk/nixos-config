@@ -1,0 +1,84 @@
+# Hermi Zigbee & Plant Sensor Setup
+
+`hermi` runs **Mosquitto** (loopback-only MQTT broker) and **Zigbee2MQTT** as
+native NixOS services to connect a **SONOFF ZBDongle-PMG24** (Silicon Labs
+EFR32MG24, CP2102N USB-UART bridge `10c4:ea60`, ASIN `B0FMJD288B`) and read
+Zigbee plant sensors. Live readings and 7-day trend sparklines appear in the
+**Sensors** section on the `hermi` LAN dashboard (`http://hermi.fritz.box`).
+
+## Architecture
+
+- **Module:** `hosts/hermi/zigbee.nix`
+- **Bootstrap:** `zigbee-bootstrap.service` (`hosts/hermi/scripts/zigbee-bootstrap.sh`)
+  idempotently generates random local credentials on first boot so no secrets
+  live in Git or the Nix store:
+  - `/var/lib/zigbee-secrets/mosquitto-z2m-password` (`0640 root:mosquitto`)
+  - `/var/lib/zigbee-secrets/mosquitto-dashboard-password` (`0640 root:mosquitto`)
+  - `/var/lib/zigbee2mqtt/secret.yaml` (`0600 zigbee2mqtt:zigbee2mqtt`, holds
+    `mqtt_password` and a random 16-byte Zigbee `network_key`; never overwritten
+    once created)
+- **Broker:** `mosquitto.service` bound exclusively to `127.0.0.1:1883`
+  (not opened in the firewall) with persistence enabled
+  (`/var/lib/mosquitto/`), `allow_anonymous = false`, and two scoped users:
+  - `zigbee2mqtt`: `readwrite zigbee2mqtt/#`
+  - `dashboard`: `read zigbee2mqtt/#` (read-only)
+- **Coordinator:** `zigbee2mqtt.service` configured for `/dev/zigbee` with the
+  `ember` adapter (`115200` baud, `rtscts = false`), channel `25`,
+  `permit_join = false`, `device_options.retain = true`, and
+  `last_seen = ISO_8601`. Its web UI is exposed on LAN port `8080`.
+- **Dashboard:** `hermi-dashboard.service` receives the read-only MQTT password
+  via systemd `LoadCredential`, subscribes to `zigbee2mqtt/#` with a stdlib-only
+  MQTT 3.1.1 client, and persists up to 7 days of throttled history in
+  `/var/lib/hermi-dashboard/history.jsonl`.
+
+## Hardware Setup (Important on Raspberry Pi 4)
+
+1. Plug the **SONOFF ZBDongle-PMG24** into a **USB 2.0 (black) port**, *not* a
+   USB 3.0 (blue) port.
+2. Use the **included USB extension cable** to move the dongle away from the
+   Raspberry Pi 4 chassis. USB 3.0 ports and the Pi 4 board emit 2.4 GHz RF
+   noise that significantly degrades Zigbee range and pairing reliability.
+3. The udev rule creates `/dev/zigbee` and automatically starts
+   `zigbee2mqtt.service` on hotplug. When the dongle is not plugged in yet,
+   `ConditionPathExists=/dev/zigbee` lets the unit skip cleanly without error.
+
+## Pairing the Plant Sensor
+
+1. Open Zigbee2MQTT at `http://hermi.fritz.box:8080`.
+2. Click **Permit join (All)** (pairing turns back off automatically after a
+   few minutes).
+3. Put the plant sensor into pairing mode (typically hold the reset/pair button
+   for ~5 seconds until the LED blinks).
+4. Once the sensor finishes interviewing, optionally rename it in Zigbee2MQTT
+   (e.g. `Monstera`). Because `hermi-dashboard` keys 7-day history by
+   `ieee_address`, renaming a device preserves its trend history.
+5. Open `http://hermi.fritz.box` and verify the sensor card appears under
+   **Sensors** with its moisture/humidity bar, secondary metrics (temperature,
+   illuminance, conductivity, battery, LQI), and sparkline trend.
+
+## Routine Operations
+
+```bash
+ls -l /dev/zigbee
+systemctl status mosquitto zigbee2mqtt hermi-dashboard
+journalctl -u zigbee2mqtt -n 100
+journalctl -u hermi-dashboard -n 50
+```
+
+## Troubleshooting
+
+- **`/dev/zigbee` does not appear after plugging in:**
+  Check `lsusb` and `ls -l /dev/serial/by-id/`. If your dongle revision reports
+  a different `idVendor:idProduct` than `10c4:ea60`, update the udev rule in
+  `hosts/hermi/zigbee.nix` (and the assertion in `checks/hermi.nix`).
+- **Sensor pairs as "Unsupported" (common with white-label Tuya sensors):**
+  Check `journalctl -u zigbee2mqtt -n 100` for the exact Zigbee `modelID` and
+  `manufacturerName` (e.g. `TS0601` / `_TZE200_...`). You can check Zigbee2MQTT's
+  supported device database or load an external converter under
+  `/var/lib/zigbee2mqtt/external_converters/`.
+- **Sensor readings stay empty after pairing:**
+  Battery-powered plant sensors sleep most of the time and only report on
+  interval or significant change. Briefly press the sensor button once to wake
+  it and trigger a report, then verify `zigbee2mqtt/<name>` appears in Z2M logs.
+- **Keep `/var/lib/zigbee2mqtt/secret.yaml` safe:**
+  Changing `network_key` invalidates all paired devices and requires re-pairing.

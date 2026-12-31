@@ -219,11 +219,14 @@ func TestHandlers(t *testing.T) {
 	defer wxSrv.Close()
 
 	srv := NewServer(Config{
-		ProcRoot: filepath.Join(t.TempDir(), "missing"),
-		SysRoot:  filepath.Join(t.TempDir(), "missing"),
+		ProcRoot:      filepath.Join(t.TempDir(), "missing"),
+		SysRoot:       filepath.Join(t.TempDir(), "missing"),
+		MQTTAddr:      "127.0.0.1:1883",
+		MQTTBaseTopic: "zigbee2mqtt",
 		Services: []ServiceTarget{
 			{ID: "openchamber", Name: "OpenChamber", Description: "AI agent workspace", Port: 3000, Linkable: true, ProbeURL: wxSrv.URL},
 			{ID: "larapaper", Name: "LaraPaper", Description: "TRMNL server", Port: 4567, Linkable: true, ProbeURL: wxSrv.URL},
+			{ID: "zigbee2mqtt", Name: "Zigbee2MQTT", Description: "Zigbee coordinator & device manager", Port: 8080, Linkable: true, ProbeURL: wxSrv.URL},
 		},
 		HostnameFn:  func() (string, error) { return "hermi", nil },
 		ReadlinkFn:  func(string) (string, error) { return "", os.ErrNotExist },
@@ -232,6 +235,10 @@ func TestHandlers(t *testing.T) {
 			return []byte("ActiveState=waiting\nNextElapseUSecRealtime=tomorrow\nLastTriggerUSec=yesterday\n"), nil
 		},
 	})
+	srv.sensors.SetMQTTConnected(true)
+	srv.sensors.HandleMessage("zigbee2mqtt/bridge/state", []byte(`{"state":"online"}`))
+	srv.sensors.HandleMessage("zigbee2mqtt/bridge/devices", []byte(`[{"ieee_address":"0xplant","friendly_name":"Monstera","type":"EndDevice","disabled":false,"definition":{"model":"SGS01","vendor":"Tuya"}}]`))
+	srv.sensors.HandleMessage("zigbee2mqtt/Monstera", []byte(`{"soil_moisture":41.5,"temperature":22.0,"battery":90}`))
 	srv.RefreshNow(context.Background())
 
 	handler := srv.Handler()
@@ -259,6 +266,9 @@ func TestHandlers(t *testing.T) {
 	if got.Host != "hermi" || got.Upgrade.NextRun != "tomorrow" {
 		t.Fatalf("unexpected /api/stats payload: %+v", got)
 	}
+	if !got.Zigbee.Enabled || !got.Zigbee.MQTTConnected || got.Zigbee.BridgeState != "online" || len(got.Sensors) != 1 {
+		t.Fatalf("unexpected zigbee/sensors in /api/stats: zigbee=%+v sensors=%+v", got.Zigbee, got.Sensors)
+	}
 
 	// / with host-aware links
 	rec = httptest.NewRecorder()
@@ -272,8 +282,11 @@ func TestHandlers(t *testing.T) {
 	if strings.Contains(body, "ZgotmplZ") {
 		t.Fatalf("unexpected ZgotmplZ sanitization marker in HTML")
 	}
-	if !strings.Contains(body, `href="http://hermi.fritz.box:3000"`) || !strings.Contains(body, `href="http://hermi.fritz.box:4567"`) {
+	if !strings.Contains(body, `href="http://hermi.fritz.box:3000"`) || !strings.Contains(body, `href="http://hermi.fritz.box:4567"`) || !strings.Contains(body, `href="http://hermi.fritz.box:8080"`) {
 		t.Fatalf("expected host-aware links in HTML, got:\n%s", body)
+	}
+	if !strings.Contains(body, "Monstera") || !strings.Contains(body, "41.5%") || !strings.Contains(body, "<polyline points=") {
+		t.Fatalf("expected rendered sensor card and sparkline in HTML, got:\n%s", body)
 	}
 
 	// 404

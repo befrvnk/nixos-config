@@ -9,7 +9,10 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -22,8 +25,10 @@ var validHostnameRe = regexp.MustCompile(`^[A-Za-z0-9.-]+$`)
 
 // Server caches host snapshots and serves the dashboard HTML, JSON API, and healthz endpoint.
 type Server struct {
-	cfg  Config
-	tmpl *template.Template
+	cfg     Config
+	tmpl    *template.Template
+	history *HistoryStore
+	sensors *SensorStore
 
 	cpuMu      sync.Mutex
 	prevCPU    cpuSample
@@ -59,6 +64,18 @@ func NewServer(cfg Config) *Server {
 		"formatBytes": formatBytes,
 		"formatPct":   func(v float64) string { return fmt.Sprintf("%.1f%%", v) },
 		"formatLoad":  func(v float64) string { return fmt.Sprintf("%.2f", v) },
+		"formatBattery": func(pct *int, volts *float64) string {
+			if pct == nil || volts == nil {
+				return ""
+			}
+			return fmt.Sprintf("%d%% (%.2fV)", *pct, *volts)
+		},
+		"formatRSSI": func(rssi *int) string {
+			if rssi == nil {
+				return ""
+			}
+			return fmt.Sprintf("%d dBm", *rssi)
+		},
 		"formatTime": func(t time.Time) string {
 			if t.IsZero() {
 				return "n/a"
@@ -75,17 +92,77 @@ func NewServer(cfg Config) *Server {
 			return template.CSS(fmt.Sprintf("%.1f%%", v))
 		},
 		"usageTone": usageTone,
+		"batteryTone": func(p *float64) string {
+			if p == nil {
+				return "ok"
+			}
+			switch {
+			case *p <= 10:
+				return "crit"
+			case *p <= 20:
+				return "warn"
+			default:
+				return "ok"
+			}
+		},
+		"formatTemp": func(v float64) string { return fmt.Sprintf("%.1f °C", v) },
+		"formatInt":  func(v float64) string { return fmt.Sprintf("%.0f", v) },
+		"sparklinePoints": sparklinePoints,
+		"zigbeeBadgeClass": func(z ZigbeeStatus) string {
+			if !z.Enabled {
+				return "badge"
+			}
+			if z.MQTTConnected && z.BridgeState == "online" {
+				return "badge ok"
+			}
+			if z.MQTTConnected {
+				return "badge warn"
+			}
+			return "badge crit"
+		},
+		"zigbeeBadgeText": func(z ZigbeeStatus) string {
+			if !z.Enabled {
+				return "Zigbee disabled"
+			}
+			if !z.MQTTConnected {
+				return "MQTT offline"
+			}
+			if z.BridgeState == "online" {
+				return "Bridge online"
+			}
+			if z.BridgeState == "offline" {
+				return "Bridge offline"
+			}
+			return "MQTT connected"
+		},
 	}).Parse(indexHTML))
 
+	history := NewHistoryStore(cfg.StateDir, cfg.Now)
+	sensors := NewSensorStore(cfg.MQTTBaseTopic, cfg.MQTTAddr != "", history, cfg.Now)
+
 	return &Server{
-		cfg:  cfg,
-		tmpl: tmpl,
+		cfg:     cfg,
+		tmpl:    tmpl,
+		history: history,
+		sensors: sensors,
 	}
 }
 
 // Start runs an immediate collection, a quick follow-up so CPU usage populates
-// right after startup, and then polls on PollInterval until ctx is canceled.
+// right after startup, starts the MQTT sensor subscriber if configured, and then
+// polls on PollInterval until ctx is canceled.
 func (s *Server) Start(ctx context.Context) {
+	if s.cfg.MQTTAddr != "" && s.sensors != nil {
+		go runMQTTSubscriber(ctx, MQTTConfig{
+			Addr:         s.cfg.MQTTAddr,
+			Username:     s.cfg.MQTTUsername,
+			PasswordFile: s.cfg.MQTTPasswordFile,
+			BaseTopic:    s.cfg.MQTTBaseTopic,
+			OnMessage:    s.sensors.HandleMessage,
+			OnStatus:     s.sensors.SetMQTTConnected,
+		})
+	}
+
 	s.refresh(ctx)
 
 	go func() {
@@ -135,6 +212,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", s.handleHealthz)
 	mux.HandleFunc("/api/stats", s.handleStats)
+	mux.HandleFunc("/api/trmnl/screens/", s.handleTRMNLScreen)
 	mux.HandleFunc("/", s.handleIndex)
 	return mux
 }
@@ -163,6 +241,66 @@ func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = json.NewEncoder(w).Encode(s.snapshot())
+}
+
+func (s *Server) handleTRMNLScreen(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if s.cfg.TRMNLDir == "" {
+		http.NotFound(w, r)
+		return
+	}
+
+	rawID := strings.TrimPrefix(r.URL.Path, "/api/trmnl/screens/")
+	if rawID == "" || strings.Contains(rawID, "/") {
+		http.NotFound(w, r)
+		return
+	}
+	deviceID, err := strconv.Atoi(rawID)
+	if err != nil || deviceID <= 0 {
+		http.NotFound(w, r)
+		return
+	}
+
+	var matched *TRMNLDevice
+	snap := s.snapshot()
+	for i := range snap.TRMNLDevices {
+		if snap.TRMNLDevices[i].ID == deviceID {
+			matched = &snap.TRMNLDevices[i]
+			break
+		}
+	}
+	if matched == nil || !isValidTRMNLImageFile(matched.ImageFile) {
+		http.NotFound(w, r)
+		return
+	}
+
+	data, err := os.ReadFile(filepath.Join(s.cfg.TRMNLDir, matched.ImageFile))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	contentType := "image/png"
+	if strings.HasSuffix(strings.ToLower(matched.ImageFile), ".bmp") {
+		contentType = "image/bmp"
+	}
+
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	if matched.ImageUUID != "" && r.URL.Query().Get("v") == matched.ImageUUID {
+		w.Header().Set("Cache-Control", "public, max-age=300")
+	} else {
+		w.Header().Set("Cache-Control", "no-store")
+	}
+	w.WriteHeader(http.StatusOK)
+	if r.Method == http.MethodHead {
+		return
+	}
+	_, _ = w.Write(data)
 }
 
 func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
@@ -291,4 +429,48 @@ func usageTone(pct float64) string {
 	default:
 		return "ok"
 	}
+}
+
+func sparklinePoints(series *SeriesSummary, width, height int) string {
+	if series == nil || len(series.Points) == 0 {
+		return ""
+	}
+	w := float64(width)
+	h := float64(height)
+	const (
+		padX = 2.0
+		padY = 3.0
+	)
+	if len(series.Points) == 1 {
+		midY := h / 2
+		return fmt.Sprintf("%.1f,%.1f %.1f,%.1f", padX, midY, w-padX, midY)
+	}
+
+	startTS := series.Points[0].Timestamp
+	endTS := series.Points[len(series.Points)-1].Timestamp
+	tsSpan := float64(endTS - startTS)
+	valSpan := series.Max - series.Min
+	usableW := w - 2*padX
+	usableH := h - 2*padY
+
+	var b strings.Builder
+	for i, pt := range series.Points {
+		var x float64
+		if tsSpan > 0 {
+			x = padX + float64(pt.Timestamp-startTS)/tsSpan*usableW
+		} else {
+			x = padX + float64(i)/float64(len(series.Points)-1)*usableW
+		}
+		var y float64
+		if valSpan > 0 {
+			y = padY + (1-(pt.Value-series.Min)/valSpan)*usableH
+		} else {
+			y = h / 2
+		}
+		if i > 0 {
+			b.WriteByte(' ')
+		}
+		_, _ = fmt.Fprintf(&b, "%.1f,%.1f", x, y)
+	}
+	return b.String()
 }
