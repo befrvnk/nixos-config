@@ -53,6 +53,7 @@ in
         && builtins.elem "CAP_NET_BIND_SERVICE" (dashboardService.AmbientCapabilities or [ ])
         && builtins.elem "CAP_NET_BIND_SERVICE" (dashboardService.CapabilityBoundingSet or [ ])
         && !(builtins.elem "/run/dbus" (dashboardService.InaccessiblePaths or [ ]))
+        && pkgs.lib.hasInfix "hermi-runtime-tools" dashboardService.ExecStart
         && pkgs.lib.hasInfix "hermi-dashboard" dashboardService.ExecStart
         && pkgs.lib.hasInfix "-trmnl-dir /run/hermi-trmnl-screens" dashboardService.ExecStart
         && pkgs.lib.hasInfix "-zigbee2mqtt-url http://127.0.0.1:8080/" dashboardService.ExecStart
@@ -70,6 +71,7 @@ in
         && exportService.RuntimeDirectory == "hermi-trmnl-screens"
         && exportService.RuntimeDirectoryPreserve == "yes"
         && builtins.elem "/var/lib/larapaper/env" (exportService.InaccessiblePaths or [ ])
+        && pkgs.lib.hasInfix "hermi-runtime-tools" exportService.ExecStart
         && pkgs.lib.hasInfix "larapaper-export-screens" exportService.ExecStart
         && builtins.elem "timers.target" exportTimer.wantedBy
       )
@@ -104,6 +106,7 @@ in
         && weatherService.NoNewPrivileges
         && weatherService.ProtectSystem == "strict"
         && weatherService.RestrictNamespaces
+        && pkgs.lib.hasInfix "hermi-runtime-tools" weatherService.ExecStart
         && pluginSyncService.EnvironmentFile == "-/var/lib/larapaper/env"
         && pluginSyncService.NoNewPrivileges
         && pluginSyncService.ProtectSystem == "strict"

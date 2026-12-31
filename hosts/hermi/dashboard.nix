@@ -5,7 +5,7 @@
 
 let
   dashboardPort = 80;
-  runtimeTools = pkgs.callPackage ../../pkgs/runtime-tools/package.nix { };
+  hermiTools = pkgs.callPackage ./hermi-tools.nix { };
 in
 {
   networking.firewall.allowedTCPPorts = [ dashboardPort ];
@@ -30,7 +30,7 @@ in
           StateDirectory = "hermi-dashboard";
           StateDirectoryMode = "0750";
           LoadCredential = [ "mqtt-password:/var/lib/zigbee-secrets/mosquitto-dashboard-password" ];
-          ExecStart = "${runtimeTools}/bin/hermi-dashboard -listen :${toString dashboardPort} -systemctl ${pkgs.systemd}/bin/systemctl -trmnl-dir /run/hermi-trmnl-screens -zigbee2mqtt-url http://127.0.0.1:8080/ -mqtt-addr 127.0.0.1:1883 -mqtt-user dashboard -mqtt-password-file %d/mqtt-password -mqtt-topic zigbee2mqtt -state-dir /var/lib/hermi-dashboard";
+          ExecStart = "${hermiTools}/bin/hermi-dashboard -listen :${toString dashboardPort} -systemctl ${pkgs.systemd}/bin/systemctl -trmnl-dir /run/hermi-trmnl-screens -zigbee2mqtt-url http://127.0.0.1:8080/ -mqtt-addr 127.0.0.1:1883 -mqtt-user dashboard -mqtt-password-file %d/mqtt-password -mqtt-topic zigbee2mqtt -state-dir /var/lib/hermi-dashboard";
           Restart = "on-failure";
           RestartSec = 5;
 
@@ -68,7 +68,7 @@ in
         after = [ "podman-larapaper.service" ];
         serviceConfig = {
           Type = "oneshot";
-          ExecStart = "${runtimeTools}/bin/larapaper-export-screens -db /var/lib/larapaper/database/database.sqlite -storage /var/lib/larapaper/storage -out /run/hermi-trmnl-screens -sqlite ${pkgs.sqlite}/bin/sqlite3";
+          ExecStart = "${hermiTools}/bin/larapaper-export-screens -db /var/lib/larapaper/database/database.sqlite -storage /var/lib/larapaper/storage -out /run/hermi-trmnl-screens -sqlite ${pkgs.sqlite}/bin/sqlite3";
           RuntimeDirectory = "hermi-trmnl-screens";
           RuntimeDirectoryMode = "0755";
           RuntimeDirectoryPreserve = "yes";

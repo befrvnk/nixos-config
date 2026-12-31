@@ -12,7 +12,7 @@ let
   weatherPort = 4568;
   stateDir = "/var/lib/larapaper";
   envFile = "${stateDir}/env";
-  runtimeTools = pkgs.callPackage ../../pkgs/runtime-tools/package.nix { };
+  hermiTools = pkgs.callPackage ./hermi-tools.nix { };
 in
 {
   imports = [ ./larapaper-plugins.nix ];
@@ -80,7 +80,7 @@ in
         wants = [ "network-online.target" ];
         serviceConfig = {
           DynamicUser = true;
-          ExecStart = "${runtimeTools}/bin/lp-weather-dwd -listen :${toString weatherPort}";
+          ExecStart = "${hermiTools}/bin/lp-weather-dwd -listen :${toString weatherPort}";
           Restart = "on-failure";
           RestartSec = 5;
 
