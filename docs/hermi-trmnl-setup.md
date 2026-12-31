@@ -67,6 +67,13 @@ config in place while preserving playlist assignments and filled-in custom field
   **Website** (`lvma.app`, `paperzine.app`, or `bruno-on-tour.de`) in
   LaraPaper's recipe settings and use **▾ → Duplicate Plugin** to create one
   screen per site.
+- **Google Play Stats (`google-play-stats`):** Stored under
+  `hosts/hermi/trmnl-plugins/google-play-stats/` (with `sample-data.json`
+  stripped from the synced ZIP), displaying active Android devices, 7-day
+  installs vs. uninstalls (with net delta), store listing conversion funnel, and
+  top countries from the `google_play` object of
+  `https://{{ website }}/stats.json` (defaults to `lvma.app`). Adapts
+  automatically between portrait and landscape screens.
 
 To enable automatic syncing, create a Sanctum API token at
 `http://192.168.178.71:4567/settings/api-tokens` and add it to `/var/lib/larapaper/env`
@@ -91,9 +98,10 @@ device-sized screenshots (Ruby Liquid + headless Chromium + ImageMagick) into
 `screenshots/trmnl/`:
 
 ```bash
-trmnl-preview               # renders lp-weather, mvg-munich, and cf-stats
-trmnl-preview cf-stats      # renders portrait Kindle Voyage (1072x1448 4-bit) from live lvma.app/stats.json (sample-data.json fallback)
-trmnl-preview lp-weather    # single plugin (~3s)
+trmnl-preview                    # renders lp-weather, mvg-munich, cf-stats, and google-play-stats
+trmnl-preview cf-stats           # renders portrait + landscape from live lvma.app/stats.json (sample-data.json fallback)
+trmnl-preview google-play-stats  # renders portrait + landscape from live lvma.app/stats.json (sample-data.json fallback)
+trmnl-preview lp-weather         # single plugin (~3s)
 trmnl-preview lp-weather --device kindle-voyage-portrait
 ```
 

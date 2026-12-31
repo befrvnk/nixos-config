@@ -1,0 +1,21 @@
+---
+strategy: polling
+no_screen_padding: 'yes'
+dark_mode: 'no'
+static_data: ''
+polling_verb: get
+framework_version: 3.3.1
+serverless_language:
+polling_url: "https://{{ website }}/stats.json"
+polling_headers: ''
+polling_body: ''
+id: google-play-stats
+name: Google Play Stats
+description: Active Android devices, installs vs. uninstalls, store listing conversion, and top countries from Google Play Console, responsive across portrait and landscape screens.
+refresh_interval: 60
+custom_fields:
+- keyname: website
+  field_type: string
+  name: Website
+  description: "Domain serving stats.json with google_play data (e.g. lvma.app)."
+  default: lvma.app

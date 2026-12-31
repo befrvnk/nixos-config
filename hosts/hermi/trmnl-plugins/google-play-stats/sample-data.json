@@ -1,0 +1,40 @@
+{
+  "site": "lvma.app",
+  "updated_at": "Dec 31 · 14:51",
+  "google_play": {
+    "latest_date": "2026-12-26",
+    "latest_day_installs": 6,
+    "last_7d_installs": 17,
+    "last_7d_delta_pct": 70,
+    "last_7d_uninstalls": 24,
+    "last_7d_net_installs": -7,
+    "active_devices": 452,
+    "active_devices_delta": 5,
+    "active_devices_delta_pct": 1,
+    "total_user_installs": 0,
+    "daily": [
+      { "label": "Sun", "installs": 1, "uninstalls": 3, "is_today": false },
+      { "label": "Mon", "installs": 3, "uninstalls": 1, "is_today": false },
+      { "label": "Tue", "installs": 1, "uninstalls": 5, "is_today": false },
+      { "label": "Wed", "installs": 3, "uninstalls": 1, "is_today": false },
+      { "label": "Thu", "installs": 1, "uninstalls": 4, "is_today": false },
+      { "label": "Fri", "installs": 2, "uninstalls": 3, "is_today": false },
+      { "label": "Sat", "installs": 6, "uninstalls": 7, "is_today": true }
+    ],
+    "countries": [
+      { "code": "IN", "name": "India", "share_pct": 25, "active_devices": 115 },
+      { "code": "US", "name": "United States", "share_pct": 16, "active_devices": 73 },
+      { "code": "DE", "name": "Germany", "share_pct": 6, "active_devices": 25 },
+      { "code": "GB", "name": "United Kingdom", "share_pct": 4, "active_devices": 19 },
+      { "code": "BR", "name": "Brazil", "share_pct": 3, "active_devices": 15 }
+    ],
+    "store_listing": {
+      "latest_date": "2026-12-24",
+      "last_7d_visitors": 27,
+      "last_7d_visitors_delta_pct": -10,
+      "last_7d_acquisitions": 10,
+      "last_7d_acquisitions_delta_pct": -29,
+      "conversion_rate_pct": 37
+    }
+  }
+}

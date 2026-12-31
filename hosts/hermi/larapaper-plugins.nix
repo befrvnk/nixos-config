@@ -33,6 +33,10 @@ let
       id = "cf-stats";
       zip = mkPluginZip "cf-stats" ./trmnl-plugins/cf-stats;
     }
+    {
+      id = "google-play-stats";
+      zip = mkPluginZip "google-play-stats" ./trmnl-plugins/google-play-stats;
+    }
   ];
 
   syncScript = pkgs.writeShellScript "sync-larapaper-plugins" ''

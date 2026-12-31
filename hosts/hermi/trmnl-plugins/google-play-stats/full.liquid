@@ -1,0 +1,912 @@
+<style>
+html,
+body {
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #fff !important;
+}
+
+.screen {
+  width: 100vw !important;
+  height: 100vh !important;
+  transform: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.view,
+.layout {
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: 0 !important;
+}
+
+.gps {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 3.1cqh 5cqw 2.8cqh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #000;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  container-type: size;
+  overflow: hidden;
+}
+
+.gps-header {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding-bottom: 1.7cqh;
+  border-bottom: 2px solid #111;
+}
+
+.gps-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4cqh;
+}
+
+.gps-kicker {
+  font-size: 2cqw;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #444;
+}
+
+.gps-site {
+  font-size: 5.3cqw;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: #000;
+}
+
+.gps-updated {
+  font-size: 2.05cqw;
+  font-weight: 500;
+  color: #555;
+  text-align: right;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.gps-kpis {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3cqw;
+  padding: 2.2cqh 0;
+  border-bottom: 1.5px solid #999;
+}
+
+.gps-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7cqh;
+  padding: 1.9cqh 3cqw;
+  border: 2px solid #222;
+  border-radius: 1.3cqh;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.gps-card-label {
+  font-size: 2cqw;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #444;
+}
+
+.gps-card-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.2cqw;
+}
+
+.gps-card-value {
+  font-size: 9cqw;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  color: #000;
+  font-variant-numeric: tabular-nums;
+}
+
+.gps-delta {
+  font-size: 2.2cqw;
+  font-weight: 700;
+  padding: 0.35cqh 1.25cqw;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gps-delta-up {
+  background: #111;
+  color: #fff;
+}
+
+.gps-delta-down {
+  background: #e0e0e0;
+  color: #111;
+  border: 1.5px solid #444;
+}
+
+.gps-card-sub {
+  font-size: 2.15cqw;
+  font-weight: 500;
+  color: #333;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gps-section {
+  display: flex;
+  flex-direction: column;
+  padding: 2cqh 0 1.9cqh;
+  border-bottom: 1.5px solid #999;
+}
+
+.gps-section-head {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1.4cqw;
+  margin-bottom: 1.2cqh;
+}
+
+.gps-section-meta {
+  font-size: 2cqw;
+  font-weight: 500;
+  color: #555;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gps-section-store {
+  flex: 0 0 auto;
+}
+
+.gps-store-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.2cqw;
+}
+
+.gps-store-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65cqh;
+  padding: 1.5cqh 2.2cqw;
+  border: 1.5px solid #333;
+  border-radius: 1.1cqh;
+  background: #f4f4f4;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.gps-store-label {
+  font-size: 1.9cqw;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #444;
+}
+
+.gps-store-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8cqw;
+}
+
+.gps-store-val {
+  font-size: 5.8cqw;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #000;
+  font-variant-numeric: tabular-nums;
+}
+
+.gps-store-card .gps-delta {
+  font-size: 1.95cqw;
+  padding: 0.25cqh 1cqw;
+}
+
+.gps-conv-track {
+  height: 1.1cqh;
+  min-height: 9px;
+  background: #cccccc;
+  border: 1.5px solid #555;
+  border-radius: 999px;
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  margin-top: 0.3cqh;
+}
+
+.gps-conv-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: #111;
+  border-radius: 999px;
+}
+
+.gps-section-daily {
+  flex: 1 1 0%;
+  min-height: 0;
+}
+
+.gps-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.8cqw;
+  font-size: 1.95cqw;
+  font-weight: 600;
+  color: #333;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.gps-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65cqw;
+}
+
+.gps-swatch {
+  display: inline-block;
+  width: 1.45cqw;
+  height: 1.45cqw;
+  min-width: 9px;
+  min-height: 9px;
+  border-radius: 2px;
+  box-sizing: border-box;
+}
+
+.gps-swatch-in {
+  background: #111;
+  border: 1.5px solid #000;
+}
+
+.gps-swatch-out {
+  background: #cccccc;
+  border: 1.5px solid #333;
+}
+
+.gps-bars {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0;
+  align-items: stretch;
+  padding-top: 0.4cqh;
+}
+
+.gps-day-col {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.gps-pair {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.85cqw;
+  padding: 0 1.2cqw;
+  border-bottom: 1.5px solid #333;
+}
+
+.gps-bar-wrap {
+  height: 100%;
+  flex: 1 1 0%;
+  max-width: 4.5cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45cqh;
+}
+
+.gps-bar-num {
+  font-size: 2cqw;
+  font-weight: 600;
+  color: #222;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.gps-day-today .gps-bar-num {
+  font-weight: 700;
+  color: #000;
+}
+
+.gps-bar {
+  width: 100%;
+  min-height: 6px;
+  border-radius: 0.55cqh 0.55cqh 0 0;
+  box-sizing: border-box;
+  border-bottom: none;
+}
+
+.gps-bar-in {
+  background: #111;
+  border: 1.5px solid #000;
+  border-bottom: none;
+}
+
+.gps-bar-out {
+  background: #cccccc;
+  border: 1.5px solid #333;
+  border-bottom: none;
+}
+
+.gps-bar-zero {
+  height: 4px !important;
+  min-height: 4px;
+  border-radius: 2px 2px 0 0;
+}
+
+.gps-day-label {
+  font-size: 2.2cqw;
+  font-weight: 500;
+  color: #333;
+  line-height: 1.15;
+  text-align: center;
+  padding-top: 0.8cqh;
+}
+
+.gps-day-today .gps-day-label {
+  font-weight: 700;
+  color: #000;
+}
+
+.gps-section-countries {
+  flex: 0 0 auto;
+  padding: 2cqh 0 0;
+  border-bottom: none;
+}
+
+.gps-country-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1cqh;
+}
+
+.gps-country-row {
+  display: grid;
+  grid-template-columns: 5.5cqw 26cqw 1fr 6.5cqw 7.2cqw;
+  align-items: center;
+  gap: 1.6cqw;
+}
+
+.gps-country-code {
+  font-size: 2.05cqw;
+  font-weight: 700;
+  color: #111;
+  background: #e0e0e0;
+  border: 1.5px solid #555;
+  border-radius: 0.45cqh;
+  text-align: center;
+  padding: 0.25cqh 0;
+}
+
+.gps-country-name {
+  font-size: 2.35cqw;
+  font-weight: 500;
+  color: #111;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gps-country-track {
+  height: 1.25cqh;
+  min-height: 10px;
+  background: #cccccc;
+  border: 1.5px solid #555;
+  border-radius: 999px;
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.gps-country-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: #111;
+  border-radius: 999px;
+}
+
+.gps-country-count {
+  font-size: 2.15cqw;
+  font-weight: 500;
+  color: #444;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.gps-country-pct {
+  font-size: 2.3cqw;
+  font-weight: 600;
+  color: #111;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.gps-empty {
+  flex: 1 1 0%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2cqh;
+  text-align: center;
+  padding: 4cqh 4cqw;
+}
+
+.gps-empty-title {
+  font-size: 4cqw;
+  font-weight: 700;
+  color: #111;
+}
+
+.gps-empty-sub {
+  font-size: 2.4cqw;
+  color: #555;
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .gps {
+    padding: 3cqh 3cqw 2.8cqh;
+    display: grid;
+    grid-template-columns: 1.48fr 1fr;
+    grid-template-rows: auto 0.88fr 1.12fr;
+    column-gap: 2.4cqw;
+    row-gap: 0;
+  }
+
+  .gps-header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    padding-bottom: 1.7cqh;
+  }
+
+  .gps-header-left {
+    gap: 0.35cqh;
+  }
+
+  .gps-kicker {
+    font-size: min(2.1cqh, 1.32cqw);
+  }
+
+  .gps-site {
+    font-size: min(5.5cqh, 3.7cqw);
+  }
+
+  .gps-updated {
+    font-size: min(2.2cqh, 1.4cqw);
+  }
+
+  .gps-section {
+    min-height: 0;
+    padding: 2cqh 0 1.8cqh;
+    border-bottom: 1.5px solid #999;
+  }
+
+  .gps-section-head {
+    margin-bottom: 1.2cqh;
+  }
+
+  .gps-section-meta {
+    font-size: min(2.1cqh, 1.3cqw);
+  }
+
+  .gps-section-store {
+    grid-column: 1;
+    grid-row: 2;
+    justify-content: flex-start;
+  }
+
+  .gps-store-grid {
+    flex: 1 1 0%;
+    min-height: 0;
+    gap: 1.4cqw;
+  }
+
+  .gps-store-card {
+    justify-content: center;
+    gap: 0.9cqh;
+    padding: 1.6cqh 1.4cqw;
+    border-radius: 1.2cqh;
+  }
+
+  .gps-store-label {
+    font-size: min(2cqh, 1.25cqw);
+  }
+
+  .gps-store-val {
+    font-size: min(7.2cqh, 4.4cqw);
+  }
+
+  .gps-store-card .gps-delta {
+    font-size: min(2cqh, 1.28cqw);
+    padding: 0.3cqh 0.75cqw;
+  }
+
+  .gps-conv-track {
+    height: 1.4cqh;
+    min-height: 8px;
+  }
+
+  .gps-kpis {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5cqh;
+    padding: 2cqh 0 1.8cqh 2.4cqw;
+    border-left: 1.5px solid #999;
+    border-bottom: 1.5px solid #999;
+    min-height: 0;
+  }
+
+  .gps-card {
+    flex: 1 1 0%;
+    min-height: 0;
+    justify-content: center;
+    gap: 0.5cqh;
+    padding: 1.1cqh 1.5cqw;
+    border-radius: 1.25cqh;
+  }
+
+  .gps-card-label {
+    font-size: min(2cqh, 1.25cqw);
+  }
+
+  .gps-card-row {
+    gap: 0.9cqw;
+  }
+
+  .gps-card-value {
+    font-size: min(7.4cqh, 4.6cqw);
+  }
+
+  .gps-delta {
+    font-size: min(2.15cqh, 1.35cqw);
+    padding: 0.3cqh 0.85cqw;
+  }
+
+  .gps-card-sub {
+    font-size: min(2.1cqh, 1.28cqw);
+  }
+
+  .gps-section-daily {
+    grid-column: 1;
+    grid-row: 3;
+    padding: 2cqh 0 0;
+    border-bottom: none;
+  }
+
+  .gps-legend {
+    gap: 1.4cqw;
+    font-size: min(2.1cqh, 1.32cqw);
+  }
+
+  .gps-swatch {
+    width: min(1.5cqh, 0.95cqw);
+    height: min(1.5cqh, 0.95cqw);
+    min-width: 8px;
+    min-height: 8px;
+  }
+
+  .gps-pair {
+    gap: 0.45cqw;
+    padding: 0 0.7cqw;
+  }
+
+  .gps-bar-wrap {
+    max-width: 3.1cqw;
+    gap: 0.5cqh;
+  }
+
+  .gps-bar-num {
+    font-size: min(2.15cqh, 1.3cqw);
+  }
+
+  .gps-bar {
+    border-radius: 0.5cqh 0.5cqh 0 0;
+  }
+
+  .gps-day-label {
+    font-size: min(2.25cqh, 1.4cqw);
+    padding-top: 0.8cqh;
+  }
+
+  .gps-section-countries {
+    grid-column: 2;
+    grid-row: 3;
+    border-left: 1.5px solid #999;
+    border-bottom: none;
+    padding: 2cqh 0 0 2.4cqw;
+  }
+
+  .gps-country-list {
+    flex: 1 1 0%;
+    min-height: 0;
+    justify-content: space-between;
+    gap: 0.8cqh;
+  }
+
+  .gps-country-row {
+    grid-template-columns: 4.5cqh minmax(0, 1.15fr) minmax(0, 0.85fr) 5.2cqh 5.6cqh;
+    gap: 0.85cqw;
+  }
+
+  .gps-country-code {
+    font-size: min(2.05cqh, 1.28cqw);
+    border-radius: 0.45cqh;
+    padding: 0.2cqh 0;
+  }
+
+  .gps-country-name {
+    font-size: min(2.3cqh, 1.42cqw);
+  }
+
+  .gps-country-track {
+    height: 1.4cqh;
+    min-height: 8px;
+  }
+
+  .gps-country-count {
+    font-size: min(2.05cqh, 1.28cqw);
+  }
+
+  .gps-country-pct {
+    font-size: min(2.25cqh, 1.4cqw);
+  }
+
+  .gps-empty {
+    grid-column: 1 / -1;
+    grid-row: 2 / 4;
+  }
+}
+
+.screen--1bit .gps-kicker,
+.screen--1bit .gps-updated,
+.screen--1bit .gps-card-label,
+.screen--1bit .gps-card-sub,
+.screen--1bit .gps-store-label,
+.screen--1bit .gps-section-meta,
+.screen--1bit .gps-legend,
+.screen--1bit .gps-bar-num,
+.screen--1bit .gps-day-label,
+.screen--1bit .gps-country-count,
+.screen--1bit .gps-empty-sub {
+  color: #000;
+}
+
+.screen--1bit .gps-kpis,
+.screen--1bit .gps-section,
+.screen--1bit .gps-section-countries,
+.screen--1bit .gps-pair {
+  border-color: #000;
+}
+
+.screen--1bit .gps-store-card,
+.screen--1bit .gps-country-code,
+.screen--1bit .gps-delta-down,
+.screen--1bit .gps-conv-track,
+.screen--1bit .gps-country-track,
+.screen--1bit .gps-swatch-out,
+.screen--1bit .gps-bar-out {
+  background: #fff;
+  border-color: #000;
+}
+</style>
+
+{% assign gp = google_play %}
+
+<div class="gps">
+  <div class="gps-header">
+    <div class="gps-header-left">
+      <div class="gps-kicker">Google Play</div>
+      <div class="gps-site">{{ site | default: "lvma.app" }}</div>
+    </div>
+    <div class="gps-updated">
+      Play Console<br />
+      Updated {{ updated_at | default: "--:--" }}
+    </div>
+  </div>
+
+  {% if gp %}
+    {% assign max_daily = 1 %}
+    {% for d in gp.daily %}
+      {% if d.installs > max_daily %}{% assign max_daily = d.installs %}{% endif %}
+      {% if d.uninstalls > max_daily %}{% assign max_daily = d.uninstalls %}{% endif %}
+    {% endfor %}
+
+    <div class="gps-kpis">
+      <div class="gps-card">
+        <div class="gps-card-label">Active Devices</div>
+        <div class="gps-card-row">
+          <div class="gps-card-value">{{ gp.active_devices | default: 0 }}</div>
+          {% if gp.active_devices_delta_pct != nil %}
+            {% if gp.active_devices_delta_pct >= 0 %}
+              <span class="gps-delta gps-delta-up">+{{ gp.active_devices_delta_pct }}%</span>
+            {% else %}
+              <span class="gps-delta gps-delta-down">{{ gp.active_devices_delta_pct }}%</span>
+            {% endif %}
+          {% endif %}
+        </div>
+        {% if gp.active_devices_delta != nil %}
+          {% if gp.active_devices_delta >= 0 %}
+            <div class="gps-card-sub">+{{ gp.active_devices_delta }} vs 7d ago &middot; {{ gp.latest_date | default: "—" }}</div>
+          {% else %}
+            <div class="gps-card-sub">{{ gp.active_devices_delta }} vs 7d ago &middot; {{ gp.latest_date | default: "—" }}</div>
+          {% endif %}
+        {% else %}
+          <div class="gps-card-sub">Through {{ gp.latest_date | default: "—" }}</div>
+        {% endif %}
+      </div>
+
+      <div class="gps-card">
+        <div class="gps-card-label">Last 7 Days</div>
+        <div class="gps-card-row">
+          <div class="gps-card-value">{{ gp.last_7d_installs | default: 0 }}</div>
+          {% if gp.last_7d_delta_pct != nil %}
+            {% if gp.last_7d_delta_pct >= 0 %}
+              <span class="gps-delta gps-delta-up">+{{ gp.last_7d_delta_pct }}%</span>
+            {% else %}
+              <span class="gps-delta gps-delta-down">{{ gp.last_7d_delta_pct }}%</span>
+            {% endif %}
+          {% endif %}
+        </div>
+        {% if gp.last_7d_uninstalls != nil and gp.last_7d_net_installs != nil %}
+          {% if gp.last_7d_net_installs >= 0 %}
+            <div class="gps-card-sub">{{ gp.last_7d_uninstalls }} uninst. &middot; net +{{ gp.last_7d_net_installs }}</div>
+          {% else %}
+            <div class="gps-card-sub">{{ gp.last_7d_uninstalls }} uninst. &middot; net {{ gp.last_7d_net_installs }}</div>
+          {% endif %}
+        {% else %}
+          <div class="gps-card-sub">Latest day: {{ gp.latest_day_installs | default: 0 }} installs</div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if gp.store_listing %}
+      <div class="gps-section gps-section-store">
+        <div class="gps-section-head">
+          <span class="gps-kicker">Store Listing &middot; 7 Days</span>
+          <span class="gps-section-meta">Through {{ gp.store_listing.latest_date | default: "—" }}</span>
+        </div>
+        <div class="gps-store-grid">
+          <div class="gps-store-card">
+            <div class="gps-store-label">Visitors</div>
+            <div class="gps-store-row">
+              <div class="gps-store-val">{{ gp.store_listing.last_7d_visitors | default: 0 }}</div>
+              {% if gp.store_listing.last_7d_visitors_delta_pct != nil %}
+                {% if gp.store_listing.last_7d_visitors_delta_pct >= 0 %}
+                  <span class="gps-delta gps-delta-up">+{{ gp.store_listing.last_7d_visitors_delta_pct }}%</span>
+                {% else %}
+                  <span class="gps-delta gps-delta-down">{{ gp.store_listing.last_7d_visitors_delta_pct }}%</span>
+                {% endif %}
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="gps-store-card">
+            <div class="gps-store-label">Acquisitions</div>
+            <div class="gps-store-row">
+              <div class="gps-store-val">{{ gp.store_listing.last_7d_acquisitions | default: 0 }}</div>
+              {% if gp.store_listing.last_7d_acquisitions_delta_pct != nil %}
+                {% if gp.store_listing.last_7d_acquisitions_delta_pct >= 0 %}
+                  <span class="gps-delta gps-delta-up">+{{ gp.store_listing.last_7d_acquisitions_delta_pct }}%</span>
+                {% else %}
+                  <span class="gps-delta gps-delta-down">{{ gp.store_listing.last_7d_acquisitions_delta_pct }}%</span>
+                {% endif %}
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="gps-store-card">
+            <div class="gps-store-label">Conversion</div>
+            <div class="gps-store-row">
+              <div class="gps-store-val">{{ gp.store_listing.conversion_rate_pct | default: 0 }}%</div>
+            </div>
+            <div class="gps-conv-track">
+              <div class="gps-conv-fill" style="width:{{ gp.store_listing.conversion_rate_pct | default: 0 | at_least: 0 | at_most: 100 }}%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="gps-section gps-section-daily">
+      <div class="gps-section-head">
+        <span class="gps-kicker">Daily Installs vs. Uninstalls</span>
+        <span class="gps-legend">
+          <span class="gps-legend-item"><span class="gps-swatch gps-swatch-in"></span>{{ gp.last_7d_installs | default: 0 }} In</span>
+          <span class="gps-legend-item"><span class="gps-swatch gps-swatch-out"></span>{{ gp.last_7d_uninstalls | default: 0 }} Out</span>
+        </span>
+      </div>
+      <div class="gps-bars" style="grid-template-columns: repeat({{ gp.daily.size | at_least: 1 }}, minmax(0, 1fr));">
+        {% for d in gp.daily %}
+          <div class="gps-day-col {% if d.is_today %}gps-day-today{% endif %}">
+            <div class="gps-pair">
+              <div class="gps-bar-wrap">
+                <div class="gps-bar-num">{{ d.installs | default: 0 }}</div>
+                {% if d.installs > 0 %}
+                  {% assign in_pct = d.installs | times: 82 | divided_by: max_daily | at_least: 6 | at_most: 82 %}
+                  <div class="gps-bar gps-bar-in" style="height:{{ in_pct }}%;"></div>
+                {% else %}
+                  <div class="gps-bar gps-bar-in gps-bar-zero"></div>
+                {% endif %}
+              </div>
+              <div class="gps-bar-wrap">
+                <div class="gps-bar-num">{{ d.uninstalls | default: 0 }}</div>
+                {% if d.uninstalls > 0 %}
+                  {% assign out_pct = d.uninstalls | times: 82 | divided_by: max_daily | at_least: 6 | at_most: 82 %}
+                  <div class="gps-bar gps-bar-out" style="height:{{ out_pct }}%;"></div>
+                {% else %}
+                  <div class="gps-bar gps-bar-out gps-bar-zero"></div>
+                {% endif %}
+              </div>
+            </div>
+            <div class="gps-day-label">{{ d.label }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% if gp.countries %}
+      <div class="gps-section gps-section-countries">
+        <div class="gps-section-head">
+          <span class="gps-kicker">Top Countries</span>
+          <span class="gps-section-meta">Active devices</span>
+        </div>
+        <div class="gps-country-list">
+          {% for c in gp.countries limit: 5 %}
+            <div class="gps-country-row">
+              <div class="gps-country-code">{{ c.code }}</div>
+              <div class="gps-country-name">{{ c.name }}</div>
+              <div class="gps-country-track">
+                <div class="gps-country-fill" style="width:{{ c.share_pct | at_least: 3 | at_most: 100 }}%;"></div>
+              </div>
+              <div class="gps-country-count">{{ c.active_devices }}</div>
+              <div class="gps-country-pct">{{ c.share_pct }}%</div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="gps-empty">
+      <div class="gps-empty-title">No Google Play stats available</div>
+      <div class="gps-empty-sub">Expected google_play data in https://{{ trmnl.plugin_settings.custom_fields_values.website | default: site | default: "lvma.app" }}/stats.json</div>
+    </div>
+  {% endif %}
+</div>

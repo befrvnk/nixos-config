@@ -6,7 +6,7 @@ repo_root="$(cd "${script_dir}/.." && pwd)"
 
 usage() {
   cat <<'EOF'
-Usage: trmnl-preview [lp-weather|mvg-munich|cf-stats|all|<plugin>] [--device x|og|kindle-voyage|kindle-voyage-portrait] [--data file.json] [--out file.png]
+Usage: trmnl-preview [lp-weather|mvg-munich|cf-stats|google-play-stats|all|<plugin>] [--device x|og|kindle-voyage|kindle-voyage-portrait] [--data file.json] [--out file.png]
 
 Renders TRMNL plugin Liquid templates locally via Ruby Liquid + headless Chromium + ImageMagick
 and writes PNG previews into screenshots/trmnl/ (or --out).
@@ -132,9 +132,10 @@ fetch_mvg_data() {
     -o "$out_json"
 }
 
-fetch_cf_stats_data() {
+fetch_site_stats_data() {
   local out_json="$1"
-  local sample_file="${repo_root}/hosts/hermi/trmnl-plugins/cf-stats/sample-data.json"
+  local name="$2"
+  local sample_file="${repo_root}/hosts/hermi/trmnl-plugins/${name}/sample-data.json"
   if ! curl -fsS "https://lvma.app/stats.json" -o "$out_json"; then
     echo "Warning: failed to fetch https://lvma.app/stats.json; falling back to sample-data.json" >&2
     cp "$sample_file" "$out_json"
@@ -222,7 +223,7 @@ render_plugin_by_name() {
     case "$name" in
       lp-weather) target_device="x" ;;
       mvg-munich) target_device="og" ;;
-      cf-stats) target_device="kindle-voyage-portrait" ;;
+      cf-stats|google-play-stats) target_device="kindle-voyage-portrait" ;;
       *) target_device="x" ;;
     esac
   fi
@@ -233,7 +234,7 @@ render_plugin_by_name() {
     case "$name" in
       lp-weather) fetch_lp_weather_data "$data_file" ;;
       mvg-munich) fetch_mvg_data "$data_file" ;;
-      cf-stats) fetch_cf_stats_data "$data_file" ;;
+      cf-stats|google-play-stats) fetch_site_stats_data "$data_file" "$name" ;;
       *)
         local sample_file="${repo_root}/hosts/hermi/trmnl-plugins/${name}/sample-data.json"
         if [ -f "$sample_file" ]; then
@@ -249,7 +250,7 @@ render_plugin_by_name() {
   local out_file="${out_override:-${repo_root}/screenshots/trmnl/${name}.png}"
   render_one "$name" "$target_device" "$data_file" "$out_file"
 
-  if [ "$name" = "cf-stats" ] && [ -z "$device" ] && [ -z "$out_override" ]; then
+  if { [ "$name" = "cf-stats" ] || [ "$name" = "google-play-stats" ]; } && [ -z "$device" ] && [ -z "$out_override" ]; then
     render_one "$name" "kindle-voyage" "$data_file" "${repo_root}/screenshots/trmnl/${name}-landscape.png"
   fi
 }
@@ -258,6 +259,7 @@ if [ "$plugin" = "all" ]; then
   render_plugin_by_name "lp-weather"
   render_plugin_by_name "mvg-munich"
   render_plugin_by_name "cf-stats"
+  render_plugin_by_name "google-play-stats"
 else
   render_plugin_by_name "$plugin"
 fi
