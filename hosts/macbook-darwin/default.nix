@@ -324,4 +324,16 @@ in
     /usr/bin/install -d -o root -g wheel -m 0700 /var/log/falcon-observer
   '';
 
+  # Maintain a delimited /etc/hosts block for hermi without replacing the file
+  # (avoids wiping macOS, VPN, or corporate entries).
+  system.activationScripts.postActivation.text = ''
+    PATH="${
+      lib.makeBinPath [
+        pkgs.coreutils
+        pkgs.diffutils
+        pkgs.gawk
+      ]
+    }:/usr/bin:/bin:/usr/sbin:/sbin" ${pkgs.bash}/bin/bash ${./scripts/update-etc-hosts.sh}
+  '';
+
 }

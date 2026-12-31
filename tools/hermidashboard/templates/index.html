@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Host}} — LAN Dashboard</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --border: #dfe4ea;
+      --text: #182026;
+      --muted: #5c6b78;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --ok: #16a34a;
+      --ok-soft: #dcfce7;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --crit: #dc2626;
+      --crit-soft: #fee2e2;
+      --track: #e5e9ef;
+      --radius: 14px;
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 4px 12px rgba(16, 24, 40, 0.04);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1318;
+        --surface: #171c23;
+        --border: #262e39;
+        --text: #e8edf2;
+        --muted: #93a1b0;
+        --accent: #60a5fa;
+        --accent-soft: rgba(96, 165, 250, 0.14);
+        --ok: #22c55e;
+        --ok-soft: rgba(34, 197, 94, 0.16);
+        --warn: #f59e0b;
+        --warn-soft: rgba(245, 158, 11, 0.16);
+        --crit: #ef4444;
+        --crit-soft: rgba(239, 68, 68, 0.16);
+        --track: #252c36;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 18px 40px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .badge.warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 0.82rem;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    section { margin-bottom: 26px; }
+
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    a.service-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    a.service-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .service-card-static {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .service-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .service-name {
+      font-size: 1.05rem;
+      font-weight: 650;
+    }
+
+    .service-port {
+      font-size: 0.78rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--muted);
+      background: var(--track);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .service-desc {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .service-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 6px;
+      font-size: 0.82rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 550;
+      color: var(--muted);
+    }
+
+    .status-pill.ok { color: var(--ok); }
+    .status-pill.crit { color: var(--crit); }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-value.ok { color: var(--ok); }
+    .stat-value.warn { color: var(--warn); }
+    .stat-value.crit { color: var(--crit); }
+
+    .stat-sub {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar {
+      margin-top: 10px;
+      height: 7px;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.35s ease;
+    }
+
+    .bar-fill.ok { background: var(--ok); }
+    .bar-fill.warn { background: var(--warn); }
+    .bar-fill.crit { background: var(--crit); }
+
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px 20px;
+    }
+
+    .kv-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .kv-val {
+      font-size: 0.9rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      word-break: break-word;
+    }
+
+    .kv-val.warn { color: var(--warn); }
+
+    footer {
+      margin-top: 18px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title-group">
+        <h1 id="host-name">{{.Host}}</h1>
+        <span class="badge" id="gen-badge">{{if .System.Generation}}gen #{{.System.Generation}}{{else}}NixOS{{end}}</span>
+        <span class="badge warn" id="reboot-badge"{{if not .System.RebootPending}} hidden{{end}}>Reboot pending</span>
+      </div>
+      <div class="meta">Updated <span id="updated-at">{{formatTime .CollectedAt}}</span></div>
+    </header>
+
+    <section aria-labelledby="services-heading">
+      <h2 id="services-heading">Services</h2>
+      <div class="services-grid">
+        {{range .Services}}
+        {{if .Linkable}}
+        <a class="card service-card" href="{{.URL}}" data-service-id="{{.ID}}">
+          <div class="service-head">
+            <div class="service-name">{{.Name}}</div>
+            <span class="service-port">:{{.Port}}</span>
+          </div>
+          <div class="service-desc">{{.Description}}</div>
+          <div class="service-foot">
+            <span class="status-pill {{if .Healthy}}ok{{else}}crit{{end}}" data-role="status">
+              <span class="dot"></span>
+              <span data-role="status-text">{{.StatusText}}</span>
+            </span>
+            <span class="meta" data-role="latency">{{if .LatencyMs}}{{.LatencyMs}} ms{{end}}</span>
+          </div>
+        </a>
+        {{else}}
+        <div class="card service-card-static" data-service-id="{{.ID}}">
+          <div class="service-head">
+            <div class="service-name">{{.Name}}</div>
+            <span class="service-port">:{{.Port}}</span>
+          </div>
+          <div class="service-desc">{{.Description}}</div>
+          <div class="service-foot">
+            <span class="status-pill {{if .Healthy}}ok{{else}}crit{{end}}" data-role="status">
+              <span class="dot"></span>
+              <span data-role="status-text">{{.StatusText}}</span>
+            </span>
+            <span class="meta" data-role="latency">{{if .LatencyMs}}{{.LatencyMs}} ms{{else}}internal{{end}}</span>
+          </div>
+        </div>
+        {{end}}
+        {{end}}
+      </div>
+    </section>
+
+    <section aria-labelledby="hardware-heading">
+      <h2 id="hardware-heading">Device Stats</h2>
+      <div class="stats-grid">
+        <div class="card">
+          <div class="stat-label">CPU Usage</div>
+          <div class="stat-value" id="cpu-usage">{{.CPUUsage}}</div>
+          <div class="bar"><div class="bar-fill" id="cpu-bar" style="width: {{if .CPU.UsagePercent}}{{barWidth (deref .CPU.UsagePercent)}}{{else}}0%{{end}}"></div></div>
+          <div class="stat-sub">Load: <span id="load-avg">{{formatLoad .Load.One}} / {{formatLoad .Load.Five}} / {{formatLoad .Load.Fifteen}}</span> · <span id="cpu-cores">{{.CPU.Cores}}</span> cores</div>
+        </div>
+
+        <div class="card">
+          <div class="stat-label">CPU Temperature</div>
+          <div class="stat-value {{.TempTone}}" id="cpu-temp">{{.CPUTemp}}</div>
+          <div class="stat-sub" id="temp-note">thermal_zone0</div>
+        </div>
+
+        <div class="card">
+          <div class="stat-label">Memory</div>
+          <div class="stat-value" id="mem-pct">{{formatPct .Memory.UsedPercent}}</div>
+          <div class="bar"><div class="bar-fill {{usageTone .Memory.UsedPercent}}" id="mem-bar" style="width: {{barWidth .Memory.UsedPercent}}"></div></div>
+          <div class="stat-sub" id="mem-detail">{{formatBytes .Memory.UsedBytes}} / {{formatBytes .Memory.TotalBytes}} (avail {{formatBytes .Memory.AvailableBytes}})</div>
+          <div class="stat-sub" id="swap-detail">{{if .Swap.TotalBytes}}Swap: {{formatBytes .Swap.UsedBytes}} / {{formatBytes .Swap.TotalBytes}} ({{formatPct .Swap.UsedPercent}}){{else}}Swap: disabled{{end}}</div>
+        </div>
+
+        <div class="card">
+          <div class="stat-label">Disk ({{.Disk.Mount}})</div>
+          <div class="stat-value" id="disk-pct">{{formatPct .Disk.UsedPercent}}</div>
+          <div class="bar"><div class="bar-fill {{usageTone .Disk.UsedPercent}}" id="disk-bar" style="width: {{barWidth .Disk.UsedPercent}}"></div></div>
+          <div class="stat-sub" id="disk-detail">{{formatBytes .Disk.UsedBytes}} / {{formatBytes .Disk.TotalBytes}} (free {{formatBytes .Disk.AvailableBytes}})</div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="system-heading">
+      <h2 id="system-heading">System &amp; Upgrades</h2>
+      <div class="card">
+        <div class="details-grid">
+          <div>
+            <div class="kv-label">Uptime</div>
+            <div class="kv-val" id="uptime-val">{{.Uptime.Formatted}}</div>
+          </div>
+          <div>
+            <div class="kv-label">Running Kernel</div>
+            <div class="kv-val" id="kernel-val">{{if .System.KernelRunning}}{{.System.KernelRunning}}{{else}}n/a{{end}}</div>
+          </div>
+          <div>
+            <div class="kv-label">System</div>
+            <div class="kv-val" id="system-val">{{if .System.CurrentSystem}}{{.System.CurrentSystem}}{{else}}n/a{{end}}</div>
+          </div>
+          <div>
+            <div class="kv-label">Kernel Status</div>
+            <div class="kv-val{{if .System.RebootPending}} warn{{end}}" id="kernel-status">{{if .System.RebootPending}}Reboot needed → {{.System.KernelCurrent}}{{else}}Up to date{{end}}</div>
+          </div>
+          <div>
+            <div class="kv-label">Upgrade Timer</div>
+            <div class="kv-val" id="upgrade-state">{{.Upgrade.ActiveState}}</div>
+          </div>
+          <div>
+            <div class="kv-label">Next Upgrade</div>
+            <div class="kv-val" id="upgrade-next">{{.Upgrade.NextRun}}</div>
+          </div>
+          <div>
+            <div class="kv-label">Last Upgrade</div>
+            <div class="kv-val" id="upgrade-last">{{.Upgrade.LastRun}}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>Read-only LAN dashboard · refreshes every 5s</footer>
+  </div>
+
+  <script>
+    (() => {
+      const byId = (id) => document.getElementById(id);
+
+      function fmtBytes(b) {
+        if (!Number.isFinite(b) || b < 0) return "0 B";
+        const units = ["B", "KiB", "MiB", "GiB", "TiB"];
+        let v = b;
+        let i = 0;
+        while (v >= 1024 && i < units.length - 1) {
+          v /= 1024;
+          i++;
+        }
+        return i === 0 ? `${Math.round(v)} B` : `${v.toFixed(1)} ${units[i]}`;
+      }
+
+      function usageTone(pct) {
+        if (pct >= 90) return "crit";
+        if (pct >= 75) return "warn";
+        return "ok";
+      }
+
+      function tempTone(c) {
+        if (c >= 75) return "crit";
+        if (c >= 62) return "warn";
+        return "ok";
+      }
+
+      function setBar(id, pct) {
+        const el = byId(id);
+        if (!el) return;
+        const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+        el.style.width = `${clamped.toFixed(1)}%`;
+        el.className = `bar-fill ${usageTone(clamped)}`;
+      }
+
+      async function refresh() {
+        try {
+          const res = await fetch("/api/stats", { cache: "no-store" });
+          if (!res.ok) return;
+          const d = await res.json();
+
+          if (d.collected_at) {
+            const dt = new Date(d.collected_at);
+            if (!Number.isNaN(dt.getTime())) {
+              byId("updated-at").textContent = dt.toLocaleTimeString([], { hour12: false });
+            }
+          }
+          if (d.host) byId("host-name").textContent = d.host;
+          byId("gen-badge").textContent = d.system?.generation ? `gen #${d.system.generation}` : "NixOS";
+          byId("reboot-badge").hidden = !d.system?.reboot_pending;
+
+          if (d.cpu) {
+            if (typeof d.cpu.usage_percent === "number") {
+              byId("cpu-usage").textContent = `${d.cpu.usage_percent.toFixed(1)}%`;
+              setBar("cpu-bar", d.cpu.usage_percent);
+            } else {
+              byId("cpu-usage").textContent = "—";
+              setBar("cpu-bar", 0);
+            }
+            if (d.cpu.cores) byId("cpu-cores").textContent = String(d.cpu.cores);
+
+            const tempEl = byId("cpu-temp");
+            if (typeof d.cpu.temp_c === "number") {
+              tempEl.textContent = `${d.cpu.temp_c.toFixed(1)} °C`;
+              tempEl.className = `stat-value ${tempTone(d.cpu.temp_c)}`;
+            } else {
+              tempEl.textContent = "n/a";
+              tempEl.className = "stat-value";
+            }
+          }
+
+          if (d.load) {
+            byId("load-avg").textContent =
+              `${Number(d.load.one).toFixed(2)} / ${Number(d.load.five).toFixed(2)} / ${Number(d.load.fifteen).toFixed(2)}`;
+          }
+
+          if (d.memory) {
+            byId("mem-pct").textContent = `${Number(d.memory.used_percent).toFixed(1)}%`;
+            setBar("mem-bar", d.memory.used_percent);
+            byId("mem-detail").textContent =
+              `${fmtBytes(d.memory.used_bytes)} / ${fmtBytes(d.memory.total_bytes)} (avail ${fmtBytes(d.memory.available_bytes)})`;
+          }
+
+          if (d.swap) {
+            byId("swap-detail").textContent = d.swap.total_bytes > 0
+              ? `Swap: ${fmtBytes(d.swap.used_bytes)} / ${fmtBytes(d.swap.total_bytes)} (${Number(d.swap.used_percent).toFixed(1)}%)`
+              : "Swap: disabled";
+          }
+
+          if (d.disk) {
+            byId("disk-pct").textContent = `${Number(d.disk.used_percent).toFixed(1)}%`;
+            setBar("disk-bar", d.disk.used_percent);
+            byId("disk-detail").textContent =
+              `${fmtBytes(d.disk.used_bytes)} / ${fmtBytes(d.disk.total_bytes)} (free ${fmtBytes(d.disk.available_bytes)})`;
+          }
+
+          if (d.uptime) byId("uptime-val").textContent = d.uptime.formatted || "n/a";
+          if (d.system) {
+            byId("kernel-val").textContent = d.system.kernel_running || "n/a";
+            byId("system-val").textContent = d.system.current_system || "n/a";
+            const ks = byId("kernel-status");
+            if (d.system.reboot_pending) {
+              ks.textContent = `Reboot needed → ${d.system.kernel_current}`;
+              ks.className = "kv-val warn";
+            } else {
+              ks.textContent = "Up to date";
+              ks.className = "kv-val";
+            }
+          }
+          if (d.upgrade) {
+            byId("upgrade-state").textContent = d.upgrade.active_state || "unknown";
+            byId("upgrade-next").textContent = d.upgrade.next_run || "n/a";
+            byId("upgrade-last").textContent = d.upgrade.last_run || "n/a";
+          }
+
+          if (Array.isArray(d.services)) {
+            for (const svc of d.services) {
+              const card = document.querySelector(`[data-service-id="${CSS.escape(svc.id)}"]`);
+              if (!card) continue;
+              const pill = card.querySelector('[data-role="status"]');
+              const text = card.querySelector('[data-role="status-text"]');
+              const lat = card.querySelector('[data-role="latency"]');
+              if (pill) pill.className = `status-pill ${svc.healthy ? "ok" : "crit"}`;
+              if (text) text.textContent = svc.status_text || (svc.healthy ? "Online" : "Offline");
+              if (lat) {
+                lat.textContent = svc.latency_ms > 0 ? `${svc.latency_ms} ms` : (svc.linkable ? "" : "internal");
+              }
+            }
+          }
+        } catch (_) {
+          // Keep last rendered values on transient network errors.
+        }
+      }
+
+      setInterval(refresh, 5000);
+    })();
+  </script>
+</body>
+</html>

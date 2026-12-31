@@ -8,6 +8,7 @@ let
   inherit (hermi.virtualisation) oci-containers podman;
   inherit (oci-containers.containers) larapaper;
   larapaperBackup = hermi.systemd.timers.larapaper-backup;
+  dashboardService = hermi.systemd.services.hermi-dashboard.serviceConfig;
   weatherService = hermi.systemd.services.lp-weather-dwd.serviceConfig;
   pluginSyncService = hermi.systemd.services.larapaper-sync-plugins.serviceConfig;
   nixSettings = hermi.nix.settings;
@@ -28,6 +29,26 @@ in
       )
       "OpenChamber must protect kernel settings, modules and cgroups, hide other users' processes in /proc and on the system bus, and allow bubblewrap namespaces";
     pkgs.runCommand "openchamber-sandbox-check" { } ''
+      touch $out
+    '';
+
+  hermi-dashboard =
+    assert pkgs.lib.assertMsg
+      (
+        builtins.elem 80 allowedTCPPorts
+        && dashboardService.DynamicUser
+        && dashboardService.NoNewPrivileges
+        && dashboardService.ProtectSystem == "strict"
+        && dashboardService.ProtectHome
+        && dashboardService.ProtectProc == "invisible"
+        && dashboardService.RestrictNamespaces
+        && builtins.elem "CAP_NET_BIND_SERVICE" (dashboardService.AmbientCapabilities or [ ])
+        && builtins.elem "CAP_NET_BIND_SERVICE" (dashboardService.CapabilityBoundingSet or [ ])
+        && !(builtins.elem "/run/dbus" (dashboardService.InaccessiblePaths or [ ]))
+        && pkgs.lib.hasInfix "hermi-dashboard" dashboardService.ExecStart
+      )
+      "hermi dashboard must listen on port 80 as a hardened DynamicUser with CAP_NET_BIND_SERVICE and access to /run/dbus for nixos-upgrade.timer status";
+    pkgs.runCommand "hermi-dashboard-check" { } ''
       touch $out
     '';
 

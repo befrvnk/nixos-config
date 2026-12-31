@@ -12,17 +12,25 @@ Relay; no router port-forward is required.
 - **Primary user:** `frank`
 - **Agent workspace:** OpenChamber with OpenCode
 - **Service user and state:** `openchamber`, `/var/lib/openchamber`
+- **Dashboard:** `http://hermi.fritz.box` (`http://hermi`) on port `80` — links to OpenChamber & LaraPaper with device stats and `nixos-upgrade.timer` schedule
 - **Web UI:** `http://hermi:3000` on the home LAN
 - **Mobile access:** Android app paired with a single-use QR code
 - **Remote access:** OpenChamber Private Relay, enabled only for paired devices
 - **LAN identity:** fixed lease `192.168.178.71`, hostname `hermi` (Wi-Fi MAC
   `dc:a6:32:cf:0e:46`)
 
-The firewall permits SSH (`22`), OpenChamber (`3000`), and LaraPaper (`4567`) on
-the LAN. Do not configure a FRITZ!Box port-forward. Paired Android devices use the
+The firewall permits SSH (`22`), the LAN dashboard (`80`), OpenChamber (`3000`),
+and LaraPaper (`4567`) on the LAN. Do not configure a FRITZ!Box port-forward. Paired Android devices use the
 Private Relay while away from home, and use the direct LAN connection while home.
 See [docs/hermi-trmnl-setup.md](./hermi-trmnl-setup.md) for the self-hosted TRMNL
 server setup.
+
+The LAN dashboard is defined in `hosts/hermi/dashboard.nix` and served by the
+stdlib-only Go binary `tools/cmd/hermi-dashboard` (packaged via
+`pkgs/runtime-tools/package.nix`). It runs as a hardened `DynamicUser` with only
+`CAP_NET_BIND_SERVICE` to bind port `80`, keeps `/run/dbus` accessible so it can
+read `nixos-upgrade.timer` via `systemctl show`, and probes local services on
+`127.0.0.1`.
 
 ## Configuration and Updates
 
@@ -210,7 +218,8 @@ OpenCode directly for agent work.
 ## Routine Operations
 
 ```bash
-systemctl status openchamber
+systemctl status hermi-dashboard openchamber
+journalctl -u hermi-dashboard -n 50
 journalctl -u openchamber -f
 sudo systemctl restart openchamber
 ```
