@@ -32,8 +32,13 @@ if [ ! -s "$dash_pw_file" ]; then
 fi
 
 for f in devices.yaml groups.yaml; do
-  if [ ! -e "${z2m_dir}/${f}" ]; then
-    install -o zigbee2mqtt -g zigbee2mqtt -m 0640 /dev/null "${z2m_dir}/${f}"
+  target="${z2m_dir}/${f}"
+  if [ ! -s "$target" ]; then
+    tmp_yaml="$(mktemp "${z2m_dir}/.${f}.XXXXXX")"
+    printf '{}\n' >"$tmp_yaml"
+    chown zigbee2mqtt:zigbee2mqtt "$tmp_yaml"
+    chmod 0640 "$tmp_yaml"
+    mv -f "$tmp_yaml" "$target"
   fi
 done
 
