@@ -77,11 +77,17 @@ func TestPlantsAPIEndpoints(t *testing.T) {
 	if p.Illuminance == nil || p.Illuminance.Hint != "Bright indirect" || p.Illuminance.InRange == nil || !*p.Illuminance.InRange {
 		t.Fatalf("unexpected illuminance metric: %+v", p.Illuminance)
 	}
+	if p.Illuminance.PeakToday == nil || *p.Illuminance.PeakToday != 750 || p.Illuminance.PeakTone != "ok" {
+		t.Fatalf("expected illuminance peak_today=750 ok, got %+v", p.Illuminance)
+	}
 	if len(p.Hourly) != 24 || len(p.Daily) != 7 || !p.Daily[len(p.Daily)-1].IsToday || p.Daily[len(p.Daily)-1].Label != "Today" {
 		t.Fatalf("unexpected buckets: hourly=%d daily=%d last=%+v", len(p.Hourly), len(p.Daily), p.Daily[len(p.Daily)-1])
 	}
 	if !p.Daily[len(p.Daily)-1].HasData || p.Daily[len(p.Daily)-1].MoistureAvg == nil || *p.Daily[len(p.Daily)-1].MoistureAvg != 48 {
 		t.Fatalf("expected today bucket moisture_avg=48, got %+v", p.Daily[len(p.Daily)-1])
+	}
+	if p.Daily[len(p.Daily)-1].IlluminanceMax == nil || *p.Daily[len(p.Daily)-1].IlluminanceMax != 750 {
+		t.Fatalf("expected today bucket illuminance_max=750, got %+v", p.Daily[len(p.Daily)-1])
 	}
 
 	// GET /api/plants/monstera?window=30d (slug lookup + 30 daily buckets)

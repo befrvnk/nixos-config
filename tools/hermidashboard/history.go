@@ -437,9 +437,10 @@ type PlantDailyBucket struct {
 	MoistureAvg *float64 `json:"moisture_avg,omitempty"`
 	MoistureMin *float64 `json:"moisture_min,omitempty"`
 	MoistureMax *float64 `json:"moisture_max,omitempty"`
-	TempAvg     *float64 `json:"temp_avg,omitempty"`
-	TempMin     *float64 `json:"temp_min,omitempty"`
-	TempMax     *float64 `json:"temp_max,omitempty"`
+	TempAvg        *float64 `json:"temp_avg,omitempty"`
+	TempMin        *float64 `json:"temp_min,omitempty"`
+	TempMax        *float64 `json:"temp_max,omitempty"`
+	IlluminanceMax *float64 `json:"illuminance_max,omitempty"`
 }
 
 // HourlyBuckets returns the trailing hours of aggregated sensor readings in loc.
@@ -562,6 +563,8 @@ func (hs *HistoryStore) DailyBuckets(deviceID string, days int, loc *time.Locati
 		tMin      float64
 		tMax      float64
 		tCnt      int
+		lMax      float64
+		lHas      bool
 	}
 	out := make([]PlantDailyBucket, days)
 	aggs := make([]agg, days)
@@ -620,6 +623,13 @@ func (hs *HistoryStore) DailyBuckets(deviceID string, days int, loc *time.Locati
 					}
 					aggs[i].tCnt++
 				}
+				if s.Illuminance != nil && !math.IsNaN(*s.Illuminance) && !math.IsInf(*s.Illuminance, 0) {
+					v := *s.Illuminance
+					if !aggs[i].lHas || v > aggs[i].lMax {
+						aggs[i].lMax = v
+						aggs[i].lHas = true
+					}
+				}
 				break
 			}
 		}
@@ -648,6 +658,47 @@ func (hs *HistoryStore) DailyBuckets(deviceID string, days int, loc *time.Locati
 			out[i].TempMin = &minV
 			out[i].TempMax = &maxV
 		}
+		if aggs[i].lHas {
+			maxL := round1(aggs[i].lMax)
+			out[i].IlluminanceMax = &maxL
+		}
 	}
 	return out
+}
+
+// PeakIlluminanceToday returns the highest recorded illuminance since local midnight in loc.
+func (hs *HistoryStore) PeakIlluminanceToday(deviceID string, loc *time.Location) *float64 {
+	if loc == nil {
+		loc = time.Local
+	}
+	nowLocal := hs.now().In(loc)
+	dayStart := time.Date(nowLocal.Year(), nowLocal.Month(), nowLocal.Day(), 0, 0, 0, 0, loc)
+	dayEnd := dayStart.AddDate(0, 0, 1)
+	startUnix := dayStart.Unix()
+	endUnix := dayEnd.Unix()
+
+	hs.mu.Lock()
+	raw := hs.samples[deviceID]
+	var maxVal float64
+	found := false
+	for _, s := range raw {
+		if s.Timestamp < startUnix || s.Timestamp >= endUnix || s.Illuminance == nil {
+			continue
+		}
+		v := *s.Illuminance
+		if math.IsNaN(v) || math.IsInf(v, 0) {
+			continue
+		}
+		if !found || v > maxVal {
+			maxVal = v
+			found = true
+		}
+	}
+	hs.mu.Unlock()
+
+	if !found {
+		return nil
+	}
+	v := round1(maxVal)
+	return &v
 }

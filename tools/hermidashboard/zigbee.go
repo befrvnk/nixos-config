@@ -29,27 +29,30 @@ type TrendWindows struct {
 
 // SensorStatus describes a single paired Zigbee sensor and its trend series.
 type SensorStatus struct {
-	ID              string         `json:"id"`
-	DisplayName     string         `json:"display_name"`
-	FriendlyName    string         `json:"friendly_name"`
-	Plant           *PlantProfile  `json:"plant,omitempty"`
-	Model           string         `json:"model,omitempty"`
-	Vendor          string         `json:"vendor,omitempty"`
-	Description     string         `json:"description,omitempty"`
-	Available       bool           `json:"available"`
-	Stale           bool           `json:"stale"`
-	StatusText      string         `json:"status_text"`
-	MoisturePercent *float64       `json:"moisture_percent,omitempty"`
-	MoistureLabel   string         `json:"moisture_label,omitempty"`
-	MoistureTone    string         `json:"moisture_tone,omitempty"`
-	MoistureState   string         `json:"moisture_state,omitempty"`
-	SoilMoisture    *float64       `json:"soil_moisture,omitempty"`
-	Humidity        *float64       `json:"humidity,omitempty"`
-	Temperature     *float64       `json:"temperature,omitempty"`
-	TempTone        string         `json:"temp_tone,omitempty"`
-	Illuminance     *float64       `json:"illuminance,omitempty"`
-	LightTone       string         `json:"light_tone,omitempty"`
-	Conductivity    *float64       `json:"conductivity,omitempty"`
+	ID                   string         `json:"id"`
+	Slug                 string         `json:"slug,omitempty"`
+	DisplayName          string         `json:"display_name"`
+	FriendlyName         string         `json:"friendly_name"`
+	Plant                *PlantProfile  `json:"plant,omitempty"`
+	Model                string         `json:"model,omitempty"`
+	Vendor               string         `json:"vendor,omitempty"`
+	Description          string         `json:"description,omitempty"`
+	Available            bool           `json:"available"`
+	Stale                bool           `json:"stale"`
+	StatusText           string         `json:"status_text"`
+	MoisturePercent      *float64       `json:"moisture_percent,omitempty"`
+	MoistureLabel        string         `json:"moisture_label,omitempty"`
+	MoistureTone         string         `json:"moisture_tone,omitempty"`
+	MoistureState        string         `json:"moisture_state,omitempty"`
+	SoilMoisture         *float64       `json:"soil_moisture,omitempty"`
+	Humidity             *float64       `json:"humidity,omitempty"`
+	Temperature          *float64       `json:"temperature,omitempty"`
+	TempTone             string         `json:"temp_tone,omitempty"`
+	Illuminance          *float64       `json:"illuminance,omitempty"`
+	LightTone            string         `json:"light_tone,omitempty"`
+	PeakIlluminanceToday *float64       `json:"peak_illuminance_today,omitempty"`
+	PeakLightTone        string         `json:"peak_light_tone,omitempty"`
+	Conductivity         *float64       `json:"conductivity,omitempty"`
 	Battery         *float64       `json:"battery,omitempty"`
 	BatteryLow      *bool          `json:"battery_low,omitempty"`
 	Voltage         *float64       `json:"voltage,omitempty"`
@@ -422,6 +425,7 @@ func (st *SensorStore) Snapshot() (ZigbeeStatus, []SensorStatus) {
 
 		ss := SensorStatus{
 			ID:           rec.id,
+			Slug:         slugifyPlantName(displayName),
 			DisplayName:  displayName,
 			FriendlyName: rec.friendlyName,
 			Plant:        plant,
@@ -449,6 +453,9 @@ func (st *SensorStore) Snapshot() (ZigbeeStatus, []SensorStatus) {
 		}
 		ss.TempTone = evalTempTone(rec.temperature, tempRange)
 		ss.LightTone = evalLightTone(rec.illuminance, lightRange)
+		peakLux := peakIlluminanceForDay(st.history, rec.id, rec.illuminance, rec.lastSeen, now, time.Local)
+		ss.PeakIlluminanceToday = peakLux
+		ss.PeakLightTone = evalLightTone(peakLux, lightRange)
 
 		hasData := !rec.lastSeen.IsZero()
 		if hasData {
@@ -662,6 +669,29 @@ func selectTrendWindow(tw *TrendWindows, window string) *SeriesSummary {
 		return tw.D7
 	}
 	return tw.D30
+}
+
+func peakIlluminanceForDay(hs *HistoryStore, deviceID string, current *float64, lastSeen, now time.Time, loc *time.Location) *float64 {
+	if loc == nil {
+		loc = time.Local
+	}
+	var peak *float64
+	if hs != nil {
+		peak = hs.PeakIlluminanceToday(deviceID, loc)
+	}
+	if current != nil && !lastSeen.IsZero() && sameLocalDate(lastSeen, now, loc) {
+		if peak == nil || *current > *peak {
+			v := round1(*current)
+			peak = &v
+		}
+	}
+	return peak
+}
+
+func sameLocalDate(a, b time.Time, loc *time.Location) bool {
+	ya, ma, da := a.In(loc).Date()
+	yb, mb, db := b.In(loc).Date()
+	return ya == yb && ma == mb && da == db
 }
 
 func copyFloatPtr(p *float64) *float64 {

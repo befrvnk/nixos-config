@@ -114,9 +114,12 @@ Query parameters:
 
 Single-plant responses flatten fields at the top level (`name`, `species`,
 `location`, `image_url`, `status`, `last_seen_local`, `battery`,
-`moisture.{value,state,tone,in_range,ideal}`, `temperature`, `illuminance`,
-`trends`, 24 `hourly` buckets, and 7 or 30 `daily` buckets ending with
-`Today`), making them easy to consume directly in TRMNL Liquid templates.
+`moisture.{value,state,tone,in_range,ideal}`, `temperature`,
+`illuminance.{value,hint,peak_today,peak_tone,in_range,ideal}`, `trends`,
+24 `hourly` buckets, and 7 or 30 `daily` buckets including `illuminance_max`
+ending with `Today`), making them easy to consume directly in TRMNL Liquid
+templates. The dashboard links directly to `/api/plants` from the **Sensors**
+header (`API`) and to `/api/plants/<slug>` from each plant card footer (`JSON`).
 
 ## Routine Operations
 

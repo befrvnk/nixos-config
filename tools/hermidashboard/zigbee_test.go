@@ -119,8 +119,11 @@ func TestSensorStorePlantMappingAndRanges(t *testing.T) {
 		t.Fatalf("expected 1 sensor, got %d", len(sensors))
 	}
 	s := sensors[0]
-	if s.DisplayName != "Monstera" || s.Plant == nil || s.Plant.Location != "Living Room" || s.Plant.Species != "Monstera deliciosa" || s.Plant.Image != "monstera" {
+	if s.DisplayName != "Monstera" || s.Slug != "monstera" || s.Plant == nil || s.Plant.Location != "Living Room" || s.Plant.Species != "Monstera deliciosa" || s.Plant.Image != "monstera" {
 		t.Fatalf("unexpected plant mapping: %+v", s)
+	}
+	if s.PeakIlluminanceToday == nil || *s.PeakIlluminanceToday != 24 || s.PeakLightTone != "" {
+		t.Fatalf("expected peak illuminance 24 (neutral), got peak=%v tone=%q", s.PeakIlluminanceToday, s.PeakLightTone)
 	}
 	if s.DefaultWindow != "24h" || s.MoistureTrends == nil || s.MoistureTrends.H24 == nil || s.MoistureTrends.H24.SpanLabel != "24h" {
 		t.Fatalf("expected 24h default window and moisture trend, got def=%q trends=%+v", s.DefaultWindow, s.MoistureTrends)

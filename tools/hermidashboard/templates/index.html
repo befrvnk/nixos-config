@@ -460,6 +460,40 @@
       box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
     }
 
+    .api-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .api-link:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .api-link-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+
+    .api-link-inline:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
     .sensors-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
@@ -572,6 +606,16 @@
       color: var(--muted);
       font-variant-numeric: tabular-nums;
     }
+
+    .kpi-peak {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-peak.ok { color: var(--ok); }
+    .kpi-peak.warn { color: var(--warn); }
 
     .kpi-tile .bar {
       margin-top: 6px;
@@ -799,6 +843,7 @@
             <button type="button" class="window-tab" data-window="7d">7d</button>
             <button type="button" class="window-tab" data-window="30d">30d</button>
           </div>
+          <a class="api-link" href="/api/plants" target="_blank" rel="noopener" title="Plants JSON API">API</a>
           <span class="{{zigbeeBadgeClass .Zigbee}}" id="zigbee-badge">{{zigbeeBadgeText .Zigbee}}</span>
         </div>
       </div>
@@ -854,6 +899,7 @@
               <div class="kpi-tile">
                 <span class="kpi-label">Light</span>
                 <div class="kpi-value{{if .LightTone}} {{.LightTone}}{{end}}">{{formatInt (deref .Illuminance)}} lx</div>
+                {{if .PeakIlluminanceToday}}<div class="kpi-peak{{if .PeakLightTone}} {{.PeakLightTone}}{{end}}">Peak today: {{formatInt (deref .PeakIlluminanceToday)}} lx</div>{{end}}
                 {{with lightHint .}}<div class="kpi-sub">{{.}}{{if and $s.Plant $s.Plant.Illuminance}} · {{formatRangeLux $s.Plant.Illuminance}}{{end}}</div>{{else}}{{if and .Plant .Plant.Illuminance}}<div class="kpi-sub">Ideal {{formatRangeLux .Plant.Illuminance}}</div>{{end}}{{end}}
               </div>
               {{end}}
@@ -939,7 +985,7 @@
             <div class="sensor-foot">
               <span>{{if .LastSeenAgo}}Seen {{.LastSeenAgo}}{{else}}Waiting for reading{{end}}</span>
               <span>
-                {{if .Battery}}<span class="sensor-pill {{batteryTone .Battery}}">Bat {{formatInt (deref .Battery)}}%</span>{{end}}{{if and .Battery .LinkQuality}} · {{end}}{{if .LinkQuality}}LQI {{formatInt (deref .LinkQuality)}}{{end}}
+                {{if .Battery}}<span class="sensor-pill {{batteryTone .Battery}}">Bat {{formatInt (deref .Battery)}}%</span>{{end}}{{if and .Battery .LinkQuality}} · {{end}}{{if .LinkQuality}}LQI {{formatInt (deref .LinkQuality)}}{{end}}{{if or .Battery .LinkQuality}} · {{end}}<a class="api-link-inline" href="/api/plants/{{if .Slug}}{{.Slug}}{{else}}{{.ID}}{{end}}" target="_blank" rel="noopener">JSON</a>
               </span>
             </div>
           </div>
@@ -1515,7 +1561,7 @@
         if (typeof s.illuminance === "number") {
           const lRange = s.plant && s.plant.illuminance;
           const hint = lightHintText(s.illuminance);
-          kpiGrid.appendChild(buildKpiTile(
+          const lightTile = buildKpiTile(
             "Light",
             `${Math.round(s.illuminance)} lx`,
             s.light_tone || "",
@@ -1523,7 +1569,19 @@
             "",
             null,
             null
-          ));
+          );
+          if (typeof s.peak_illuminance_today === "number") {
+            const peakEl = document.createElement("div");
+            peakEl.className = s.peak_light_tone ? `kpi-peak ${s.peak_light_tone}` : "kpi-peak";
+            peakEl.textContent = `Peak today: ${Math.round(s.peak_illuminance_today)} lx`;
+            const subEl = lightTile.querySelector(".kpi-sub");
+            if (subEl) {
+              lightTile.insertBefore(peakEl, subEl);
+            } else {
+              lightTile.appendChild(peakEl);
+            }
+          }
+          kpiGrid.appendChild(lightTile);
         }
         if (typeof s.soil_moisture === "number" && typeof s.humidity === "number") {
           kpiGrid.appendChild(buildKpiTile("Air Humidity", `${s.humidity.toFixed(1)}%`, "", "", "", null, null));
@@ -1568,6 +1626,16 @@
           }
           right.appendChild(document.createTextNode(`LQI ${Math.round(s.linkquality)}`));
         }
+        if (right.childNodes.length > 0) {
+          right.appendChild(document.createTextNode(" · "));
+        }
+        const jsonLink = document.createElement("a");
+        jsonLink.className = "api-link-inline";
+        jsonLink.href = `/api/plants/${encodeURIComponent(s.slug || s.id || "")}`;
+        jsonLink.target = "_blank";
+        jsonLink.rel = "noopener";
+        jsonLink.textContent = "JSON";
+        right.appendChild(jsonLink);
         foot.append(seen, right);
         card.appendChild(foot);
 

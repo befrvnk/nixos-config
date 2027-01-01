@@ -144,3 +144,30 @@ func TestHistoryRecordsFirstAppearanceOfMetric(t *testing.T) {
 		t.Fatalf("expected single 0.0 soil moisture point, got %+v", series)
 	}
 }
+
+func TestHistoryPeakIlluminanceTodayAndDailyMax(t *testing.T) {
+	loc := time.FixedZone("CET", 3600)
+	now := time.Date(2027, 1, 1, 19, 0, 0, 0, loc)
+	hs := NewHistoryStore("", func() time.Time { return now })
+
+	// Yesterday's higher peak must not leak into today's peak.
+	hs.Record(HistorySample{DeviceID: "0x1", Timestamp: now.Add(-26 * time.Hour).Unix(), Illuminance: f64(3200)})
+	hs.Record(HistorySample{DeviceID: "0x1", Timestamp: now.Add(-7 * time.Hour).Unix(), Illuminance: f64(1450)})
+	hs.Record(HistorySample{DeviceID: "0x1", Timestamp: now.Add(-30 * time.Minute).Unix(), Illuminance: f64(12)})
+
+	peak := hs.PeakIlluminanceToday("0x1", loc)
+	if peak == nil || *peak != 1450 {
+		t.Fatalf("expected today's peak illuminance 1450, got %v", peak)
+	}
+
+	daily := hs.DailyBuckets("0x1", 2, loc)
+	if len(daily) != 2 {
+		t.Fatalf("expected 2 daily buckets, got %d", len(daily))
+	}
+	if daily[0].IlluminanceMax == nil || *daily[0].IlluminanceMax != 3200 {
+		t.Fatalf("expected yesterday illuminance_max 3200, got %+v", daily[0])
+	}
+	if daily[1].IlluminanceMax == nil || *daily[1].IlluminanceMax != 1450 {
+		t.Fatalf("expected today illuminance_max 1450, got %+v", daily[1])
+	}
+}

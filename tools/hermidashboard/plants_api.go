@@ -9,14 +9,16 @@ import (
 
 // PlantAPIMetric describes a single sensor measurement with optional target range metadata.
 type PlantAPIMetric struct {
-	Value   float64      `json:"value"`
-	Label   string       `json:"label,omitempty"`
-	Unit    string       `json:"unit"`
-	Tone    string       `json:"tone,omitempty"`
-	State   string       `json:"state,omitempty"`
-	Hint    string       `json:"hint,omitempty"`
-	InRange *bool        `json:"in_range,omitempty"`
-	Ideal   *MetricRange `json:"ideal,omitempty"`
+	Value     float64      `json:"value"`
+	Label     string       `json:"label,omitempty"`
+	Unit      string       `json:"unit"`
+	Tone      string       `json:"tone,omitempty"`
+	State     string       `json:"state,omitempty"`
+	Hint      string       `json:"hint,omitempty"`
+	PeakToday *float64     `json:"peak_today,omitempty"`
+	PeakTone  string       `json:"peak_tone,omitempty"`
+	InRange   *bool        `json:"in_range,omitempty"`
+	Ideal     *MetricRange `json:"ideal,omitempty"`
 }
 
 // PlantAPITrends contains the downsampled trend series for the requested window.
@@ -271,13 +273,22 @@ func (s *Server) buildPlantAPIRecord(ss SensorStatus, requestedWindow string, lo
 		}
 	}
 	if ss.Illuminance != nil {
+		var lastSeen time.Time
+		if ss.LastSeen != "" {
+			if parsed, err := time.Parse(time.RFC3339, ss.LastSeen); err == nil {
+				lastSeen = parsed
+			}
+		}
+		peak := peakIlluminanceForDay(s.history, ss.ID, ss.Illuminance, lastSeen, s.cfg.Now(), loc)
 		rec.Illuminance = &PlantAPIMetric{
-			Value:   *ss.Illuminance,
-			Unit:    "lx",
-			Tone:    ss.LightTone,
-			Hint:    lightHint(ss),
-			InRange: metricInRange(*ss.Illuminance, lRange),
-			Ideal:   lRange,
+			Value:     *ss.Illuminance,
+			Unit:      "lx",
+			Tone:      ss.LightTone,
+			Hint:      lightHint(ss),
+			PeakToday: peak,
+			PeakTone:  evalLightTone(peak, lRange),
+			InRange:   metricInRange(*ss.Illuminance, lRange),
+			Ideal:     lRange,
 		}
 	}
 	if ss.SoilMoisture != nil && ss.Humidity != nil {
