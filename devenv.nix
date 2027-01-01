@@ -197,6 +197,7 @@ in
     [
       deadnix # Find dead Nix code
       git
+      go # Stdlib-only Go toolchain for tools/
       jq # JSON parsing for update scripts
       nh # NixOS helper
       nixfmt
@@ -228,6 +229,8 @@ in
 
   # Environment variables
   env = {
+    # tools/ is stdlib-only; avoid requiring gcc in dev shell
+    CGO_ENABLED = "0";
     # Ensure nixfmt uses RFC style
     NIXFMT_STYLE = "rfc";
   };
