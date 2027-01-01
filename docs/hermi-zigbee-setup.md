@@ -93,6 +93,31 @@ illuminance stays neutral so nighttime darkness does not appear as a fault.
    **Sensors** with its moisture/humidity bar, secondary metrics (temperature,
    illuminance, conductivity, battery, LQI), and trend charts.
 
+## Plant API (TRMNL / LAN)
+
+`hermi-dashboard` exposes read-only, Liquid-friendly JSON endpoints for TRMNL
+plugins and other LAN tools (no extra daemon or port required):
+
+- **All plants:** `GET http://hermi.fritz.box/api/plants`
+  (from LaraPaper inside Podman: `http://host.containers.internal/api/plants`)
+- **Single plant (by slug, IEEE address, or friendly name):**
+  `GET http://hermi.fritz.box/api/plants/monstera?window=7d&tz=Europe/Berlin`
+  (LaraPaper polling URL example:
+  `http://host.containers.internal/api/plants/monstera?window=7d&tz={{ trmnl.user.time_zone_iana }}`)
+
+Query parameters:
+
+- `window` *(optional)*: `24h`, `7d`, or `30d` (defaults to each plant's
+  `default_window`; returns HTTP `400` for other values).
+- `tz` *(optional)*: IANA timezone name (e.g. `Europe/Berlin`) used for
+  `updated_at`, `last_seen_local`, and hourly/daily bucket boundaries.
+
+Single-plant responses flatten fields at the top level (`name`, `species`,
+`location`, `image_url`, `status`, `last_seen_local`, `battery`,
+`moisture.{value,state,tone,in_range,ideal}`, `temperature`, `illuminance`,
+`trends`, 24 `hourly` buckets, and 7 or 30 `daily` buckets ending with
+`Today`), making them easy to consume directly in TRMNL Liquid templates.
+
 ## Routine Operations
 
 ```bash

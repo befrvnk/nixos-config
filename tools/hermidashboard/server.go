@@ -258,6 +258,8 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", s.handleHealthz)
 	mux.HandleFunc("/api/stats", s.handleStats)
+	mux.HandleFunc("/api/plants", s.handlePlants)
+	mux.HandleFunc("/api/plants/", s.handlePlantByID)
 	mux.HandleFunc("/api/plants/images/", s.handlePlantImage)
 	mux.HandleFunc("/api/trmnl/screens/", s.handleTRMNLScreen)
 	mux.HandleFunc("/", s.handleIndex)

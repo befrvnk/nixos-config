@@ -415,3 +415,239 @@ func downsamplePoints(pts []SparkPoint, maxPoints int) []SparkPoint {
 	}
 	return out
 }
+
+// PlantHourlyBucket aggregates sensor readings for a single trailing hour.
+type PlantHourlyBucket struct {
+	Hour           string   `json:"hour"`
+	Label          string   `json:"label"`
+	HasData        bool     `json:"has_data"`
+	Samples        int      `json:"samples"`
+	MoistureAvg    *float64 `json:"moisture_avg,omitempty"`
+	TempAvg        *float64 `json:"temp_avg,omitempty"`
+	IlluminanceAvg *float64 `json:"illuminance_avg,omitempty"`
+}
+
+// PlantDailyBucket aggregates sensor readings for a single calendar day.
+type PlantDailyBucket struct {
+	Date        string   `json:"date"`
+	Label       string   `json:"label"`
+	IsToday     bool     `json:"is_today"`
+	HasData     bool     `json:"has_data"`
+	Samples     int      `json:"samples"`
+	MoistureAvg *float64 `json:"moisture_avg,omitempty"`
+	MoistureMin *float64 `json:"moisture_min,omitempty"`
+	MoistureMax *float64 `json:"moisture_max,omitempty"`
+	TempAvg     *float64 `json:"temp_avg,omitempty"`
+	TempMin     *float64 `json:"temp_min,omitempty"`
+	TempMax     *float64 `json:"temp_max,omitempty"`
+}
+
+// HourlyBuckets returns the trailing hours of aggregated sensor readings in loc.
+func (hs *HistoryStore) HourlyBuckets(deviceID string, hours int, loc *time.Location) []PlantHourlyBucket {
+	if hours <= 0 {
+		hours = 24
+	}
+	if loc == nil {
+		loc = time.Local
+	}
+
+	now := hs.now()
+	nowLocal := now.In(loc)
+	currentHour := time.Date(nowLocal.Year(), nowLocal.Month(), nowLocal.Day(), nowLocal.Hour(), 0, 0, 0, loc)
+	startHour := currentHour.Add(-time.Duration(hours-1) * time.Hour)
+
+	type agg struct {
+		startUnix int64
+		endUnix   int64
+		samples   int
+		mSum      float64
+		mCnt      int
+		tSum      float64
+		tCnt      int
+		lSum      float64
+		lCnt      int
+	}
+	out := make([]PlantHourlyBucket, hours)
+	aggs := make([]agg, hours)
+	for i := 0; i < hours; i++ {
+		bStart := startHour.Add(time.Duration(i) * time.Hour)
+		bEnd := bStart.Add(time.Hour)
+		out[i] = PlantHourlyBucket{
+			Hour:  bStart.Format(time.RFC3339),
+			Label: bStart.Format("15h"),
+		}
+		aggs[i].startUnix = bStart.Unix()
+		aggs[i].endUnix = bEnd.Unix()
+	}
+
+	rangeStart := aggs[0].startUnix
+	rangeEnd := aggs[hours-1].endUnix
+
+	hs.mu.Lock()
+	raw := hs.samples[deviceID]
+	for _, s := range raw {
+		if s.Timestamp < rangeStart || s.Timestamp >= rangeEnd {
+			continue
+		}
+		for i := range aggs {
+			if s.Timestamp >= aggs[i].startUnix && s.Timestamp < aggs[i].endUnix {
+				aggs[i].samples++
+				mVal := s.SoilMoisture
+				if mVal == nil {
+					mVal = s.Humidity
+				}
+				if mVal != nil && !math.IsNaN(*mVal) && !math.IsInf(*mVal, 0) {
+					aggs[i].mSum += *mVal
+					aggs[i].mCnt++
+				}
+				if s.Temperature != nil && !math.IsNaN(*s.Temperature) && !math.IsInf(*s.Temperature, 0) {
+					aggs[i].tSum += *s.Temperature
+					aggs[i].tCnt++
+				}
+				if s.Illuminance != nil && !math.IsNaN(*s.Illuminance) && !math.IsInf(*s.Illuminance, 0) {
+					aggs[i].lSum += *s.Illuminance
+					aggs[i].lCnt++
+				}
+				break
+			}
+		}
+	}
+	hs.mu.Unlock()
+
+	for i := range aggs {
+		if aggs[i].samples == 0 {
+			continue
+		}
+		out[i].HasData = true
+		out[i].Samples = aggs[i].samples
+		if aggs[i].mCnt > 0 {
+			v := round1(aggs[i].mSum / float64(aggs[i].mCnt))
+			out[i].MoistureAvg = &v
+		}
+		if aggs[i].tCnt > 0 {
+			v := round1(aggs[i].tSum / float64(aggs[i].tCnt))
+			out[i].TempAvg = &v
+		}
+		if aggs[i].lCnt > 0 {
+			v := round1(aggs[i].lSum / float64(aggs[i].lCnt))
+			out[i].IlluminanceAvg = &v
+		}
+	}
+	return out
+}
+
+// DailyBuckets returns the trailing days of aggregated sensor readings in loc.
+func (hs *HistoryStore) DailyBuckets(deviceID string, days int, loc *time.Location) []PlantDailyBucket {
+	if days <= 0 {
+		days = 7
+	}
+	if loc == nil {
+		loc = time.Local
+	}
+
+	now := hs.now()
+	nowLocal := now.In(loc)
+	todayStart := time.Date(nowLocal.Year(), nowLocal.Month(), nowLocal.Day(), 0, 0, 0, 0, loc)
+	startDay := todayStart.AddDate(0, 0, -(days - 1))
+
+	type agg struct {
+		startUnix int64
+		endUnix   int64
+		samples   int
+		mSum      float64
+		mMin      float64
+		mMax      float64
+		mCnt      int
+		tSum      float64
+		tMin      float64
+		tMax      float64
+		tCnt      int
+	}
+	out := make([]PlantDailyBucket, days)
+	aggs := make([]agg, days)
+	for i := 0; i < days; i++ {
+		dStart := startDay.AddDate(0, 0, i)
+		dEnd := dStart.AddDate(0, 0, 1)
+		isToday := i == days-1
+		label := dStart.Format("Mon")
+		if isToday {
+			label = "Today"
+		}
+		out[i] = PlantDailyBucket{
+			Date:    dStart.Format("2006-01-02"),
+			Label:   label,
+			IsToday: isToday,
+		}
+		aggs[i].startUnix = dStart.Unix()
+		aggs[i].endUnix = dEnd.Unix()
+	}
+
+	rangeStart := aggs[0].startUnix
+	rangeEnd := aggs[days-1].endUnix
+
+	hs.mu.Lock()
+	raw := hs.samples[deviceID]
+	for _, s := range raw {
+		if s.Timestamp < rangeStart || s.Timestamp >= rangeEnd {
+			continue
+		}
+		for i := range aggs {
+			if s.Timestamp >= aggs[i].startUnix && s.Timestamp < aggs[i].endUnix {
+				aggs[i].samples++
+				mVal := s.SoilMoisture
+				if mVal == nil {
+					mVal = s.Humidity
+				}
+				if mVal != nil && !math.IsNaN(*mVal) && !math.IsInf(*mVal, 0) {
+					v := *mVal
+					aggs[i].mSum += v
+					if aggs[i].mCnt == 0 || v < aggs[i].mMin {
+						aggs[i].mMin = v
+					}
+					if aggs[i].mCnt == 0 || v > aggs[i].mMax {
+						aggs[i].mMax = v
+					}
+					aggs[i].mCnt++
+				}
+				if s.Temperature != nil && !math.IsNaN(*s.Temperature) && !math.IsInf(*s.Temperature, 0) {
+					v := *s.Temperature
+					aggs[i].tSum += v
+					if aggs[i].tCnt == 0 || v < aggs[i].tMin {
+						aggs[i].tMin = v
+					}
+					if aggs[i].tCnt == 0 || v > aggs[i].tMax {
+						aggs[i].tMax = v
+					}
+					aggs[i].tCnt++
+				}
+				break
+			}
+		}
+	}
+	hs.mu.Unlock()
+
+	for i := range aggs {
+		if aggs[i].samples == 0 {
+			continue
+		}
+		out[i].HasData = true
+		out[i].Samples = aggs[i].samples
+		if aggs[i].mCnt > 0 {
+			avg := round1(aggs[i].mSum / float64(aggs[i].mCnt))
+			minV := round1(aggs[i].mMin)
+			maxV := round1(aggs[i].mMax)
+			out[i].MoistureAvg = &avg
+			out[i].MoistureMin = &minV
+			out[i].MoistureMax = &maxV
+		}
+		if aggs[i].tCnt > 0 {
+			avg := round1(aggs[i].tSum / float64(aggs[i].tCnt))
+			minV := round1(aggs[i].tMin)
+			maxV := round1(aggs[i].tMax)
+			out[i].TempAvg = &avg
+			out[i].TempMin = &minV
+			out[i].TempMax = &maxV
+		}
+	}
+	return out
+}
