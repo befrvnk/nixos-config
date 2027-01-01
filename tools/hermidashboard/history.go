@@ -3,7 +3,6 @@ package hermidashboard
 import (
 	"bufio"
 	"encoding/json"
-	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -12,12 +11,15 @@ import (
 )
 
 const (
-	historyRetention       = 7 * 24 * time.Hour
+	historyRetention       = 30 * 24 * time.Hour
 	historyMinInterval     = 5 * time.Minute
 	historyChangeInterval  = 60 * time.Second
 	historyCompactInterval = 6 * time.Hour
 	historyFileName        = "history.jsonl"
 	sparklineMaxPoints     = 84
+	trendPoints24h         = 96
+	trendPoints7d          = 84
+	trendPoints30d         = 90
 )
 
 // HistorySample stores a single throttled sensor observation in JSONL format.
@@ -38,15 +40,17 @@ type SparkPoint struct {
 	Value     float64 `json:"value"`
 }
 
-// SeriesSummary holds downsampled sparkline points and range metadata.
+// SeriesSummary holds downsampled trend points and window/range metadata.
 type SeriesSummary struct {
-	Points    []SparkPoint `json:"points"`
-	Min       float64      `json:"min"`
-	Max       float64      `json:"max"`
-	SpanLabel string       `json:"span_label"`
+	Points      []SparkPoint `json:"points"`
+	Min         float64      `json:"min"`
+	Max         float64      `json:"max"`
+	SpanLabel   string       `json:"span_label"`
+	WindowStart int64        `json:"window_start"`
+	WindowEnd   int64        `json:"window_end"`
 }
 
-// HistoryStore keeps up to 7 days of throttled sensor history on disk (or in memory).
+// HistoryStore keeps up to 30 days of throttled sensor history on disk (or in memory).
 type HistoryStore struct {
 	mu          sync.Mutex
 	path        string
@@ -137,7 +141,7 @@ func (hs *HistoryStore) Record(s HistorySample) bool {
 		significant := floatDiffAtLeast(last.SoilMoisture, s.SoilMoisture, 2.0) ||
 			floatDiffAtLeast(last.Humidity, s.Humidity, 2.0) ||
 			floatDiffAtLeast(last.Temperature, s.Temperature, 0.5)
-		if dt < historyMinInterval && !(significant && dt >= historyChangeInterval) {
+		if !hasNewMetric(last, s) && dt < historyMinInterval && !(significant && dt >= historyChangeInterval) {
 			hs.samples[s.DeviceID] = list
 			return false
 		}
@@ -256,18 +260,43 @@ func (hs *HistoryStore) compactLocked(cutoff int64) error {
 	return nil
 }
 
+// OldestTimestamp returns the oldest retained Unix timestamp for deviceID, or 0 if none exist.
+func (hs *HistoryStore) OldestTimestamp(deviceID string) int64 {
+	hs.mu.Lock()
+	defer hs.mu.Unlock()
+	cutoff := hs.now().Add(-historyRetention).Unix()
+	for _, s := range hs.samples[deviceID] {
+		if s.Timestamp >= cutoff {
+			return s.Timestamp
+		}
+	}
+	return 0
+}
+
 // Series returns up to maxPoints downsampled points over the last 7 days for deviceID.
 func (hs *HistoryStore) Series(deviceID string, extract func(HistorySample) *float64, maxPoints int) *SeriesSummary {
+	return hs.SeriesWindow(deviceID, 7*24*time.Hour, "7d", extract, maxPoints)
+}
+
+// SeriesWindow returns up to maxPoints downsampled points for deviceID over the trailing window.
+func (hs *HistoryStore) SeriesWindow(deviceID string, window time.Duration, spanLabel string, extract func(HistorySample) *float64, maxPoints int) *SeriesSummary {
 	if maxPoints <= 0 {
 		maxPoints = sparklineMaxPoints
 	}
+	if window <= 0 {
+		window = 7 * 24 * time.Hour
+	}
+
+	now := hs.now()
+	winEnd := now.Unix()
+	winStart := now.Add(-window).Unix()
+	maxTS := now.Add(5 * time.Minute).Unix()
 
 	hs.mu.Lock()
 	raw := hs.samples[deviceID]
-	cutoff := hs.now().Add(-historyRetention).Unix()
 	var pts []SparkPoint
 	for _, s := range raw {
-		if s.Timestamp < cutoff {
+		if s.Timestamp < winStart || s.Timestamp > maxTS {
 			continue
 		}
 		v := extract(s)
@@ -295,12 +324,13 @@ func (hs *HistoryStore) Series(deviceID string, extract func(HistorySample) *flo
 		}
 	}
 
-	spanSec := pts[len(pts)-1].Timestamp - pts[0].Timestamp
 	return &SeriesSummary{
-		Points:    sampled,
-		Min:       round1(minVal),
-		Max:       round1(maxVal),
-		SpanLabel: formatSpan(spanSec),
+		Points:      sampled,
+		Min:         round1(minVal),
+		Max:         round1(maxVal),
+		SpanLabel:   spanLabel,
+		WindowStart: winStart,
+		WindowEnd:   winEnd,
 	}
 }
 
@@ -321,6 +351,14 @@ func pruneSamples(list []HistorySample, cutoff int64) []HistorySample {
 	out := make([]HistorySample, len(list)-i)
 	copy(out, list[i:])
 	return out
+}
+
+func hasNewMetric(prev, cur HistorySample) bool {
+	return (prev.SoilMoisture == nil && cur.SoilMoisture != nil) ||
+		(prev.Humidity == nil && cur.Humidity != nil) ||
+		(prev.Temperature == nil && cur.Temperature != nil) ||
+		(prev.Illuminance == nil && cur.Illuminance != nil) ||
+		(prev.Conductivity == nil && cur.Conductivity != nil)
 }
 
 func floatDiffAtLeast(a, b *float64, threshold float64) bool {
@@ -376,23 +414,4 @@ func downsamplePoints(pts []SparkPoint, maxPoints int) []SparkPoint {
 		})
 	}
 	return out
-}
-
-func formatSpan(seconds int64) string {
-	if seconds <= 0 {
-		return "now"
-	}
-	d := seconds / 86400
-	h := seconds / 3600
-	m := seconds / 60
-	switch {
-	case d >= 1:
-		return fmt.Sprintf("%dd", d)
-	case h >= 1:
-		return fmt.Sprintf("%dh", h)
-	case m >= 1:
-		return fmt.Sprintf("%dm", m)
-	default:
-		return fmt.Sprintf("%ds", seconds)
-	}
 }

@@ -262,6 +262,7 @@
     }
 
     .bar {
+      position: relative;
       margin-top: 10px;
       height: 7px;
       width: 100%;
@@ -270,7 +271,28 @@
       overflow: hidden;
     }
 
+    .bar-target {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(22, 163, 74, 0.18);
+      border-left: 1.5px solid rgba(22, 163, 74, 0.7);
+      border-right: 1.5px solid rgba(22, 163, 74, 0.7);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .bar-target {
+        background: rgba(34, 197, 94, 0.22);
+        border-left-color: rgba(34, 197, 94, 0.75);
+        border-right-color: rgba(34, 197, 94, 0.75);
+      }
+    }
+
     .bar-fill {
+      position: relative;
+      z-index: 1;
       height: 100%;
       border-radius: 999px;
       background: var(--accent);
@@ -398,102 +420,288 @@
       margin-top: auto;
     }
 
+    .sensors-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .window-tabs {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 999px;
+      background: var(--track);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+
+    .window-tab {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .window-tab:hover {
+      color: var(--text);
+    }
+
+    .window-tab.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+    }
+
     .sensors-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 520px) {
+      .sensors-grid {
+        grid-template-columns: 1fr;
+      }
     }
 
     .sensor-card {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 16px;
+      padding: 20px;
     }
 
-    .sensor-head {
+    .sensor-hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .plant-thumb {
+      width: 84px;
+      height: 84px;
+      border-radius: 14px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(16, 24, 40, 0.08);
+      background: #e9e4dc;
+    }
+
+    .sensor-hero-main {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sensor-hero-top {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
       gap: 10px;
+      flex-wrap: wrap;
     }
 
     .sensor-name {
-      font-size: 1.02rem;
-      font-weight: 650;
+      font-size: 1.24rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
     }
 
     .sensor-sub {
-      font-size: 0.78rem;
+      font-size: 0.82rem;
       color: var(--muted);
-      margin-top: 2px;
     }
 
-    .sensor-primary {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
+    .sensor-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
       gap: 10px;
     }
 
-    .sensor-primary-val {
-      font-size: 1.6rem;
+    .kpi-tile {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-tile-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .kpi-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      font-size: 1.48rem;
       font-weight: 700;
       letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
+      line-height: 1.15;
     }
 
-    .sensor-primary-val.ok { color: var(--ok); }
-    .sensor-primary-val.warn { color: var(--warn); }
-    .sensor-primary-val.crit { color: var(--crit); }
+    .kpi-value.ok { color: var(--ok); }
+    .kpi-value.warn { color: var(--warn); }
+    .kpi-value.crit { color: var(--crit); }
 
-    .sensor-spark {
+    .kpi-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-tile .bar {
+      margin-top: 6px;
+    }
+
+    .sensor-state {
+      font-size: 0.69rem;
+      font-weight: 650;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--track);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .sensor-state.ok { background: var(--ok-soft); color: var(--ok); }
+    .sensor-state.warn { background: var(--warn-soft); color: var(--warn); }
+    .sensor-state.crit { background: var(--crit-soft); color: var(--crit); }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .chart-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 12px 8px;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 6px;
     }
 
-    .spark-svg {
+    .chart-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chart-title {
+      font-size: 0.78rem;
+      font-weight: 650;
+      color: var(--text);
+    }
+
+    .chart-range {
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .trend-svg {
       width: 100%;
-      height: 30px;
+      height: 132px;
       display: block;
-      border-radius: 6px;
-      background: var(--track);
-      padding: 2px;
     }
 
-    .spark-svg polyline {
+    .chart-grid {
+      stroke: var(--border);
+      stroke-width: 1;
+    }
+
+    .chart-axis {
+      fill: var(--muted);
+      font-size: 9.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .chart-ideal {
+      fill: rgba(22, 163, 74, 0.12);
+    }
+
+    .chart-ideal-edge {
+      stroke: rgba(22, 163, 74, 0.45);
+      stroke-width: 1;
+      stroke-dasharray: 3 3;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .chart-ideal {
+        fill: rgba(34, 197, 94, 0.14);
+      }
+
+      .chart-ideal-edge {
+        stroke: rgba(34, 197, 94, 0.45);
+      }
+    }
+
+    .chart-area {
+      fill: rgba(37, 99, 235, 0.12);
+    }
+
+    .chart-line {
       fill: none;
       stroke: var(--accent);
-      stroke-width: 1.8;
+      stroke-width: 2.2;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
 
-    .spark-svg.ok polyline { stroke: var(--ok); }
-    .spark-svg.warn polyline { stroke: var(--warn); }
-    .spark-svg.crit polyline { stroke: var(--crit); }
-
-    .spark-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.72rem;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
+    .chart-guide {
+      stroke: var(--accent);
+      stroke-width: 1;
+      stroke-dasharray: 3 3;
+      opacity: 0.45;
     }
 
-    .sensor-metrics {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px 12px;
-      font-size: 0.82rem;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
+    .chart-dot {
+      fill: var(--accent);
+      stroke: var(--bg);
+      stroke-width: 2;
     }
 
-    .sensor-metrics strong {
-      color: var(--text);
-      font-weight: 600;
-    }
+    .trend-svg.ok .chart-line { stroke: var(--ok); }
+    .trend-svg.ok .chart-area { fill: rgba(22, 163, 74, 0.14); }
+    .trend-svg.ok .chart-guide { stroke: var(--ok); }
+    .trend-svg.ok .chart-dot { fill: var(--ok); }
+
+    .trend-svg.warn .chart-line { stroke: var(--warn); }
+    .trend-svg.warn .chart-area { fill: rgba(217, 119, 6, 0.14); }
+    .trend-svg.warn .chart-guide { stroke: var(--warn); }
+    .trend-svg.warn .chart-dot { fill: var(--warn); }
+
+    .trend-svg.crit .chart-line { stroke: var(--crit); }
+    .trend-svg.crit .chart-area { fill: rgba(220, 38, 38, 0.14); }
+    .trend-svg.crit .chart-guide { stroke: var(--crit); }
+    .trend-svg.crit .chart-dot { fill: var(--crit); }
 
     .sensor-foot {
       display: flex;
@@ -585,63 +793,146 @@
     <section id="sensors-section" aria-labelledby="sensors-heading"{{if and (not .Zigbee.Enabled) (not .Sensors)}} hidden{{end}}>
       <div class="section-head">
         <h2 id="sensors-heading">Sensors</h2>
-        <span class="{{zigbeeBadgeClass .Zigbee}}" id="zigbee-badge">{{zigbeeBadgeText .Zigbee}}</span>
+        <div class="sensors-controls">
+          <div class="window-tabs" id="sensor-window-tabs" role="group" aria-label="Trend window">
+            <button type="button" class="window-tab active" data-window="24h">24h</button>
+            <button type="button" class="window-tab" data-window="7d">7d</button>
+            <button type="button" class="window-tab" data-window="30d">30d</button>
+          </div>
+          <span class="{{zigbeeBadgeClass .Zigbee}}" id="zigbee-badge">{{zigbeeBadgeText .Zigbee}}</span>
+        </div>
       </div>
       <div id="sensors-body">
         {{if .Sensors}}
         <div class="sensors-grid">
           {{range .Sensors}}
+          {{$s := .}}
+          {{$imgURL := plantImageURL .}}
+          {{$mChart := moistureChart .}}
+          {{$tChart := tempChart .}}
           <div class="card sensor-card" data-sensor-id="{{.ID}}">
-            <div class="sensor-head">
-              <div>
-                <div class="sensor-name">{{.FriendlyName}}</div>
-                {{if or .Vendor .Model}}<div class="sensor-sub">{{if .Vendor}}{{.Vendor}} {{end}}{{.Model}}</div>{{end}}
+            <div class="sensor-hero">
+              {{if $imgURL}}<img class="plant-thumb" src="{{$imgURL}}" alt="{{.DisplayName}}" loading="lazy">{{end}}
+              <div class="sensor-hero-main">
+                <div class="sensor-hero-top">
+                  <div class="sensor-name">{{.DisplayName}}</div>
+                  <span class="sensor-pill {{if .Available}}ok{{else if .Stale}}warn{{else}}crit{{end}}">
+                    <span class="dot"></span>
+                    <span>{{.StatusText}}</span>
+                  </span>
+                </div>
+                {{with sensorSubtitle .}}<div class="sensor-sub">{{.}}</div>{{end}}
               </div>
-              <span class="sensor-pill {{if .Available}}ok{{else if .Stale}}warn{{else}}crit{{end}}">
-                <span class="dot"></span>
-                <span>{{.StatusText}}</span>
-              </span>
             </div>
 
-            {{if .MoisturePercent}}
-            <div>
-              <div class="sensor-primary">
-                <span class="stat-label">{{.MoistureLabel}}</span>
-                <span class="sensor-primary-val {{.MoistureTone}}">{{formatPct (deref .MoisturePercent)}}</span>
+            {{if or .MoisturePercent .Temperature .Illuminance (and .SoilMoisture .Humidity) .Conductivity}}
+            <div class="sensor-kpi-grid">
+              {{if .MoisturePercent}}
+              <div class="kpi-tile">
+                <div class="kpi-tile-head">
+                  <span class="kpi-label">{{.MoistureLabel}}</span>
+                  {{if .MoistureState}}<span class="sensor-state {{.MoistureTone}}">{{.MoistureState}}</span>{{end}}
+                </div>
+                <div class="kpi-value {{.MoistureTone}}">{{formatPct (deref .MoisturePercent)}}</div>
+                <div class="bar">
+                  {{if and .Plant .Plant.Moisture}}<div class="bar-target" style="left: {{barPos .Plant.Moisture.Min}}; width: {{barSpan .Plant.Moisture.Min .Plant.Moisture.Max}}" aria-hidden="true"></div>{{end}}
+                  <div class="bar-fill {{.MoistureTone}}" style="width: {{barWidth (deref .MoisturePercent)}}"></div>
+                </div>
+                {{if and .Plant .Plant.Moisture}}<div class="kpi-sub">Ideal {{formatRangePct .Plant.Moisture}}</div>{{end}}
               </div>
-              <div class="bar"><div class="bar-fill {{.MoistureTone}}" style="width: {{barWidth (deref .MoisturePercent)}}"></div></div>
-            </div>
-            {{if .MoistureHistory}}
-            <div class="sensor-spark">
-              <svg class="spark-svg {{.MoistureTone}}" viewBox="0 0 120 28" preserveAspectRatio="none" role="img" aria-label="{{.MoistureLabel}} trend">
-                <polyline points="{{sparklinePoints .MoistureHistory 120 28}}"></polyline>
-              </svg>
-              <div class="spark-meta">
-                <span>{{.MoistureHistory.SpanLabel}} trend</span>
-                <span>{{formatPct .MoistureHistory.Min}} – {{formatPct .MoistureHistory.Max}}</span>
+              {{end}}
+
+              {{if .Temperature}}
+              <div class="kpi-tile">
+                <span class="kpi-label">Temperature</span>
+                <div class="kpi-value{{if .TempTone}} {{.TempTone}}{{end}}">{{formatTemp (deref .Temperature)}}</div>
+                {{if and .Plant .Plant.Temperature}}<div class="kpi-sub">Ideal {{formatRangeTemp .Plant.Temperature}}</div>{{end}}
               </div>
+              {{end}}
+
+              {{if .Illuminance}}
+              <div class="kpi-tile">
+                <span class="kpi-label">Light</span>
+                <div class="kpi-value{{if .LightTone}} {{.LightTone}}{{end}}">{{formatInt (deref .Illuminance)}} lx</div>
+                {{with lightHint .}}<div class="kpi-sub">{{.}}{{if and $s.Plant $s.Plant.Illuminance}} · {{formatRangeLux $s.Plant.Illuminance}}{{end}}</div>{{else}}{{if and .Plant .Plant.Illuminance}}<div class="kpi-sub">Ideal {{formatRangeLux .Plant.Illuminance}}</div>{{end}}{{end}}
+              </div>
+              {{end}}
+
+              {{if and .SoilMoisture .Humidity}}
+              <div class="kpi-tile">
+                <span class="kpi-label">Air Humidity</span>
+                <div class="kpi-value">{{formatPct (deref .Humidity)}}</div>
+              </div>
+              {{end}}
+
+              {{if .Conductivity}}
+              <div class="kpi-tile">
+                <span class="kpi-label">Conductivity</span>
+                <div class="kpi-value">{{formatInt (deref .Conductivity)}} µS/cm</div>
+              </div>
+              {{end}}
             </div>
-            {{end}}
             {{end}}
 
-            {{if or .Temperature (and .SoilMoisture .Humidity) .Illuminance .Conductivity}}
-            <div class="sensor-metrics">
-              {{if .Temperature}}<span>Temp: <strong>{{formatTemp (deref .Temperature)}}</strong></span>{{end}}
-              {{if and .SoilMoisture .Humidity}}<span>Air: <strong>{{formatPct (deref .Humidity)}}</strong></span>{{end}}
-              {{if .Illuminance}}<span>Light: <strong>{{formatInt (deref .Illuminance)}} lx</strong></span>{{end}}
-              {{if .Conductivity}}<span>EC: <strong>{{formatInt (deref .Conductivity)}} µS/cm</strong></span>{{end}}
-            </div>
-            {{end}}
-
-            {{if .TempHistory}}
-            <div class="sensor-spark">
-              <svg class="spark-svg" viewBox="0 0 120 28" preserveAspectRatio="none" role="img" aria-label="Temperature trend">
-                <polyline points="{{sparklinePoints .TempHistory 120 28}}"></polyline>
-              </svg>
-              <div class="spark-meta">
-                <span>Temp ({{.TempHistory.SpanLabel}})</span>
-                <span>{{formatTemp .TempHistory.Min}} – {{formatTemp .TempHistory.Max}}</span>
+            {{if or $mChart $tChart}}
+            <div class="charts-grid">
+              {{if $mChart}}
+              <div class="chart-box">
+                <div class="chart-head">
+                  <span class="chart-title">{{.MoistureLabel}} · {{$mChart.SpanLabel}}</span>
+                  <span class="chart-range">{{$mChart.MinLabel}} – {{$mChart.MaxLabel}}</span>
+                </div>
+                <svg class="trend-svg {{.MoistureTone}}" viewBox="0 0 {{$mChart.Width}} {{$mChart.Height}}" role="img" aria-label="{{.MoistureLabel}} {{$mChart.SpanLabel}} trend">
+                  {{range $mChart.YTicks}}
+                  <line class="chart-grid" x1="{{$mChart.PlotX}}" y1="{{.Y}}" x2="350.0" y2="{{.Y}}"></line>
+                  <text class="chart-axis" x="31.0" y="{{.Y}}" text-anchor="end" dominant-baseline="middle">{{.Label}}</text>
+                  {{end}}
+                  {{if $mChart.HasIdeal}}
+                  <rect class="chart-ideal" x="{{$mChart.PlotX}}" y="{{$mChart.IdealY}}" width="{{$mChart.PlotW}}" height="{{$mChart.IdealH}}"></rect>
+                  <line class="chart-ideal-edge" x1="{{$mChart.PlotX}}" y1="{{$mChart.IdealY}}" x2="350.0" y2="{{$mChart.IdealY}}"></line>
+                  {{end}}
+                  {{if $mChart.SinglePoint}}
+                  <line class="chart-guide" x1="{{$mChart.PlotX}}" y1="{{$mChart.GuideY}}" x2="350.0" y2="{{$mChart.GuideY}}"></line>
+                  {{else}}
+                  <polygon class="chart-area" points="{{$mChart.AreaPoints}}"></polygon>
+                  <polyline class="chart-line" points="{{$mChart.LinePoints}}"></polyline>
+                  {{end}}
+                  <circle class="chart-dot" cx="{{$mChart.LastX}}" cy="{{$mChart.LastY}}" r="3.8"></circle>
+                  <text class="chart-axis" x="{{$mChart.PlotX}}" y="110.0" text-anchor="start">{{$mChart.XLeft}}</text>
+                  <text class="chart-axis" x="193.0" y="110.0" text-anchor="middle">{{$mChart.XMid}}</text>
+                  <text class="chart-axis" x="350.0" y="110.0" text-anchor="end">{{$mChart.XRight}}</text>
+                </svg>
               </div>
+              {{end}}
+
+              {{if $tChart}}
+              <div class="chart-box">
+                <div class="chart-head">
+                  <span class="chart-title">Temperature · {{$tChart.SpanLabel}}</span>
+                  <span class="chart-range">{{$tChart.MinLabel}} – {{$tChart.MaxLabel}}</span>
+                </div>
+                <svg class="trend-svg{{if .TempTone}} {{.TempTone}}{{end}}" viewBox="0 0 {{$tChart.Width}} {{$tChart.Height}}" role="img" aria-label="Temperature {{$tChart.SpanLabel}} trend">
+                  {{range $tChart.YTicks}}
+                  <line class="chart-grid" x1="{{$tChart.PlotX}}" y1="{{.Y}}" x2="350.0" y2="{{.Y}}"></line>
+                  <text class="chart-axis" x="31.0" y="{{.Y}}" text-anchor="end" dominant-baseline="middle">{{.Label}}</text>
+                  {{end}}
+                  {{if $tChart.HasIdeal}}
+                  <rect class="chart-ideal" x="{{$tChart.PlotX}}" y="{{$tChart.IdealY}}" width="{{$tChart.PlotW}}" height="{{$tChart.IdealH}}"></rect>
+                  <line class="chart-ideal-edge" x1="{{$tChart.PlotX}}" y1="{{$tChart.IdealY}}" x2="350.0" y2="{{$tChart.IdealY}}"></line>
+                  {{end}}
+                  {{if $tChart.SinglePoint}}
+                  <line class="chart-guide" x1="{{$tChart.PlotX}}" y1="{{$tChart.GuideY}}" x2="350.0" y2="{{$tChart.GuideY}}"></line>
+                  {{else}}
+                  <polygon class="chart-area" points="{{$tChart.AreaPoints}}"></polygon>
+                  <polyline class="chart-line" points="{{$tChart.LinePoints}}"></polyline>
+                  {{end}}
+                  <circle class="chart-dot" cx="{{$tChart.LastX}}" cy="{{$tChart.LastY}}" r="3.8"></circle>
+                  <text class="chart-axis" x="{{$tChart.PlotX}}" y="110.0" text-anchor="start">{{$tChart.XLeft}}</text>
+                  <text class="chart-axis" x="193.0" y="110.0" text-anchor="middle">{{$tChart.XMid}}</text>
+                  <text class="chart-axis" x="350.0" y="110.0" text-anchor="end">{{$tChart.XRight}}</text>
+                </svg>
+              </div>
+              {{end}}
             </div>
             {{end}}
 
@@ -904,87 +1195,277 @@
         return "ok";
       }
 
-      function buildSparkline(series, label, tone, fmtVal) {
+      const WINDOW_STORAGE_KEY = "hermi-sensor-window";
+      const VALID_WINDOWS = new Set(["24h", "7d", "30d"]);
+      let selectedWindow = "";
+      try {
+        const stored = localStorage.getItem(WINDOW_STORAGE_KEY);
+        if (stored && VALID_WINDOWS.has(stored)) selectedWindow = stored;
+      } catch (_) {}
+      let lastStats = null;
+
+      function syncWindowTabs(activeWin) {
+        const tabs = document.querySelectorAll("#sensor-window-tabs .window-tab");
+        for (const tab of tabs) {
+          tab.classList.toggle("active", tab.dataset.window === activeWin);
+        }
+      }
+
+      const tabsWrap = byId("sensor-window-tabs");
+      if (tabsWrap) {
+        tabsWrap.addEventListener("click", (ev) => {
+          const btn = ev.target.closest(".window-tab");
+          if (!btn) return;
+          const win = btn.dataset.window;
+          if (!VALID_WINDOWS.has(win)) return;
+          selectedWindow = win;
+          try { localStorage.setItem(WINDOW_STORAGE_KEY, win); } catch (_) {}
+          syncWindowTabs(win);
+          if (lastStats) updateSensors(lastStats.zigbee, lastStats.sensors);
+        });
+      }
+
+      function fmtRange(r, unit) {
+        if (!r || typeof r.min !== "number" || typeof r.max !== "number") return "";
+        return `${String(r.min)}–${String(r.max)}${unit}`;
+      }
+
+      function lightHintText(lux) {
+        if (lux >= 10000) return "Direct sun";
+        if (lux >= 1500) return "Bright";
+        if (lux >= 500) return "Bright indirect";
+        if (lux >= 100) return "Low light";
+        return "Dark";
+      }
+
+      function sensorSubtitle(s) {
+        const parts = [];
+        if (s.plant) {
+          if (s.plant.location) parts.push(s.plant.location);
+          if (s.plant.species) parts.push(s.plant.species);
+        }
+        const hw = `${s.vendor ? `${s.vendor} ` : ""}${s.model || ""}`.trim();
+        if (hw) parts.push(hw);
+        return parts.join(" · ");
+      }
+
+      function pickTrendSeries(trends, fallback, win) {
+        if (trends && trends[win] && Array.isArray(trends[win].points) && trends[win].points.length > 0) {
+          return trends[win];
+        }
+        if (fallback && Array.isArray(fallback.points) && fallback.points.length > 0) {
+          return fallback;
+        }
+        return null;
+      }
+
+      function clampNum(v, lo, hi) {
+        return Math.max(lo, Math.min(hi, v));
+      }
+
+      function chartXLabels(span) {
+        if (span === "30d") return ["30d ago", "15d ago", "now"];
+        if (span === "7d") return ["7d ago", "3d ago", "now"];
+        return ["24h ago", "12h ago", "now"];
+      }
+
+      function buildTrendChart(series, title, tone, ideal, mode) {
         if (!series || !Array.isArray(series.points) || series.points.length === 0) return null;
-        const wrap = document.createElement("div");
-        wrap.className = "sensor-spark";
+
+        const W = 360;
+        const H = 116;
+        const padL = 36;
+        const padR = 10;
+        const padT = 10;
+        const padB = 20;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const baseline = padT + plotH;
+
+        let yMin;
+        let yMax;
+        const ticks = [];
+        if (mode === "moisture") {
+          yMin = 0;
+          yMax = 100;
+          for (const v of [0, 25, 50, 75, 100]) {
+            ticks.push({ v, label: `${v}%` });
+          }
+        } else {
+          yMin = ideal ? ideal.min - 4 : 14;
+          yMax = ideal ? ideal.max + 3 : 30;
+          if (series.min - 1 < yMin) yMin = series.min - 1;
+          if (series.max + 1 > yMax) yMax = series.max + 1;
+          yMin = Math.floor(yMin);
+          yMax = Math.ceil(yMax);
+          const step = Math.max(1, Math.ceil((yMax - yMin) / 4));
+          yMax = yMin + step * 4;
+          for (let i = 0; i <= 4; i++) {
+            const v = yMin + i * step;
+            ticks.push({ v, label: `${Math.round(v)}°` });
+          }
+        }
+
+        const mapY = (v) => padT + (1 - clampNum((v - yMin) / (yMax - yMin || 1), 0, 1)) * plotH;
+        const spanLabel = series.span_label || "24h";
+        const [xL, xM, xR] = chartXLabels(spanLabel);
+        const fmtVal = (v) => mode === "moisture" ? `${Number(v).toFixed(1)}%` : `${Number(v).toFixed(1)} °C`;
+
+        const box = document.createElement("div");
+        box.className = "chart-box";
+
+        const head = document.createElement("div");
+        head.className = "chart-head";
+        const tEl = document.createElement("span");
+        tEl.className = "chart-title";
+        tEl.textContent = `${title} · ${spanLabel}`;
+        const rEl = document.createElement("span");
+        rEl.className = "chart-range";
+        rEl.textContent = `${fmtVal(series.min)} – ${fmtVal(series.max)}`;
+        head.append(tEl, rEl);
 
         const svgNS = "http://www.w3.org/2000/svg";
         const svg = document.createElementNS(svgNS, "svg");
-        svg.setAttribute("class", tone ? `spark-svg ${tone}` : "spark-svg");
-        svg.setAttribute("viewBox", "0 0 120 28");
-        svg.setAttribute("preserveAspectRatio", "none");
+        svg.setAttribute("class", tone ? `trend-svg ${tone}` : "trend-svg");
+        svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
         svg.setAttribute("role", "img");
-        svg.setAttribute("aria-label", label);
+        svg.setAttribute("aria-label", `${title} ${spanLabel} trend`);
 
-        const padX = 2;
-        const padY = 3;
-        const w = 120;
-        const h = 28;
-        const pts = series.points;
-        let coords = "";
-        if (pts.length === 1) {
-          coords = `${padX.toFixed(1)},${(h / 2).toFixed(1)} ${(w - padX).toFixed(1)},${(h / 2).toFixed(1)}`;
-        } else {
-          const startTS = pts[0].ts;
-          const endTS = pts[pts.length - 1].ts;
-          const tsSpan = endTS - startTS;
-          const valSpan = series.max - series.min;
-          coords = pts.map((p, idx) => {
-            const x = tsSpan > 0
-              ? padX + ((p.ts - startTS) / tsSpan) * (w - 2 * padX)
-              : padX + (idx / (pts.length - 1)) * (w - 2 * padX);
-            const y = valSpan > 0
-              ? padY + (1 - (p.value - series.min) / valSpan) * (h - 2 * padY)
-              : h / 2;
-            return `${x.toFixed(1)},${y.toFixed(1)}`;
-          }).join(" ");
+        const makeEl = (tag, attrs, text) => {
+          const el = document.createElementNS(svgNS, tag);
+          for (const [k, v] of Object.entries(attrs)) {
+            el.setAttribute(k, String(v));
+          }
+          if (text !== undefined) el.textContent = text;
+          return el;
+        };
+
+        for (const t of ticks) {
+          const y = mapY(t.v).toFixed(1);
+          svg.appendChild(makeEl("line", { class: "chart-grid", x1: padL, y1: y, x2: W - padR, y2: y }));
+          svg.appendChild(makeEl("text", { class: "chart-axis", x: padL - 5, y, "text-anchor": "end", "dominant-baseline": "middle" }, t.label));
         }
 
-        const poly = document.createElementNS(svgNS, "polyline");
-        poly.setAttribute("points", coords);
-        svg.appendChild(poly);
+        if (ideal && typeof ideal.min === "number" && typeof ideal.max === "number") {
+          const top = mapY(clampNum(ideal.max, yMin, yMax));
+          const bot = mapY(clampNum(ideal.min, yMin, yMax));
+          if (bot > top) {
+            svg.appendChild(makeEl("rect", { class: "chart-ideal", x: padL, y: top.toFixed(1), width: plotW, height: (bot - top).toFixed(1) }));
+            svg.appendChild(makeEl("line", { class: "chart-ideal-edge", x1: padL, y1: top.toFixed(1), x2: W - padR, y2: top.toFixed(1) }));
+          }
+        }
 
-        const meta = document.createElement("div");
-        meta.className = "spark-meta";
-        const left = document.createElement("span");
-        left.textContent = label;
-        const right = document.createElement("span");
-        right.textContent = `${fmtVal(series.min)} – ${fmtVal(series.max)}`;
-        meta.append(left, right);
+        const pts = series.points;
+        const winStart = series.window_start || pts[0].ts;
+        const winEnd = series.window_end && series.window_end > winStart ? series.window_end : pts[pts.length - 1].ts;
+        const tsSpan = winEnd - winStart;
 
-        wrap.append(svg, meta);
-        return wrap;
+        const mapped = pts.map((p) => {
+          const frac = tsSpan > 0 ? clampNum((p.ts - winStart) / tsSpan, 0, 1) : 1;
+          return { x: padL + frac * plotW, y: mapY(p.value) };
+        });
+        const last = mapped[mapped.length - 1];
+
+        if (mapped.length === 1) {
+          svg.appendChild(makeEl("line", { class: "chart-guide", x1: padL, y1: last.y.toFixed(1), x2: W - padR, y2: last.y.toFixed(1) }));
+        } else {
+          const lineCoords = mapped.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+          const first = mapped[0];
+          const areaCoords = `${first.x.toFixed(1)},${baseline.toFixed(1)} ${lineCoords} ${last.x.toFixed(1)},${baseline.toFixed(1)}`;
+          svg.appendChild(makeEl("polygon", { class: "chart-area", points: areaCoords }));
+          svg.appendChild(makeEl("polyline", { class: "chart-line", points: lineCoords }));
+        }
+        svg.appendChild(makeEl("circle", { class: "chart-dot", cx: last.x.toFixed(1), cy: last.y.toFixed(1), r: "3.8" }));
+
+        svg.appendChild(makeEl("text", { class: "chart-axis", x: padL, y: "110.0", "text-anchor": "start" }, xL));
+        svg.appendChild(makeEl("text", { class: "chart-axis", x: (padL + plotW / 2).toFixed(1), y: "110.0", "text-anchor": "middle" }, xM));
+        svg.appendChild(makeEl("text", { class: "chart-axis", x: W - padR, y: "110.0", "text-anchor": "end" }, xR));
+
+        box.append(head, svg);
+        return box;
       }
 
-      function addMetricChip(parent, prefix, value) {
-        const span = document.createElement("span");
-        span.textContent = `${prefix}: `;
-        const strong = document.createElement("strong");
-        strong.textContent = value;
-        span.appendChild(strong);
-        parent.appendChild(span);
+      function buildKpiTile(label, value, tone, subText, badgeText, barPct, barRange) {
+        const tile = document.createElement("div");
+        tile.className = "kpi-tile";
+
+        if (badgeText) {
+          const head = document.createElement("div");
+          head.className = "kpi-tile-head";
+          const lbl = document.createElement("span");
+          lbl.className = "kpi-label";
+          lbl.textContent = label;
+          const badge = document.createElement("span");
+          badge.className = `sensor-state ${tone || ""}`;
+          badge.textContent = badgeText;
+          head.append(lbl, badge);
+          tile.appendChild(head);
+        } else {
+          const lbl = document.createElement("span");
+          lbl.className = "kpi-label";
+          lbl.textContent = label;
+          tile.appendChild(lbl);
+        }
+
+        const val = document.createElement("div");
+        val.className = tone ? `kpi-value ${tone}` : "kpi-value";
+        val.textContent = value;
+        tile.appendChild(val);
+
+        if (typeof barPct === "number") {
+          const bar = document.createElement("div");
+          bar.className = "bar";
+          if (barRange && typeof barRange.min === "number" && typeof barRange.max === "number") {
+            const minP = clampNum(barRange.min, 0, 100);
+            const maxP = clampNum(barRange.max, minP, 100);
+            const band = document.createElement("div");
+            band.className = "bar-target";
+            band.style.left = `${minP.toFixed(1)}%`;
+            band.style.width = `${(maxP - minP).toFixed(1)}%`;
+            band.setAttribute("aria-hidden", "true");
+            bar.appendChild(band);
+          }
+          const fill = document.createElement("div");
+          fill.className = `bar-fill ${tone || "ok"}`;
+          fill.style.width = `${clampNum(barPct, 0, 100).toFixed(1)}%`;
+          bar.appendChild(fill);
+          tile.appendChild(bar);
+        }
+
+        if (subText) {
+          const sub = document.createElement("div");
+          sub.className = "kpi-sub";
+          sub.textContent = subText;
+          tile.appendChild(sub);
+        }
+
+        return tile;
       }
 
-      function buildSensorCard(s) {
+      function buildSensorCard(s, activeWin) {
         const card = document.createElement("div");
         card.className = "card sensor-card";
         card.dataset.sensorId = String(s.id || "");
 
-        const head = document.createElement("div");
-        head.className = "sensor-head";
-        const titleWrap = document.createElement("div");
-        const name = document.createElement("div");
-        name.className = "sensor-name";
-        name.textContent = s.friendly_name || s.id || "Sensor";
-        titleWrap.appendChild(name);
-        if (s.vendor || s.model) {
-          const sub = document.createElement("div");
-          sub.className = "sensor-sub";
-          sub.textContent = `${s.vendor ? `${s.vendor} ` : ""}${s.model || ""}`.trim();
-          titleWrap.appendChild(sub);
+        const hero = document.createElement("div");
+        hero.className = "sensor-hero";
+        const slug = s.plant && s.plant.image;
+        if (typeof slug === "string" && /^[a-z0-9-]+$/.test(slug)) {
+          const img = document.createElement("img");
+          img.className = "plant-thumb";
+          img.src = `/api/plants/images/${slug}`;
+          img.alt = s.display_name || s.friendly_name || "Plant";
+          img.loading = "lazy";
+          hero.appendChild(img);
         }
 
+        const heroMain = document.createElement("div");
+        heroMain.className = "sensor-hero-main";
+        const heroTop = document.createElement("div");
+        heroTop.className = "sensor-hero-top";
+        const name = document.createElement("div");
+        name.className = "sensor-name";
+        name.textContent = s.display_name || s.friendly_name || s.id || "Sensor";
         const pill = document.createElement("span");
         pill.className = `sensor-pill ${s.available ? "ok" : (s.stale ? "warn" : "crit")}`;
         const dot = document.createElement("span");
@@ -992,63 +1473,83 @@
         const ptxt = document.createElement("span");
         ptxt.textContent = s.status_text || (s.available ? "Online" : "Offline");
         pill.append(dot, ptxt);
-        head.append(titleWrap, pill);
-        card.appendChild(head);
+        heroTop.append(name, pill);
+        heroMain.appendChild(heroTop);
 
+        const subText = sensorSubtitle(s);
+        if (subText) {
+          const sub = document.createElement("div");
+          sub.className = "sensor-sub";
+          sub.textContent = subText;
+          heroMain.appendChild(sub);
+        }
+        hero.appendChild(heroMain);
+        card.appendChild(hero);
+
+        const kpiGrid = document.createElement("div");
+        kpiGrid.className = "sensor-kpi-grid";
         if (typeof s.moisture_percent === "number") {
-          const tone = s.moisture_tone || "ok";
-          const primaryWrap = document.createElement("div");
-          const row = document.createElement("div");
-          row.className = "sensor-primary";
-          const lbl = document.createElement("span");
-          lbl.className = "stat-label";
-          lbl.textContent = s.moisture_label || "Moisture";
-          const val = document.createElement("span");
-          val.className = `sensor-primary-val ${tone}`;
-          val.textContent = `${s.moisture_percent.toFixed(1)}%`;
-          row.append(lbl, val);
-
-          const bar = document.createElement("div");
-          bar.className = "bar";
-          const fill = document.createElement("div");
-          fill.className = `bar-fill ${tone}`;
-          const clamped = Math.max(0, Math.min(100, s.moisture_percent));
-          fill.style.width = `${clamped.toFixed(1)}%`;
-          bar.appendChild(fill);
-
-          primaryWrap.append(row, bar);
-          card.appendChild(primaryWrap);
-
-          const mSpark = buildSparkline(
-            s.moisture_history,
-            `${(s.moisture_history && s.moisture_history.span_label) || "7d"} trend`,
-            tone,
-            (v) => `${Number(v).toFixed(1)}%`
-          );
-          if (mSpark) card.appendChild(mSpark);
+          const mRange = s.plant && s.plant.moisture;
+          kpiGrid.appendChild(buildKpiTile(
+            s.moisture_label || "Moisture",
+            `${s.moisture_percent.toFixed(1)}%`,
+            s.moisture_tone || "ok",
+            mRange ? `Ideal ${fmtRange(mRange, "%")}` : "",
+            s.moisture_state || "",
+            s.moisture_percent,
+            mRange
+          ));
+        }
+        if (typeof s.temperature === "number") {
+          const tRange = s.plant && s.plant.temperature;
+          kpiGrid.appendChild(buildKpiTile(
+            "Temperature",
+            `${s.temperature.toFixed(1)} °C`,
+            s.temp_tone || "",
+            tRange ? `Ideal ${fmtRange(tRange, " °C")}` : "",
+            "",
+            null,
+            null
+          ));
+        }
+        if (typeof s.illuminance === "number") {
+          const lRange = s.plant && s.plant.illuminance;
+          const hint = lightHintText(s.illuminance);
+          kpiGrid.appendChild(buildKpiTile(
+            "Light",
+            `${Math.round(s.illuminance)} lx`,
+            s.light_tone || "",
+            lRange ? `${hint} · ${fmtRange(lRange, " lx")}` : hint,
+            "",
+            null,
+            null
+          ));
+        }
+        if (typeof s.soil_moisture === "number" && typeof s.humidity === "number") {
+          kpiGrid.appendChild(buildKpiTile("Air Humidity", `${s.humidity.toFixed(1)}%`, "", "", "", null, null));
+        }
+        if (typeof s.conductivity === "number") {
+          kpiGrid.appendChild(buildKpiTile("Conductivity", `${Math.round(s.conductivity)} µS/cm`, "", "", "", null, null));
+        }
+        if (kpiGrid.childNodes.length > 0) {
+          card.appendChild(kpiGrid);
         }
 
-        const hasTemp = typeof s.temperature === "number";
-        const hasAir = typeof s.soil_moisture === "number" && typeof s.humidity === "number";
-        const hasLux = typeof s.illuminance === "number";
-        const hasCond = typeof s.conductivity === "number";
-        if (hasTemp || hasAir || hasLux || hasCond) {
-          const metrics = document.createElement("div");
-          metrics.className = "sensor-metrics";
-          if (hasTemp) addMetricChip(metrics, "Temp", `${s.temperature.toFixed(1)} °C`);
-          if (hasAir) addMetricChip(metrics, "Air", `${s.humidity.toFixed(1)}%`);
-          if (hasLux) addMetricChip(metrics, "Light", `${Math.round(s.illuminance)} lx`);
-          if (hasCond) addMetricChip(metrics, "EC", `${Math.round(s.conductivity)} µS/cm`);
-          card.appendChild(metrics);
+        const chartsGrid = document.createElement("div");
+        chartsGrid.className = "charts-grid";
+        const mSeries = pickTrendSeries(s.moisture_trends, s.moisture_history, activeWin);
+        if (mSeries) {
+          const mc = buildTrendChart(mSeries, s.moisture_label || "Soil Moisture", s.moisture_tone || "ok", s.plant && s.plant.moisture, "moisture");
+          if (mc) chartsGrid.appendChild(mc);
         }
-
-        const tSpark = buildSparkline(
-          s.temp_history,
-          `Temp (${(s.temp_history && s.temp_history.span_label) || "7d"})`,
-          "",
-          (v) => `${Number(v).toFixed(1)} °C`
-        );
-        if (tSpark) card.appendChild(tSpark);
+        const tSeries = pickTrendSeries(s.temp_trends, s.temp_history, activeWin);
+        if (tSeries) {
+          const tc = buildTrendChart(tSeries, "Temperature", s.temp_tone || "", s.plant && s.plant.temperature, "temperature");
+          if (tc) chartsGrid.appendChild(tc);
+        }
+        if (chartsGrid.childNodes.length > 0) {
+          card.appendChild(chartsGrid);
+        }
 
         const foot = document.createElement("div");
         foot.className = "sensor-foot";
@@ -1089,6 +1590,9 @@
           badge.textContent = info.text;
         }
 
+        const activeWin = selectedWindow || (list[0] && VALID_WINDOWS.has(list[0].default_window) ? list[0].default_window : "24h");
+        syncWindowTabs(activeWin);
+
         if (list.length === 0) {
           const empty = document.createElement("div");
           empty.className = "card sensor-empty";
@@ -1104,7 +1608,7 @@
         const grid = document.createElement("div");
         grid.className = "sensors-grid";
         for (const s of list) {
-          grid.appendChild(buildSensorCard(s));
+          grid.appendChild(buildSensorCard(s, activeWin));
         }
         body.replaceChildren(grid);
       }
@@ -1256,6 +1760,7 @@
             }
           }
 
+          lastStats = d;
           updateSensors(d.zigbee, d.sensors);
           updateTrmnlScreens(d.trmnl_devices);
         } catch (_) {

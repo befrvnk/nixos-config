@@ -6,6 +6,27 @@
 let
   dashboardPort = 80;
   hermiTools = pkgs.callPackage ./hermi-tools.nix { };
+  plants = {
+    "0xa4c13813c7c1e284" = {
+      name = "Monstera";
+      species = "Monstera deliciosa";
+      location = "Living Room";
+      image = "monstera";
+      moisture = {
+        min = 30;
+        max = 60;
+      };
+      temperature = {
+        min = 18;
+        max = 27;
+      };
+      illuminance = {
+        min = 500;
+        max = 5000;
+      };
+    };
+  };
+  plantsFile = pkgs.writeText "hermi-plants.json" (builtins.toJSON plants);
 in
 {
   networking.firewall.allowedTCPPorts = [ dashboardPort ];
@@ -30,7 +51,7 @@ in
           StateDirectory = "hermi-dashboard";
           StateDirectoryMode = "0750";
           LoadCredential = [ "mqtt-password:/var/lib/zigbee-secrets/mosquitto-dashboard-password" ];
-          ExecStart = "${hermiTools}/bin/hermi-dashboard -listen :${toString dashboardPort} -systemctl ${pkgs.systemd}/bin/systemctl -trmnl-dir /run/hermi-trmnl-screens -zigbee2mqtt-url http://127.0.0.1:8080/ -mqtt-addr 127.0.0.1:1883 -mqtt-user dashboard -mqtt-password-file %d/mqtt-password -mqtt-topic zigbee2mqtt -state-dir /var/lib/hermi-dashboard";
+          ExecStart = "${hermiTools}/bin/hermi-dashboard -listen :${toString dashboardPort} -systemctl ${pkgs.systemd}/bin/systemctl -trmnl-dir /run/hermi-trmnl-screens -zigbee2mqtt-url http://127.0.0.1:8080/ -mqtt-addr 127.0.0.1:1883 -mqtt-user dashboard -mqtt-password-file %d/mqtt-password -mqtt-topic zigbee2mqtt -state-dir /var/lib/hermi-dashboard -plants-file ${plantsFile}";
           Restart = "on-failure";
           RestartSec = 5;
 

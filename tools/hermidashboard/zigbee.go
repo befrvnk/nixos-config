@@ -20,10 +20,19 @@ type ZigbeeStatus struct {
 	DeviceCount   int    `json:"device_count"`
 }
 
-// SensorStatus describes a single paired Zigbee sensor and its 7-day trend series.
+// TrendWindows groups downsampled trend series by fixed time window.
+type TrendWindows struct {
+	H24 *SeriesSummary `json:"24h,omitempty"`
+	D7  *SeriesSummary `json:"7d,omitempty"`
+	D30 *SeriesSummary `json:"30d,omitempty"`
+}
+
+// SensorStatus describes a single paired Zigbee sensor and its trend series.
 type SensorStatus struct {
 	ID              string         `json:"id"`
+	DisplayName     string         `json:"display_name"`
 	FriendlyName    string         `json:"friendly_name"`
+	Plant           *PlantProfile  `json:"plant,omitempty"`
 	Model           string         `json:"model,omitempty"`
 	Vendor          string         `json:"vendor,omitempty"`
 	Description     string         `json:"description,omitempty"`
@@ -33,10 +42,13 @@ type SensorStatus struct {
 	MoisturePercent *float64       `json:"moisture_percent,omitempty"`
 	MoistureLabel   string         `json:"moisture_label,omitempty"`
 	MoistureTone    string         `json:"moisture_tone,omitempty"`
+	MoistureState   string         `json:"moisture_state,omitempty"`
 	SoilMoisture    *float64       `json:"soil_moisture,omitempty"`
 	Humidity        *float64       `json:"humidity,omitempty"`
 	Temperature     *float64       `json:"temperature,omitempty"`
+	TempTone        string         `json:"temp_tone,omitempty"`
 	Illuminance     *float64       `json:"illuminance,omitempty"`
+	LightTone       string         `json:"light_tone,omitempty"`
 	Conductivity    *float64       `json:"conductivity,omitempty"`
 	Battery         *float64       `json:"battery,omitempty"`
 	BatteryLow      *bool          `json:"battery_low,omitempty"`
@@ -44,8 +56,11 @@ type SensorStatus struct {
 	LinkQuality     *float64       `json:"linkquality,omitempty"`
 	LastSeen        string         `json:"last_seen,omitempty"`
 	LastSeenAgo     string         `json:"last_seen_ago,omitempty"`
+	DefaultWindow   string         `json:"default_window,omitempty"`
 	MoistureHistory *SeriesSummary `json:"moisture_history,omitempty"`
 	TempHistory     *SeriesSummary `json:"temp_history,omitempty"`
+	MoistureTrends  *TrendWindows  `json:"moisture_trends,omitempty"`
+	TempTrends      *TrendWindows  `json:"temp_trends,omitempty"`
 }
 
 type sensorRecord struct {
@@ -94,6 +109,7 @@ type SensorStore struct {
 	history       *HistoryStore
 	now           func() time.Time
 
+	plants     map[string]PlantProfile
 	ieeeByName map[string]string
 	records    map[string]*sensorRecord
 }
@@ -116,6 +132,13 @@ func NewSensorStore(baseTopic string, enabled bool, history *HistoryStore, now f
 		ieeeByName:  make(map[string]string),
 		records:     make(map[string]*sensorRecord),
 	}
+}
+
+// SetPlants configures declarative plant mappings keyed by IEEE address or friendly name.
+func (st *SensorStore) SetPlants(plants map[string]PlantProfile) {
+	st.mu.Lock()
+	st.plants = normalizePlants(plants)
+	st.mu.Unlock()
 }
 
 // SetMQTTConnected updates broker connection state.
@@ -386,17 +409,22 @@ func (st *SensorStore) Snapshot() (ZigbeeStatus, []SensorStatus) {
 	} else {
 		z.DeviceCount = len(records)
 	}
+	plants := st.plants
 	st.mu.RUnlock()
-
-	sort.Slice(records, func(i, j int) bool {
-		return strings.ToLower(records[i].friendlyName) < strings.ToLower(records[j].friendlyName)
-	})
 
 	out := make([]SensorStatus, 0, len(records))
 	for _, rec := range records {
+		plant := lookupPlant(plants, rec.ieeeAddress, rec.id, rec.friendlyName)
+		displayName := rec.friendlyName
+		if plant != nil && plant.Name != "" {
+			displayName = plant.Name
+		}
+
 		ss := SensorStatus{
 			ID:           rec.id,
+			DisplayName:  displayName,
 			FriendlyName: rec.friendlyName,
+			Plant:        plant,
 			Model:        rec.model,
 			Vendor:       rec.vendor,
 			Description:  rec.description,
@@ -410,6 +438,17 @@ func (st *SensorStore) Snapshot() (ZigbeeStatus, []SensorStatus) {
 			Voltage:      copyFloatPtr(rec.voltage),
 			LinkQuality:  copyFloatPtr(rec.linkQuality),
 		}
+
+		var moistureRange *MetricRange
+		var tempRange *MetricRange
+		var lightRange *MetricRange
+		if plant != nil {
+			moistureRange = plant.Moisture
+			tempRange = plant.Temperature
+			lightRange = plant.Illuminance
+		}
+		ss.TempTone = evalTempTone(rec.temperature, tempRange)
+		ss.LightTone = evalLightTone(rec.illuminance, lightRange)
 
 		hasData := !rec.lastSeen.IsZero()
 		if hasData {
@@ -433,28 +472,41 @@ func (st *SensorStore) Snapshot() (ZigbeeStatus, []SensorStatus) {
 			ss.StatusText = "Online"
 		}
 
+		defWindow := "24h"
+		if st.history != nil {
+			defWindow = defaultWindowForAge(now, st.history.OldestTimestamp(rec.id))
+		}
+		ss.DefaultWindow = defWindow
+
 		if rec.soilMoisture != nil {
 			ss.MoisturePercent = copyFloatPtr(rec.soilMoisture)
 			ss.MoistureLabel = "Soil Moisture"
-			ss.MoistureTone = moistureTone(*rec.soilMoisture)
+			ss.MoistureTone, ss.MoistureState = evalMoisture(*rec.soilMoisture, moistureRange)
 			if st.history != nil {
-				ss.MoistureHistory = st.history.Series(rec.id, func(s HistorySample) *float64 { return s.SoilMoisture }, sparklineMaxPoints)
+				ss.MoistureTrends = buildTrendWindows(st.history, rec.id, func(s HistorySample) *float64 { return s.SoilMoisture })
+				ss.MoistureHistory = selectTrendWindow(ss.MoistureTrends, defWindow)
 			}
 		} else if rec.humidity != nil {
 			ss.MoisturePercent = copyFloatPtr(rec.humidity)
 			ss.MoistureLabel = "Humidity"
-			ss.MoistureTone = moistureTone(*rec.humidity)
+			ss.MoistureTone, ss.MoistureState = evalMoisture(*rec.humidity, moistureRange)
 			if st.history != nil {
-				ss.MoistureHistory = st.history.Series(rec.id, func(s HistorySample) *float64 { return s.Humidity }, sparklineMaxPoints)
+				ss.MoistureTrends = buildTrendWindows(st.history, rec.id, func(s HistorySample) *float64 { return s.Humidity })
+				ss.MoistureHistory = selectTrendWindow(ss.MoistureTrends, defWindow)
 			}
 		}
 
 		if rec.temperature != nil && st.history != nil {
-			ss.TempHistory = st.history.Series(rec.id, func(s HistorySample) *float64 { return s.Temperature }, sparklineMaxPoints)
+			ss.TempTrends = buildTrendWindows(st.history, rec.id, func(s HistorySample) *float64 { return s.Temperature })
+			ss.TempHistory = selectTrendWindow(ss.TempTrends, defWindow)
 		}
 
 		out = append(out, ss)
 	}
+
+	sort.Slice(out, func(i, j int) bool {
+		return strings.ToLower(out[i].DisplayName) < strings.ToLower(out[j].DisplayName)
+	})
 	return z, out
 }
 
@@ -542,17 +594,6 @@ func jsonLastSeen(m map[string]any) (time.Time, bool) {
 	}
 }
 
-func moistureTone(pct float64) string {
-	switch {
-	case pct < 25:
-		return "crit"
-	case pct < 40:
-		return "warn"
-	default:
-		return "ok"
-	}
-}
-
 func formatAgo(d time.Duration) string {
 	if d < 0 {
 		d = 0
@@ -567,6 +608,60 @@ func formatAgo(d time.Duration) string {
 	default:
 		return fmt.Sprintf("%dd ago", int(d.Hours()/24))
 	}
+}
+
+func defaultWindowForAge(now time.Time, oldestTS int64) string {
+	if oldestTS <= 0 {
+		return "24h"
+	}
+	age := now.Sub(time.Unix(oldestTS, 0))
+	switch {
+	case age > 7*24*time.Hour:
+		return "30d"
+	case age > 24*time.Hour:
+		return "7d"
+	default:
+		return "24h"
+	}
+}
+
+func buildTrendWindows(hs *HistoryStore, deviceID string, extract func(HistorySample) *float64) *TrendWindows {
+	tw := &TrendWindows{
+		H24: hs.SeriesWindow(deviceID, 24*time.Hour, "24h", extract, trendPoints24h),
+		D7:  hs.SeriesWindow(deviceID, 7*24*time.Hour, "7d", extract, trendPoints7d),
+		D30: hs.SeriesWindow(deviceID, 30*24*time.Hour, "30d", extract, trendPoints30d),
+	}
+	if tw.H24 == nil && tw.D7 == nil && tw.D30 == nil {
+		return nil
+	}
+	return tw
+}
+
+func selectTrendWindow(tw *TrendWindows, window string) *SeriesSummary {
+	if tw == nil {
+		return nil
+	}
+	switch window {
+	case "30d":
+		if tw.D30 != nil {
+			return tw.D30
+		}
+	case "7d":
+		if tw.D7 != nil {
+			return tw.D7
+		}
+	default:
+		if tw.H24 != nil {
+			return tw.H24
+		}
+	}
+	if tw.H24 != nil {
+		return tw.H24
+	}
+	if tw.D7 != nil {
+		return tw.D7
+	}
+	return tw.D30
 }
 
 func copyFloatPtr(p *float64) *float64 {

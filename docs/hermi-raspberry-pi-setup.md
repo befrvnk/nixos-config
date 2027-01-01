@@ -12,7 +12,7 @@ Relay; no router port-forward is required.
 - **Primary user:** `frank`
 - **Agent workspace:** OpenChamber with OpenCode
 - **Service user and state:** `openchamber`, `/var/lib/openchamber`
-- **Dashboard:** `http://hermi.fritz.box` (`http://hermi`) on port `80` — links to OpenChamber, LaraPaper & Zigbee2MQTT with device stats, Zigbee sensor cards + 7-day trend sparklines, TRMNL previews, and `nixos-upgrade.timer` schedule
+- **Dashboard:** `http://hermi.fritz.box` (`http://hermi`) on port `80` — links to OpenChamber, LaraPaper & Zigbee2MQTT with device stats, Zigbee sensor cards + `24h`/`7d`/`30d` trend charts, TRMNL previews, and `nixos-upgrade.timer` schedule
 - **Web UI:** `http://hermi:3000` on the home LAN
 - **Zigbee2MQTT UI:** `http://hermi:8080` on the home LAN
 - **Mobile access:** Android app paired with a single-use QR code
@@ -35,7 +35,7 @@ stdlib-only Go binary `tools/cmd/hermi-dashboard` (packaged via
 `CAP_NET_BIND_SERVICE` to bind port `80`, keeps `/run/dbus` accessible so it can
 read `nixos-upgrade.timer` via `systemctl show`, and probes local services on
 `127.0.0.1`. It also subscribes read-only to Zigbee2MQTT on `127.0.0.1:1883`
-(credential loaded via systemd `LoadCredential`), storing up to 7 days of
+(credential loaded via systemd `LoadCredential`), storing up to 30 days of
 throttled sensor history under `/var/lib/hermi-dashboard/history.jsonl`. It also
 shows live previews of all registered LaraPaper TRMNL
 screens exported every 60s to `/run/hermi-trmnl-screens/` by

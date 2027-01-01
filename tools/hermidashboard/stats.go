@@ -48,6 +48,8 @@ type Config struct {
 	MQTTPasswordFile  string
 	MQTTBaseTopic     string
 	StateDir          string
+	PlantsFile        string
+	Plants            map[string]PlantProfile
 	Services          []ServiceTarget
 
 	// Test seams.

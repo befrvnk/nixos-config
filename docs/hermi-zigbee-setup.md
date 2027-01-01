@@ -3,8 +3,9 @@
 `hermi` runs **Mosquitto** (loopback-only MQTT broker) and **Zigbee2MQTT** as
 native NixOS services to connect a **SONOFF ZBDongle-PMG24** (Silicon Labs
 EFR32MG24, CP2102N USB-UART bridge `10c4:ea60`, ASIN `B0FMJD288B`) and read
-Zigbee plant sensors. Live readings and 7-day trend sparklines appear in the
-**Sensors** section on the `hermi` LAN dashboard (`http://hermi.fritz.box`).
+Zigbee plant sensors. Live readings and interactive `24h` / `7d` / `30d` trend
+charts appear in the **Sensors** section on the `hermi` LAN dashboard
+(`http://hermi.fritz.box`).
 
 ## Architecture
 
@@ -28,8 +29,44 @@ Zigbee plant sensors. Live readings and 7-day trend sparklines appear in the
   `last_seen = ISO_8601`. Its web UI is exposed on LAN port `8080`.
 - **Dashboard:** `hermi-dashboard.service` receives the read-only MQTT password
   via systemd `LoadCredential`, subscribes to `zigbee2mqtt/#` with a stdlib-only
-  MQTT 3.1.1 client, and persists up to 7 days of throttled history in
-  `/var/lib/hermi-dashboard/history.jsonl`.
+  MQTT 3.1.1 client, persists up to 30 days of throttled history in
+  `/var/lib/hermi-dashboard/history.jsonl`, and loads declarative plant names,
+  optional embedded artwork (`image`), and ideal sensor ranges from
+  `-plants-file` (defined in `hosts/hermi/dashboard.nix`).
+
+## Plant Mapping & Ideal Ranges
+
+Map Zigbee IEEE addresses (or friendly names) to plant metadata and target
+ranges in `hosts/hermi/dashboard.nix`:
+
+```nix
+plants = {
+  "0xa4c13813c7c1e284" = {
+    name = "Monstera";
+    species = "Monstera deliciosa";
+    location = "Living Room";
+    image = "monstera";
+    moisture = {
+      min = 30;
+      max = 60;
+    };
+    temperature = {
+      min = 18;
+      max = 27;
+    };
+    illuminance = {
+      min = 500;
+      max = 5000;
+    };
+  };
+};
+```
+
+The dashboard shows the plant card with optional embedded image (`assets/<image>.jpg`),
+location, species, ideal range labels, a shaded target band on the soil moisture bar,
+and `24h` / `7d` / `30d` trend charts with Y-axis scales and ideal range shading.
+Moisture and temperature values are colored relative to those ranges; below-range
+illuminance stays neutral so nighttime darkness does not appear as a fault.
 
 ## Hardware Setup (Important on Raspberry Pi 4)
 
@@ -50,11 +87,11 @@ Zigbee plant sensors. Live readings and 7-day trend sparklines appear in the
 3. Put the plant sensor into pairing mode (typically hold the reset/pair button
    for ~5 seconds until the LED blinks).
 4. Once the sensor finishes interviewing, optionally rename it in Zigbee2MQTT
-   (e.g. `Monstera`). Because `hermi-dashboard` keys 7-day history by
+   (e.g. `Monstera`). Because `hermi-dashboard` keys 30-day history by
    `ieee_address`, renaming a device preserves its trend history.
 5. Open `http://hermi.fritz.box` and verify the sensor card appears under
    **Sensors** with its moisture/humidity bar, secondary metrics (temperature,
-   illuminance, conductivity, battery, LQI), and sparkline trend.
+   illuminance, conductivity, battery, LQI), and trend charts.
 
 ## Routine Operations
 

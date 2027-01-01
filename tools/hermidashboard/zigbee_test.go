@@ -1,6 +1,8 @@
 package hermidashboard
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
@@ -80,6 +82,76 @@ func TestSensorStoreStaleAndHumidityFallback(t *testing.T) {
 	}
 	if s.MoistureLabel != "Humidity" || s.MoistureTone != "crit" {
 		t.Fatalf("expected humidity fallback with crit tone, got %+v", s)
+	}
+}
+
+func TestSensorStorePlantMappingAndRanges(t *testing.T) {
+	now := time.Date(2027, 1, 1, 9, 0, 0, 0, time.UTC)
+	plantsFile := filepath.Join(t.TempDir(), "plants.json")
+	content := `{
+		"0xA4C13813C7C1E284": {
+			"name": "Monstera",
+			"species": "Monstera deliciosa",
+			"location": "Living Room",
+			"image": "monstera",
+			"moisture": {"min": 30, "max": 60},
+			"temperature": {"min": 18, "max": 27},
+			"illuminance": {"min": 500, "max": 5000}
+		}
+	}`
+	if err := os.WriteFile(plantsFile, []byte(content), 0o600); err != nil {
+		t.Fatalf("write plants file: %v", err)
+	}
+	plants, err := loadPlantsFile(plantsFile)
+	if err != nil {
+		t.Fatalf("loadPlantsFile: %v", err)
+	}
+
+	store := NewSensorStore("zigbee2mqtt", true, NewHistoryStore("", func() time.Time { return now }), func() time.Time { return now })
+	store.SetPlants(plants)
+	store.HandleMessage("zigbee2mqtt/bridge/devices", []byte(`[
+		{"ieee_address":"0xa4c13813c7c1e284","friendly_name":"0xa4c13813c7c1e284","type":"EndDevice","disabled":false,"definition":{"model":"HZ-SL10","vendor":"Haozee"}}
+	]`))
+	store.HandleMessage("zigbee2mqtt/0xa4c13813c7c1e284", []byte(`{"soil_moisture":0,"temperature":24.2,"illuminance":24,"battery":100,"last_seen":"`+now.Format(time.RFC3339)+`"}`))
+
+	_, sensors := store.Snapshot()
+	if len(sensors) != 1 {
+		t.Fatalf("expected 1 sensor, got %d", len(sensors))
+	}
+	s := sensors[0]
+	if s.DisplayName != "Monstera" || s.Plant == nil || s.Plant.Location != "Living Room" || s.Plant.Species != "Monstera deliciosa" || s.Plant.Image != "monstera" {
+		t.Fatalf("unexpected plant mapping: %+v", s)
+	}
+	if s.DefaultWindow != "24h" || s.MoistureTrends == nil || s.MoistureTrends.H24 == nil || s.MoistureTrends.H24.SpanLabel != "24h" {
+		t.Fatalf("expected 24h default window and moisture trend, got def=%q trends=%+v", s.DefaultWindow, s.MoistureTrends)
+	}
+	if s.MoistureTrends.D7 == nil || s.MoistureTrends.D7.SpanLabel != "7d" || s.MoistureTrends.D30 == nil || s.MoistureTrends.D30.SpanLabel != "30d" {
+		t.Fatalf("expected 7d and 30d moisture trend windows, got %+v", s.MoistureTrends)
+	}
+	if s.MoistureTone != "crit" || s.MoistureState != "Too dry" {
+		t.Fatalf("expected crit/Too dry at 0%%, got tone=%q state=%q", s.MoistureTone, s.MoistureState)
+	}
+	if s.TempTone != "ok" || s.LightTone != "" {
+		t.Fatalf("expected temp ok and low light neutral, got temp=%q light=%q", s.TempTone, s.LightTone)
+	}
+
+	// Test ideal moisture, warm warning, and bright light warning.
+	store.HandleMessage("zigbee2mqtt/0xa4c13813c7c1e284", []byte(`{"soil_moisture":45,"temperature":29.0,"illuminance":6000,"last_seen":"`+now.Add(time.Minute).Format(time.RFC3339)+`"}`))
+	_, sensors = store.Snapshot()
+	s = sensors[0]
+	if s.MoistureTone != "ok" || s.MoistureState != "Ideal" {
+		t.Fatalf("expected ok/Ideal at 45%%, got tone=%q state=%q", s.MoistureTone, s.MoistureState)
+	}
+	if s.TempTone != "warn" || s.LightTone != "warn" {
+		t.Fatalf("expected temp warn and high light warn, got temp=%q light=%q", s.TempTone, s.LightTone)
+	}
+
+	// Test overwatered critical state and extreme cold.
+	store.HandleMessage("zigbee2mqtt/0xa4c13813c7c1e284", []byte(`{"soil_moisture":80,"temperature":12.0,"last_seen":"`+now.Add(2*time.Minute).Format(time.RFC3339)+`"}`))
+	_, sensors = store.Snapshot()
+	s = sensors[0]
+	if s.MoistureTone != "crit" || s.MoistureState != "Too wet" || s.TempTone != "crit" {
+		t.Fatalf("expected crit/Too wet and temp crit, got moisture=%q/%q temp=%q", s.MoistureTone, s.MoistureState, s.TempTone)
 	}
 }
 

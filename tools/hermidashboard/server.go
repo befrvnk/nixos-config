@@ -2,11 +2,13 @@ package hermidashboard
 
 import (
 	"context"
-	_ "embed"
+	"embed"
 	"encoding/json"
 	"fmt"
 	"html/template"
 	"io"
+	"io/fs"
+	"log"
 	"net"
 	"net/http"
 	"os"
@@ -21,7 +23,13 @@ import (
 //go:embed templates/index.html
 var indexHTML string
 
-var validHostnameRe = regexp.MustCompile(`^[A-Za-z0-9.-]+$`)
+//go:embed assets/*.jpg
+var plantAssets embed.FS
+
+var (
+	validHostnameRe   = regexp.MustCompile(`^[A-Za-z0-9.-]+$`)
+	validPlantImageRe = regexp.MustCompile(`^[a-z0-9-]+$`)
+)
 
 // Server caches host snapshots and serves the dashboard HTML, JSON API, and healthz endpoint.
 type Server struct {
@@ -91,7 +99,37 @@ func NewServer(cfg Config) *Server {
 			}
 			return template.CSS(fmt.Sprintf("%.1f%%", v))
 		},
-		"usageTone": usageTone,
+		"barPos": func(v float64) template.CSS {
+			if v < 0 {
+				v = 0
+			}
+			if v > 100 {
+				v = 100
+			}
+			return template.CSS(fmt.Sprintf("%.1f%%", v))
+		},
+		"barSpan": func(minVal, maxVal float64) template.CSS {
+			if minVal < 0 {
+				minVal = 0
+			}
+			if maxVal > 100 {
+				maxVal = 100
+			}
+			span := maxVal - minVal
+			if span < 0 {
+				span = 0
+			}
+			return template.CSS(fmt.Sprintf("%.1f%%", span))
+		},
+		"formatRangePct":  formatRangePct,
+		"formatRangeTemp": formatRangeTemp,
+		"formatRangeLux":  formatRangeLux,
+		"sensorSubtitle":  sensorSubtitle,
+		"moistureChart":   moistureChart,
+		"tempChart":       tempChart,
+		"plantImageURL":   plantImageURL,
+		"lightHint":       lightHint,
+		"usageTone":       usageTone,
 		"batteryTone": func(p *float64) string {
 			if p == nil {
 				return "ok"
@@ -139,6 +177,14 @@ func NewServer(cfg Config) *Server {
 
 	history := NewHistoryStore(cfg.StateDir, cfg.Now)
 	sensors := NewSensorStore(cfg.MQTTBaseTopic, cfg.MQTTAddr != "", history, cfg.Now)
+
+	filePlants, err := loadPlantsFile(cfg.PlantsFile)
+	if err != nil {
+		log.Printf("plants config: %v", err)
+	}
+	if merged := mergePlants(filePlants, cfg.Plants); len(merged) > 0 {
+		sensors.SetPlants(merged)
+	}
 
 	return &Server{
 		cfg:     cfg,
@@ -212,6 +258,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", s.handleHealthz)
 	mux.HandleFunc("/api/stats", s.handleStats)
+	mux.HandleFunc("/api/plants/images/", s.handlePlantImage)
 	mux.HandleFunc("/api/trmnl/screens/", s.handleTRMNLScreen)
 	mux.HandleFunc("/", s.handleIndex)
 	return mux
@@ -241,6 +288,32 @@ func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_ = json.NewEncoder(w).Encode(s.snapshot())
+}
+
+func (s *Server) handlePlantImage(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	slug := strings.TrimPrefix(r.URL.Path, "/api/plants/images/")
+	if !validPlantImageRe.MatchString(slug) {
+		http.NotFound(w, r)
+		return
+	}
+	data, err := fs.ReadFile(plantAssets, "assets/"+slug+".jpg")
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	w.WriteHeader(http.StatusOK)
+	if r.Method == http.MethodHead {
+		return
+	}
+	_, _ = w.Write(data)
 }
 
 func (s *Server) handleTRMNLScreen(w http.ResponseWriter, r *http.Request) {
@@ -428,6 +501,92 @@ func usageTone(pct float64) string {
 		return "warn"
 	default:
 		return "ok"
+	}
+}
+
+func formatCompactNum(v float64) string {
+	return strconv.FormatFloat(v, 'f', -1, 64)
+}
+
+func formatRangePct(r *MetricRange) string {
+	if r == nil {
+		return ""
+	}
+	return fmt.Sprintf("%s–%s%%", formatCompactNum(r.Min), formatCompactNum(r.Max))
+}
+
+func formatRangeTemp(r *MetricRange) string {
+	if r == nil {
+		return ""
+	}
+	return fmt.Sprintf("%s–%s °C", formatCompactNum(r.Min), formatCompactNum(r.Max))
+}
+
+func formatRangeLux(r *MetricRange) string {
+	if r == nil {
+		return ""
+	}
+	return fmt.Sprintf("%s–%s lx", formatCompactNum(r.Min), formatCompactNum(r.Max))
+}
+
+func sensorSubtitle(s SensorStatus) string {
+	var parts []string
+	if s.Plant != nil {
+		if s.Plant.Location != "" {
+			parts = append(parts, s.Plant.Location)
+		}
+		if s.Plant.Species != "" {
+			parts = append(parts, s.Plant.Species)
+		}
+	}
+	if hw := strings.TrimSpace(strings.TrimSpace(s.Vendor) + " " + strings.TrimSpace(s.Model)); hw != "" {
+		parts = append(parts, hw)
+	}
+	return strings.Join(parts, " · ")
+}
+
+func plantImageURL(s SensorStatus) string {
+	if s.Plant == nil || !validPlantImageRe.MatchString(s.Plant.Image) {
+		return ""
+	}
+	if _, err := fs.Stat(plantAssets, "assets/"+s.Plant.Image+".jpg"); err != nil {
+		return ""
+	}
+	return "/api/plants/images/" + s.Plant.Image
+}
+
+func moistureChart(s SensorStatus) *ChartView {
+	var ideal *MetricRange
+	if s.Plant != nil {
+		ideal = s.Plant.Moisture
+	}
+	return buildChartView(s.MoistureHistory, ideal, "moisture")
+}
+
+func tempChart(s SensorStatus) *ChartView {
+	var ideal *MetricRange
+	if s.Plant != nil {
+		ideal = s.Plant.Temperature
+	}
+	return buildChartView(s.TempHistory, ideal, "temperature")
+}
+
+func lightHint(s SensorStatus) string {
+	if s.Illuminance == nil {
+		return ""
+	}
+	lux := *s.Illuminance
+	switch {
+	case lux >= 10000:
+		return "Direct sun"
+	case lux >= 1500:
+		return "Bright"
+	case lux >= 500:
+		return "Bright indirect"
+	case lux >= 100:
+		return "Low light"
+	default:
+		return "Dark"
 	}
 }
 

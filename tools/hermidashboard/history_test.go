@@ -39,9 +39,9 @@ func TestHistoryStoreThrottleDedupAndPersistence(t *testing.T) {
 	if !hs.Record(HistorySample{DeviceID: "0xabc", Timestamp: t0 + 360, SoilMoisture: f64(48.5), Temperature: f64(21.1)}) {
 		t.Fatalf("expected sample after 5m to be recorded")
 	}
-	// Sample older than 7 days ignored.
-	if hs.Record(HistorySample{DeviceID: "0xabc", Timestamp: now.Add(-8 * 24 * time.Hour).Unix(), SoilMoisture: f64(40)}) {
-		t.Fatalf("expected sample older than 7 days to be rejected")
+	// Sample older than 30 days ignored.
+	if hs.Record(HistorySample{DeviceID: "0xabc", Timestamp: now.Add(-31 * 24 * time.Hour).Unix(), SoilMoisture: f64(40)}) {
+		t.Fatalf("expected sample older than 30 days to be rejected")
 	}
 
 	// Simulate corrupt trailing line on disk and reload.
@@ -58,12 +58,27 @@ func TestHistoryStoreThrottleDedupAndPersistence(t *testing.T) {
 	if series == nil || len(series.Points) != 3 {
 		t.Fatalf("expected 3 reloaded points, got %+v", series)
 	}
-	if series.Min != 45.0 || series.Max != 48.5 || series.SpanLabel != "6m" {
+	if series.Min != 45.0 || series.Max != 48.5 || series.SpanLabel != "7d" {
 		t.Fatalf("unexpected series summary: %+v", series)
 	}
+	if series.WindowEnd != now.Unix() || series.WindowStart != now.Add(-7*24*time.Hour).Unix() {
+		t.Fatalf("unexpected window bounds: start=%d end=%d", series.WindowStart, series.WindowEnd)
+	}
+	if got := hs2.OldestTimestamp("0xabc"); got != t0 {
+		t.Fatalf("expected oldest timestamp %d, got %d", t0, got)
+	}
 
-	// Advance time past retention and compact.
+	// Advance 8 days: still retained under 30-day policy.
 	now = now.Add(8 * 24 * time.Hour)
+	if err := hs2.Compact(); err != nil {
+		t.Fatalf("compact at +8d: %v", err)
+	}
+	if series30 := hs2.SeriesWindow("0xabc", 30*24*time.Hour, "30d", func(s HistorySample) *float64 { return s.SoilMoisture }, 90); series30 == nil || len(series30.Points) != 3 || series30.SpanLabel != "30d" {
+		t.Fatalf("expected 3 points retained in 30d window at +8d, got %+v", series30)
+	}
+
+	// Advance past 30-day retention and compact.
+	now = now.Add(23 * 24 * time.Hour)
 	if err := hs2.Compact(); err != nil {
 		t.Fatalf("compact: %v", err)
 	}
@@ -94,7 +109,38 @@ func TestHistoryDownsample(t *testing.T) {
 	if len(series.Points) == 0 || len(series.Points) > 84 {
 		t.Fatalf("expected 1..84 downsampled points, got %d", len(series.Points))
 	}
-	if series.SpanLabel != "4d" {
-		t.Fatalf("expected span 4d, got %q", series.SpanLabel)
+	if series.SpanLabel != "7d" {
+		t.Fatalf("expected span 7d, got %q", series.SpanLabel)
+	}
+	// Samples span [-6d, -1d20h], so trailing 24h has no points.
+	if s24 := hs.SeriesWindow("0x1", 24*time.Hour, "24h", func(s HistorySample) *float64 { return s.SoilMoisture }, 96); s24 != nil {
+		t.Fatalf("expected nil 24h series for samples ending >24h ago, got %+v", s24)
+	}
+	// Add a recent sample and verify trailing 24h returns it with label "24h".
+	hs.Record(HistorySample{DeviceID: "0x1", Timestamp: now.Add(-1 * time.Hour).Unix(), SoilMoisture: f64(42)})
+	if s24 := hs.SeriesWindow("0x1", 24*time.Hour, "24h", func(s HistorySample) *float64 { return s.SoilMoisture }, 96); s24 == nil || s24.SpanLabel != "24h" || len(s24.Points) != 1 {
+		t.Fatalf("expected 1-point 24h series, got %+v", s24)
+	}
+}
+
+func TestHistoryRecordsFirstAppearanceOfMetric(t *testing.T) {
+	now := time.Date(2027, 1, 1, 9, 0, 0, 0, time.UTC)
+	hs := NewHistoryStore("", func() time.Time { return now })
+
+	t0 := now.Add(-5 * time.Minute).Unix()
+	if !hs.Record(HistorySample{DeviceID: "0xa4c13813c7c1e284", Timestamp: t0, Temperature: f64(24.3)}) {
+		t.Fatalf("expected initial temperature-only sample to be recorded")
+	}
+	if !hs.Record(HistorySample{DeviceID: "0xa4c13813c7c1e284", Timestamp: t0 + 30, SoilMoisture: f64(0), Temperature: f64(24.3)}) {
+		t.Fatalf("expected first soil_moisture appearance after 30s to bypass throttle")
+	}
+	// Repeat 30s later with no new metric and no change: should now be throttled.
+	if hs.Record(HistorySample{DeviceID: "0xa4c13813c7c1e284", Timestamp: t0 + 60, SoilMoisture: f64(0), Temperature: f64(24.3)}) {
+		t.Fatalf("expected unchanged repeat after 30s to be throttled")
+	}
+
+	series := hs.Series("0xa4c13813c7c1e284", func(s HistorySample) *float64 { return s.SoilMoisture }, 84)
+	if series == nil || len(series.Points) != 1 || series.Points[0].Value != 0 {
+		t.Fatalf("expected single 0.0 soil moisture point, got %+v", series)
 	}
 }

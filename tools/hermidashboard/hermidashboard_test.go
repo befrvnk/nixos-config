@@ -223,6 +223,17 @@ func TestHandlers(t *testing.T) {
 		SysRoot:       filepath.Join(t.TempDir(), "missing"),
 		MQTTAddr:      "127.0.0.1:1883",
 		MQTTBaseTopic: "zigbee2mqtt",
+		Plants: map[string]PlantProfile{
+			"0xplant": {
+				Name:        "Monstera",
+				Species:     "Monstera deliciosa",
+				Location:    "Living Room",
+				Image:       "monstera",
+				Moisture:    &MetricRange{Min: 30, Max: 60},
+				Temperature: &MetricRange{Min: 18, Max: 27},
+				Illuminance: &MetricRange{Min: 500, Max: 5000},
+			},
+		},
 		Services: []ServiceTarget{
 			{ID: "openchamber", Name: "OpenChamber", Description: "AI agent workspace", Port: 3000, Linkable: true, ProbeURL: wxSrv.URL},
 			{ID: "larapaper", Name: "LaraPaper", Description: "TRMNL server", Port: 4567, Linkable: true, ProbeURL: wxSrv.URL},
@@ -237,8 +248,8 @@ func TestHandlers(t *testing.T) {
 	})
 	srv.sensors.SetMQTTConnected(true)
 	srv.sensors.HandleMessage("zigbee2mqtt/bridge/state", []byte(`{"state":"online"}`))
-	srv.sensors.HandleMessage("zigbee2mqtt/bridge/devices", []byte(`[{"ieee_address":"0xplant","friendly_name":"Monstera","type":"EndDevice","disabled":false,"definition":{"model":"SGS01","vendor":"Tuya"}}]`))
-	srv.sensors.HandleMessage("zigbee2mqtt/Monstera", []byte(`{"soil_moisture":41.5,"temperature":22.0,"battery":90}`))
+	srv.sensors.HandleMessage("zigbee2mqtt/bridge/devices", []byte(`[{"ieee_address":"0xplant","friendly_name":"0xplant","type":"EndDevice","disabled":false,"definition":{"model":"SGS01","vendor":"Tuya"}}]`))
+	srv.sensors.HandleMessage("zigbee2mqtt/0xplant", []byte(`{"soil_moisture":41.5,"temperature":22.0,"illuminance":800,"battery":90}`))
 	srv.RefreshNow(context.Background())
 
 	handler := srv.Handler()
@@ -285,8 +296,33 @@ func TestHandlers(t *testing.T) {
 	if !strings.Contains(body, `href="http://hermi.fritz.box:3000"`) || !strings.Contains(body, `href="http://hermi.fritz.box:4567"`) || !strings.Contains(body, `href="http://hermi.fritz.box:8080"`) {
 		t.Fatalf("expected host-aware links in HTML, got:\n%s", body)
 	}
-	if !strings.Contains(body, "Monstera") || !strings.Contains(body, "41.5%") || !strings.Contains(body, "<polyline points=") {
-		t.Fatalf("expected rendered sensor card and sparkline in HTML, got:\n%s", body)
+	if !strings.Contains(body, "Monstera") || !strings.Contains(body, "Living Room") || !strings.Contains(body, "Monstera deliciosa") {
+		t.Fatalf("expected mapped plant metadata in HTML, got:\n%s", body)
+	}
+	if !strings.Contains(body, "41.5%") || !strings.Contains(body, "Ideal 30–60%") || !strings.Contains(body, "bar-target") || !strings.Contains(body, "trend-svg") || !strings.Contains(body, "chart-ideal") || !strings.Contains(body, "window-tabs") || !strings.Contains(body, `/api/plants/images/monstera`) {
+		t.Fatalf("expected rendered plant sensor card, image, target bands, window tabs, and trend chart in HTML, got:\n%s", body)
+	}
+
+	// Embedded plant image endpoint
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/plants/images/monstera", nil))
+	if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "image/jpeg" || rec.Body.Len() == 0 {
+		t.Fatalf("GET /api/plants/images/monstera: code=%d ct=%q len=%d", rec.Code, rec.Header().Get("Content-Type"), rec.Body.Len())
+	}
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/plants/images/missing", nil))
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("GET /api/plants/images/missing: code=%d, want 404", rec.Code)
+	}
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/plants/images/bad_name", nil))
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("GET /api/plants/images/bad_name: code=%d, want 404", rec.Code)
+	}
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/plants/images/../server.go", nil))
+	if rec.Code != http.StatusNotFound && rec.Code != http.StatusTemporaryRedirect {
+		t.Fatalf("GET /api/plants/images/../server.go: code=%d, want 404 or 307", rec.Code)
 	}
 
 	// 404

@@ -60,6 +60,7 @@ in
         && pkgs.lib.hasInfix "-mqtt-addr 127.0.0.1:1883" dashboardService.ExecStart
         && pkgs.lib.hasInfix "-mqtt-password-file %d/mqtt-password" dashboardService.ExecStart
         && pkgs.lib.hasInfix "-state-dir /var/lib/hermi-dashboard" dashboardService.ExecStart
+        && pkgs.lib.hasInfix "-plants-file " dashboardService.ExecStart
         && (dashboardService.StateDirectory or "") == "hermi-dashboard"
         && builtins.elem "mqtt-password:/var/lib/zigbee-secrets/mosquitto-dashboard-password" (
           dashboardService.LoadCredential or [ ]
