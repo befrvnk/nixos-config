@@ -27,6 +27,26 @@ let
     };
   };
   plantsFile = pkgs.writeText "hermi-plants.json" (builtins.toJSON plants);
+  feeds = {
+    weather = {
+      url = "http://127.0.0.1:4568/api/v2/forecast?place=48.146,%2011.651&units=metric&hours=25&days=6&time_format=24h&tz=Europe/Berlin";
+      refresh_seconds = 300;
+    };
+    transit = {
+      name = "Daglfing (S8)";
+      url = "https://www.mvg.de/api/bgw-pt/v3/departures?globalId=de:09162:700&limit=8&transportTypes=SBAHN";
+      refresh_seconds = 60;
+    };
+    analytics = {
+      sites = [
+        "https://lvma.app/stats.json"
+        "https://paperzine.app/stats.json"
+        "https://bruno-on-tour.de/stats.json"
+      ];
+      refresh_seconds = 900;
+    };
+  };
+  feedsFile = pkgs.writeText "hermi-feeds.json" (builtins.toJSON feeds);
 in
 {
   networking.firewall.allowedTCPPorts = [ dashboardPort ];
@@ -38,11 +58,13 @@ in
         wantedBy = [ "multi-user.target" ];
         after = [
           "network-online.target"
+          "lp-weather-dwd.service"
           "mosquitto.service"
           "zigbee-bootstrap.service"
         ];
         wants = [
           "network-online.target"
+          "lp-weather-dwd.service"
           "mosquitto.service"
           "zigbee-bootstrap.service"
         ];
@@ -51,7 +73,7 @@ in
           StateDirectory = "hermi-dashboard";
           StateDirectoryMode = "0750";
           LoadCredential = [ "mqtt-password:/var/lib/zigbee-secrets/mosquitto-dashboard-password" ];
-          ExecStart = "${hermiTools}/bin/hermi-dashboard -listen :${toString dashboardPort} -systemctl ${pkgs.systemd}/bin/systemctl -trmnl-dir /run/hermi-trmnl-screens -zigbee2mqtt-url http://127.0.0.1:8080/ -mqtt-addr 127.0.0.1:1883 -mqtt-user dashboard -mqtt-password-file %d/mqtt-password -mqtt-topic zigbee2mqtt -state-dir /var/lib/hermi-dashboard -plants-file ${plantsFile}";
+          ExecStart = "${hermiTools}/bin/hermi-dashboard -listen :${toString dashboardPort} -systemctl ${pkgs.systemd}/bin/systemctl -trmnl-dir /run/hermi-trmnl-screens -zigbee2mqtt-url http://127.0.0.1:8080/ -mqtt-addr 127.0.0.1:1883 -mqtt-user dashboard -mqtt-password-file %d/mqtt-password -mqtt-topic zigbee2mqtt -state-dir /var/lib/hermi-dashboard -plants-file ${plantsFile} -feeds-file ${feedsFile}";
           Restart = "on-failure";
           RestartSec = 5;
 

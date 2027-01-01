@@ -33,6 +33,7 @@ func main() {
 	mqttTopic := flag.String("mqtt-topic", "zigbee2mqtt", "Zigbee2MQTT MQTT base topic")
 	stateDir := flag.String("state-dir", "", "Directory for persisted 7-day sensor history")
 	plantsFile := flag.String("plants-file", "", "Optional JSON file mapping Zigbee sensor IDs to plant names and ideal ranges")
+	feedsFile := flag.String("feeds-file", "", "Optional JSON file configuring direct weather, transit, and website/app analytics feeds")
 	flag.Parse()
 
 	services := hermidashboard.DefaultServices()
@@ -60,6 +61,7 @@ func main() {
 		MQTTBaseTopic:    *mqttTopic,
 		StateDir:         *stateDir,
 		PlantsFile:       *plantsFile,
+		FeedsFile:        *feedsFile,
 		Services:         services,
 	})
 

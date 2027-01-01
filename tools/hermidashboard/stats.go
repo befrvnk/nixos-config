@@ -50,6 +50,9 @@ type Config struct {
 	StateDir          string
 	PlantsFile        string
 	Plants            map[string]PlantProfile
+	FeedsFile         string
+	Feeds             *FeedsConfig
+	FeedHTTPClient    *http.Client
 	Services          []ServiceTarget
 
 	// Test seams.
@@ -84,9 +87,13 @@ type Snapshot struct {
 	Disk        DiskStats       `json:"disk"`
 	System      SystemStats     `json:"system"`
 	Upgrade      UpgradeStats    `json:"upgrade"`
-	Services     []ServiceStatus `json:"services"`
-	TRMNLDevices []TRMNLDevice   `json:"trmnl_devices,omitempty"`
-	Zigbee       ZigbeeStatus    `json:"zigbee"`
+	Services     []ServiceStatus    `json:"services"`
+	Weather      *WeatherFeed       `json:"weather,omitempty"`
+	Transit      *TransitFeed       `json:"transit,omitempty"`
+	Analytics    *AnalyticsSnapshot `json:"analytics,omitempty"`
+	TRMNLDevices []TRMNLDevice      `json:"trmnl_devices,omitempty"`
+	TRMNLPlugins []TRMNLPlugin      `json:"trmnl_plugins,omitempty"`
+	Zigbee       ZigbeeStatus       `json:"zigbee"`
 	Sensors      []SensorStatus  `json:"sensors,omitempty"`
 }
 
@@ -333,8 +340,16 @@ func (s *Server) collect(ctx context.Context) Snapshot {
 	snap.Upgrade = collectUpgradeStats(ctx, s.cfg)
 	snap.Services = probeServices(ctx, s.cfg.HTTPClient, s.cfg.Services)
 	if s.cfg.TRMNLDir != "" {
-		snap.TRMNLDevices = loadTRMNLManifest(s.cfg.TRMNLDir)
+		snap.TRMNLDevices, snap.TRMNLPlugins = loadTRMNLManifest(s.cfg.TRMNLDir)
 	}
+	var direct DashboardFeeds
+	if s.feeds != nil {
+		direct = s.feeds.Snapshot()
+	}
+	merged := mergeFeedsWithTRMNL(direct, snap.TRMNLPlugins)
+	snap.Weather = merged.Weather
+	snap.Transit = merged.Transit
+	snap.Analytics = merged.Analytics
 	if s.sensors != nil {
 		snap.Zigbee, snap.Sensors = s.sensors.Snapshot()
 	}

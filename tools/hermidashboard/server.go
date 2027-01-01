@@ -37,6 +37,7 @@ type Server struct {
 	tmpl    *template.Template
 	history *HistoryStore
 	sensors *SensorStore
+	feeds   *FeedStore
 
 	cpuMu      sync.Mutex
 	prevCPU    cpuSample
@@ -147,6 +148,33 @@ func NewServer(cfg Config) *Server {
 		"formatTemp": func(v float64) string { return fmt.Sprintf("%.1f °C", v) },
 		"formatInt":  func(v float64) string { return fmt.Sprintf("%.0f", v) },
 		"sparklinePoints": sparklinePoints,
+		"trmnlLayout":     trmnlLayout,
+		"trmnlCardClass":  trmnlCardClass,
+		"trmnlEffWidth":   func(d TRMNLDevice) int { return d.EffectiveWidth() },
+		"trmnlEffHeight":  func(d TRMNLDevice) int { return d.EffectiveHeight() },
+		"trmnlIsPixelCrisp": func(d TRMNLDevice) bool {
+			return d.EffectiveWidth() <= 800
+		},
+		"trmnlBatteryTone":    trmnlBatteryTone,
+		"formatTRMNLUpdated":  formatTRMNLUpdated,
+		"visibleTRMNLPlugins": visibleTRMNLPlugins,
+		"analyticsCards":      buildAnalyticsCards,
+		"weatherHourlyChart":  weatherHourlyChart,
+		"cfHourlyChart":       cfHourlyChart,
+		"weatherRangeLeft":    weatherRangeLeft,
+		"weatherRangeWidth":   weatherRangeWidth,
+		"barHeightPct":        barHeightPct,
+		"barWidthInt":         barWidthInt,
+		"formatSignedInt":     formatSignedInt,
+		"deltaTone":           deltaTone,
+		"intVal":              intVal,
+		"formatNumber":        formatNumber,
+		"formatSunClock":      formatSunClock,
+		"mvgDelayText":        mvgDelayText,
+		"mvgDelayTone":        mvgDelayTone,
+		"cfDailyMax":          cfDailyMax,
+		"gpDailyMax":          gpDailyMax,
+		"joinComma":           func(items []string) string { return strings.Join(items, ", ") },
 		"zigbeeBadgeClass": func(z ZigbeeStatus) string {
 			if !z.Enabled {
 				return "badge"
@@ -187,11 +215,26 @@ func NewServer(cfg Config) *Server {
 		sensors.SetPlants(merged)
 	}
 
+	var feedsCfg *FeedsConfig
+	if cfg.FeedsFile != "" {
+		loaded, err := loadFeedsFile(cfg.FeedsFile)
+		if err != nil {
+			log.Printf("feeds config: %v", err)
+		} else {
+			feedsCfg = loaded
+		}
+	}
+	if cfg.Feeds != nil {
+		feedsCfg = cfg.Feeds
+	}
+	feeds := NewFeedStore(feedsCfg, cfg.FeedHTTPClient, cfg.Now)
+
 	return &Server{
 		cfg:     cfg,
 		tmpl:    tmpl,
 		history: history,
 		sensors: sensors,
+		feeds:   feeds,
 	}
 }
 
@@ -210,6 +253,9 @@ func (s *Server) Start(ctx context.Context) {
 		})
 	}
 
+	if s.feeds != nil {
+		s.feeds.Start(ctx)
+	}
 	s.refresh(ctx)
 
 	go func() {
@@ -219,7 +265,10 @@ func (s *Server) Start(ctx context.Context) {
 			warmup.Stop()
 			return
 		case <-warmup.C:
-			s.refresh(ctx)
+			if s.feeds != nil {
+		s.feeds.Start(ctx)
+	}
+	s.refresh(ctx)
 		}
 
 		ticker := time.NewTicker(s.cfg.PollInterval)
@@ -229,7 +278,10 @@ func (s *Server) Start(ctx context.Context) {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				s.refresh(ctx)
+				if s.feeds != nil {
+		s.feeds.Start(ctx)
+	}
+	s.refresh(ctx)
 			}
 		}
 	}()
@@ -263,6 +315,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/plants/", s.handlePlantByID)
 	mux.HandleFunc("/api/plants/images/", s.handlePlantImage)
 	mux.HandleFunc("/api/trmnl/screens/", s.handleTRMNLScreen)
+	mux.HandleFunc("/api/trmnl/plugins", s.handleTRMNLPlugins)
+	mux.HandleFunc("/api/feeds", s.handleFeeds)
 	mux.HandleFunc("/", s.handleIndex)
 	return mux
 }
@@ -377,6 +431,45 @@ func (s *Server) handleTRMNLScreen(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, _ = w.Write(data)
+}
+
+func (s *Server) handleTRMNLPlugins(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	setSecurityHeaders(w)
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	if r.Method == http.MethodHead {
+		return
+	}
+	plugins := s.snapshot().TRMNLPlugins
+	if plugins == nil {
+		plugins = []TRMNLPlugin{}
+	}
+	_ = json.NewEncoder(w).Encode(struct {
+		Plugins []TRMNLPlugin `json:"plugins"`
+	}{Plugins: plugins})
+}
+
+func (s *Server) handleFeeds(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	setSecurityHeaders(w)
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	if r.Method == http.MethodHead {
+		return
+	}
+	snap := s.snapshot()
+	_ = json.NewEncoder(w).Encode(DashboardFeeds{
+		Weather:   snap.Weather,
+		Transit:   snap.Transit,
+		Analytics: snap.Analytics,
+	})
 }
 
 func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
@@ -643,4 +736,243 @@ func sparklinePoints(series *SeriesSummary, width, height int) string {
 		_, _ = fmt.Fprintf(&b, "%.1f,%.1f", x, y)
 	}
 	return b.String()
+}
+
+func trmnlLayout(devices []TRMNLDevice) string {
+	n := len(devices)
+	switch {
+	case n == 0:
+		return "empty"
+	case n == 1:
+		return "single"
+	case n == 2:
+		return "pair"
+	default:
+		return "strip"
+	}
+}
+
+func trmnlCardClass(devices []TRMNLDevice, idx int) string {
+	if idx < 0 || idx >= len(devices) {
+		return ""
+	}
+	if devices[idx].IsPortrait() {
+		return "is-portrait"
+	}
+	return "is-landscape"
+}
+
+func trmnlBatteryTone(pct *int, volts *float64) string {
+	if pct == nil {
+		return ""
+	}
+	// KOReader reports placeholder 3.0V / 0% when voltage isn't available.
+	if *pct == 0 && volts != nil && *volts <= 3.01 {
+		return ""
+	}
+	switch {
+	case *pct <= 10:
+		return "crit"
+	case *pct <= 25:
+		return "warn"
+	default:
+		return "ok"
+	}
+}
+
+func formatTRMNLUpdated(raw string) string {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return ""
+	}
+	for _, layout := range []string{
+		time.RFC3339Nano,
+		time.RFC3339,
+		"2006-01-02 15:04:05",
+		"2006-01-02T15:04:05",
+		"2006-01-02 15:04",
+	} {
+		var (
+			t   time.Time
+			err error
+		)
+		if strings.Contains(layout, "Z") || strings.Contains(layout, "07:00") {
+			t, err = time.Parse(layout, s)
+		} else {
+			t, err = time.ParseInLocation(layout, s, time.Local)
+		}
+		if err == nil {
+			now := time.Now()
+			lt := t.Local()
+			if lt.Year() == now.Year() && lt.YearDay() == now.YearDay() {
+				return lt.Format("15:04")
+			}
+			return lt.Format("Jan 2, 15:04")
+		}
+	}
+	return s
+}
+
+func visibleTRMNLPlugins(plugins []TRMNLPlugin, sensors []SensorStatus) []TRMNLPlugin {
+	_ = sensors
+	var out []TRMNLPlugin
+	for _, p := range plugins {
+		if p.Kind == pluginKindPlant {
+			continue
+		}
+		if p.Weather == nil && p.MVG == nil && p.CFStats == nil && p.GooglePlay == nil {
+			continue
+		}
+		out = append(out, p)
+	}
+	return out
+}
+
+func weatherRangeLeft(low, overallMin, overallMax int) template.CSS {
+	span := overallMax - overallMin
+	if span <= 0 {
+		return template.CSS("0.0%")
+	}
+	pct := clampVal(float64(low-overallMin)/float64(span)*100.0, 0, 100)
+	return template.CSS(fmt.Sprintf("%.1f%%", pct))
+}
+
+func weatherRangeWidth(low, high, overallMin, overallMax int) template.CSS {
+	span := overallMax - overallMin
+	if span <= 0 {
+		return template.CSS("100.0%")
+	}
+	pct := clampVal(float64(high-low)/float64(span)*100.0, 6, 100)
+	return template.CSS(fmt.Sprintf("%.1f%%", pct))
+}
+
+func barHeightPct(val, maxVal int) template.CSS {
+	if maxVal <= 0 || val <= 0 {
+		return template.CSS("4.0%")
+	}
+	pct := clampVal(float64(val)/float64(maxVal)*100.0, 6, 100)
+	return template.CSS(fmt.Sprintf("%.1f%%", pct))
+}
+
+func barWidthInt(pct int) template.CSS {
+	return template.CSS(fmt.Sprintf("%d%%", clampInt(pct, 0, 100)))
+}
+
+func formatSignedInt(p *int) string {
+	if p == nil {
+		return ""
+	}
+	if *p > 0 {
+		return fmt.Sprintf("+%d", *p)
+	}
+	return strconv.Itoa(*p)
+}
+
+func deltaTone(p *int) string {
+	if p == nil {
+		return ""
+	}
+	if *p > 0 {
+		return "ok"
+	}
+	if *p < 0 {
+		return "warn"
+	}
+	return ""
+}
+
+func intVal(p *int) int {
+	if p == nil {
+		return 0
+	}
+	return *p
+}
+
+func formatNumber(n int) string {
+	neg := n < 0
+	if neg {
+		n = -n
+	}
+	s := strconv.Itoa(n)
+	if len(s) <= 3 {
+		if neg {
+			return "-" + s
+		}
+		return s
+	}
+	var b strings.Builder
+	if neg {
+		b.WriteByte('-')
+	}
+	rem := len(s) % 3
+	if rem > 0 {
+		b.WriteString(s[:rem])
+		if len(s) > rem {
+			b.WriteByte(',')
+		}
+	}
+	for i := rem; i < len(s); i += 3 {
+		b.WriteString(s[i : i+3])
+		if i+3 < len(s) {
+			b.WriteByte(',')
+		}
+	}
+	return b.String()
+}
+
+func formatSunClock(raw string) string {
+	s := strings.TrimSpace(raw)
+	if _, clock, ok := strings.Cut(s, "T"); ok && len(clock) >= 5 {
+		return clock[:5]
+	}
+	if len(s) >= 5 {
+		return s[:5]
+	}
+	return s
+}
+
+func mvgDelayText(d MVGDeparture) string {
+	if d.Cancelled {
+		return "Cancelled"
+	}
+	if d.DelayMinutes != nil && *d.DelayMinutes > 0 {
+		return fmt.Sprintf("+%dm", *d.DelayMinutes)
+	}
+	return "On time"
+}
+
+func mvgDelayTone(d MVGDeparture) string {
+	if d.Cancelled {
+		return "crit"
+	}
+	if d.DelayMinutes != nil && *d.DelayMinutes >= 5 {
+		return "crit"
+	}
+	if d.DelayMinutes != nil && *d.DelayMinutes > 0 {
+		return "warn"
+	}
+	return "ok"
+}
+
+func cfDailyMax(daily []CFDailyEntry) int {
+	m := 1
+	for _, d := range daily {
+		if d.Visitors > m {
+			m = d.Visitors
+		}
+	}
+	return m
+}
+
+func gpDailyMax(daily []PlayDailyEntry) int {
+	m := 1
+	for _, d := range daily {
+		if d.Installs > m {
+			m = d.Installs
+		}
+		if d.Uninstalls > m {
+			m = d.Uninstalls
+		}
+	}
+	return m
 }

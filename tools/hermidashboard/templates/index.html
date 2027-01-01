@@ -57,7 +57,7 @@
     }
 
     .wrap {
-      max-width: 960px;
+      max-width: 1240px;
       margin: 0 auto;
       padding: 28px 18px 40px;
     }
@@ -327,54 +327,74 @@
 
     .trmnl-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 14px;
+      align-items: stretch;
+    }
+
+    .trmnl-grid[data-layout="pair"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .trmnl-grid[data-layout="single"] {
+      grid-template-columns: minmax(0, 460px);
+      justify-content: start;
     }
 
     .trmnl-card {
+      height: 100%;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
+      padding: 14px;
     }
 
     .trmnl-head {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
 
     .trmnl-title {
-      font-size: 1rem;
+      font-size: 0.96rem;
       font-weight: 650;
+      letter-spacing: -0.01em;
     }
 
     .trmnl-plugin {
-      font-size: 0.8rem;
+      font-size: 0.76rem;
       color: var(--muted);
-      margin-top: 2px;
+      margin-top: 1px;
     }
 
     .trmnl-model {
-      font-size: 0.72rem;
+      font-size: 0.68rem;
       font-weight: 600;
       color: var(--muted);
       background: var(--track);
-      padding: 2px 8px;
+      padding: 2px 7px;
       border-radius: 6px;
       white-space: nowrap;
+      font-variant-numeric: tabular-nums;
     }
 
     .screen-frame {
-      background: #f8f8f6;
-      border: 1px solid #c9cdd4;
-      border-radius: 10px;
-      padding: 10px;
+      height: 235px;
+      background: #fafaf7;
+      border: 1px solid #cfd4dc;
+      border-radius: 9px;
+      padding: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 180px;
       overflow: hidden;
+      transition: border-color 0.15s ease;
+      box-shadow: inset 0 1px 2px rgba(16, 24, 40, 0.04);
+    }
+
+    .screen-frame:hover {
+      border-color: var(--accent);
     }
 
     @media (prefers-color-scheme: dark) {
@@ -388,16 +408,22 @@
       align-items: center;
       justify-content: center;
       width: 100%;
+      height: 100%;
     }
 
     .screen-frame img {
       max-width: 100%;
-      max-height: 360px;
+      max-height: 100%;
       width: auto;
       height: auto;
       object-fit: contain;
       display: block;
-      border-radius: 4px;
+      border-radius: 3px;
+      cursor: zoom-in;
+    }
+
+    .screen-frame img.pixel-crisp {
+      image-rendering: -webkit-optimize-contrast;
     }
 
     .screen-frame img.rot-90 { transform: rotate(90deg); }
@@ -405,7 +431,7 @@
     .screen-frame img.rot-270 { transform: rotate(270deg); }
 
     .screen-empty {
-      font-size: 0.84rem;
+      font-size: 0.8rem;
       color: #5c6b78;
       text-align: center;
     }
@@ -413,11 +439,774 @@
     .trmnl-meta {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px 14px;
-      font-size: 0.78rem;
+      align-items: center;
+      gap: 4px 12px;
+      font-size: 0.74rem;
       color: var(--muted);
       font-variant-numeric: tabular-nums;
       margin-top: auto;
+      padding-top: 2px;
+    }
+
+    .trmnl-bat {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 550;
+    }
+
+    .trmnl-bat.ok { color: var(--ok); }
+    .trmnl-bat.warn { color: var(--warn); }
+    .trmnl-bat.crit { color: var(--crit); }
+
+    .screen-lightbox {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 18px;
+      max-width: min(94vw, 1140px);
+      width: fit-content;
+      max-height: 92vh;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+    }
+
+    .screen-lightbox::backdrop {
+      background: rgba(15, 19, 24, 0.72);
+      backdrop-filter: blur(3px);
+    }
+
+    .lightbox-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .lightbox-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .lightbox-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .lightbox-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .lightbox-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .lightbox-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .lightbox-frame {
+      background: #fafaf7;
+      border: 1px solid #cfd4dc;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: auto;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .lightbox-frame {
+        border-color: #3a4350;
+      }
+    }
+
+    .lightbox-frame img {
+      max-width: min(88vw, 1080px);
+      max-height: 78vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      border-radius: 4px;
+    }
+
+    .lightbox-frame img.rot-90 { transform: rotate(90deg); }
+    .lightbox-frame img.rot-180 { transform: rotate(180deg); }
+    .lightbox-frame img.rot-270 { transform: rotate(270deg); }
+
+    .cards-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .cards-grid-2[data-count="1"] {
+      grid-template-columns: 1fr;
+    }
+
+    .data-card {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 18px;
+    }
+
+    .data-card-foot {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .updated-pill {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--track);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mvg-table-wrap {
+      flex: 1;
+    }
+
+    .plugin-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .plugin-kicker {
+      font-size: 0.7rem;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .plugin-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-top: 1px;
+    }
+
+    .plugin-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .plugin-devices {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 5px;
+    }
+
+    .device-pill {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--track);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .plugin-kpi-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .plugin-kpi {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .plugin-kpi-label {
+      font-size: 0.7rem;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .plugin-kpi-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .plugin-kpi-val {
+      font-size: 1.48rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .plugin-kpi-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .delta-pill {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--track);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .delta-pill.ok { background: var(--ok-soft); color: var(--ok); }
+    .delta-pill.warn { background: var(--warn-soft); color: var(--warn); }
+    .delta-pill.crit { background: var(--crit-soft); color: var(--crit); }
+
+    .mini-chart-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mini-chart-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.73rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-chart-head strong {
+      color: var(--text);
+      font-weight: 650;
+    }
+
+    .mini-chart-svg {
+      width: 100%;
+      height: 104px;
+      display: block;
+    }
+
+    .mini-rain-area {
+      fill: rgba(37, 99, 235, 0.16);
+    }
+
+    .mini-line {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2.1;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .mini-area {
+      fill: rgba(37, 99, 235, 0.13);
+    }
+
+    .mini-dot {
+      fill: var(--accent);
+      stroke: var(--bg);
+      stroke-width: 1.8;
+    }
+
+    .weather-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .weather-temp-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .weather-temp {
+      font-size: 2.3rem;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .weather-cond {
+      font-size: 0.96rem;
+      font-weight: 650;
+    }
+
+    .weather-feels {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .weather-facts {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .weather-days {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .weather-day-row {
+      display: grid;
+      grid-template-columns: 56px 42px 34px 1fr 34px;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .weather-day-name {
+      font-weight: 600;
+    }
+
+    .weather-day-rain {
+      font-size: 0.74rem;
+      color: var(--accent);
+      text-align: right;
+    }
+
+    .weather-day-rain.muted {
+      color: var(--muted);
+      opacity: 0.6;
+    }
+
+    .weather-temp-num {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .weather-temp-num.hi {
+      color: var(--text);
+      font-weight: 650;
+      text-align: left;
+    }
+
+    .range-track {
+      position: relative;
+      height: 7px;
+      background: var(--track);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .range-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .mvg-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mvg-table th {
+      text-align: left;
+      font-size: 0.68rem;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 0 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .mvg-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    .mvg-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .mvg-line {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 38px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #fff;
+      background: #475569;
+    }
+
+    .mvg-line.sbahn { background: #008c4f; }
+    .mvg-line.ubahn { background: #0065ae; }
+    .mvg-line.tram { background: #d82020; }
+    .mvg-line.bus { background: #00586a; }
+
+    .mvg-dest {
+      font-weight: 550;
+    }
+
+    .mvg-platform {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--track);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .mvg-platform.changed {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .mvg-time-col {
+      white-space: nowrap;
+      font-weight: 650;
+    }
+
+    .mvg-in {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .plugin-bars-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .plugin-bars-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.73rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .plugin-bars-head strong {
+      color: var(--text);
+      font-weight: 650;
+    }
+
+    .cf-bars {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      align-items: end;
+      height: 92px;
+      padding-top: 6px;
+    }
+
+    .cf-bar-col {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cf-bar-num {
+      font-size: 0.68rem;
+      color: var(--muted);
+      line-height: 1;
+    }
+
+    .cf-bar-slot {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .cf-bar-rect {
+      width: 68%;
+      background: var(--track);
+      border: 1px solid var(--border);
+      border-radius: 4px 4px 2px 2px;
+      min-height: 4px;
+    }
+
+    .cf-bar-col.today .cf-bar-rect {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .cf-bar-col.today .cf-bar-num,
+    .cf-bar-col.today .cf-bar-day {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .cf-bar-day {
+      font-size: 0.68rem;
+      color: var(--muted);
+      line-height: 1.1;
+    }
+
+    .gp-store-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .gp-store-tile {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .gp-store-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gp-store-tile .bar {
+      margin-top: 4px;
+      height: 5px;
+    }
+
+    .gp-bars {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+      height: 92px;
+      align-items: stretch;
+      padding-top: 6px;
+    }
+
+    .gp-day-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gp-pair {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 3px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1px;
+      min-height: 0;
+    }
+
+    .gp-bar-wrap {
+      height: 100%;
+      flex: 1;
+      max-width: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 2px;
+    }
+
+    .gp-bar-num {
+      font-size: 0.62rem;
+      color: var(--muted);
+      line-height: 1;
+    }
+
+    .gp-bar {
+      width: 100%;
+      border-radius: 3px 3px 0 0;
+      min-height: 3px;
+    }
+
+    .gp-bar.in { background: var(--ok); }
+    .gp-bar.out { background: var(--muted); opacity: 0.45; }
+
+    .gp-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .gp-swatch {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: -1px;
+    }
+
+    .gp-swatch.in { background: var(--ok); }
+    .gp-swatch.out { background: var(--muted); opacity: 0.55; }
+
+    .country-list {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .country-row {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1.1fr) minmax(0, 1fr) auto 36px;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .country-code {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-align: center;
+      background: var(--track);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px 0;
+      color: var(--text);
+    }
+
+    .country-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .country-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+    }
+
+    .country-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+    }
+
+    .country-count {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .country-pct {
+      font-weight: 600;
+      text-align: right;
+    }
+
+    @media (max-width: 960px) {
+      .trmnl-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 840px) {
+      .cards-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .trmnl-grid,
+      .trmnl-grid[data-layout="pair"],
+      .trmnl-grid[data-layout="single"] {
+        grid-template-columns: 1fr;
+      }
     }
 
     .sensors-controls {
@@ -834,9 +1623,118 @@
       </div>
     </section>
 
+    <section id="local-section" aria-labelledby="local-heading"{{if and (not .Weather) (not .Transit)}} hidden{{end}}>
+      <div class="section-head">
+        <h2 id="local-heading">Weather &amp; Transit</h2>
+      </div>
+      <div class="cards-grid-2" id="local-grid" data-count="{{if and .Weather .Transit}}2{{else if or .Weather .Transit}}1{{else}}0{{end}}">
+        {{if .Weather}}
+        {{$wf := .Weather}}
+        {{$w := $wf.Data}}
+        {{$wc := weatherHourlyChart $w}}
+        <div class="card data-card" data-feed-kind="weather">
+          <div class="plugin-head">
+            <div>
+              <div class="plugin-kicker">Weather · DWD ICON</div>
+              <div class="plugin-title">{{if $w.PlaceName}}{{$w.PlaceName}}{{if $w.Admin1}}, {{$w.Admin1}}{{end}}{{else}}Local Forecast{{end}}</div>
+            </div>
+            {{if $wf.UpdatedAt}}<span class="updated-pill">Updated {{formatTRMNLUpdated $wf.UpdatedAt}}</span>{{end}}
+          </div>
+          <div class="weather-hero">
+            <div class="weather-temp-wrap">
+              <div class="weather-temp">{{$w.Current.Temperature}}°</div>
+              <div>
+                <div class="weather-cond">{{$w.Current.Condition}}</div>
+                <div class="weather-feels">Feels {{$w.Current.ApparentTemperature}}°</div>
+              </div>
+            </div>
+            <div class="weather-facts">
+              <div>Humidity {{$w.Current.RelativeHumidity}}% · Wind {{$w.Current.WindSpeed}} km/h {{$w.Current.WindDirection}}</div>
+              {{if $w.Daily}}{{$today := index $w.Daily 0}}{{if or $today.Sunrise $today.Sunset}}<div>{{if $today.Sunrise}}Sunrise {{formatSunClock $today.Sunrise}}{{end}}{{if and $today.Sunrise $today.Sunset}} · {{end}}{{if $today.Sunset}}Sunset {{formatSunClock $today.Sunset}}{{end}}</div>{{end}}{{end}}
+            </div>
+          </div>
+          {{if $wc}}
+          <div class="mini-chart-box">
+            <div class="mini-chart-head">
+              <strong>Next 24h</strong>
+              <span>Temp &amp; Rain %</span>
+            </div>
+            <svg class="mini-chart-svg" viewBox="0 0 {{$wc.Width}} {{$wc.Height}}" role="img" aria-label="24-hour temperature and precipitation forecast">
+              {{if $wc.HasRain}}<polygon class="mini-rain-area" points="{{$wc.RainPoints}}"></polygon>{{end}}
+              {{if $wc.AreaPoints}}<polygon class="mini-area" points="{{$wc.AreaPoints}}"></polygon>{{end}}
+              <polyline class="mini-line" points="{{$wc.LinePoints}}"></polyline>
+              <circle class="mini-dot" cx="{{$wc.LastX}}" cy="{{$wc.LastY}}" r="3.2"></circle>
+              <text class="chart-axis" x="24.0" y="13.0" text-anchor="end">{{$wc.TopLabel}}</text>
+              <text class="chart-axis" x="24.0" y="{{$wc.BaselineY}}" text-anchor="end">{{$wc.BotLabel}}</text>
+              <text class="chart-axis" x="{{$wc.PlotX}}" y="99.0" text-anchor="start">{{$wc.XLeft}}</text>
+              <text class="chart-axis" x="220.0" y="99.0" text-anchor="middle">{{$wc.XMid}}</text>
+              <text class="chart-axis" x="412.0" y="99.0" text-anchor="end">{{$wc.XRight}}</text>
+            </svg>
+          </div>
+          {{end}}
+          {{if $w.Daily}}
+          <div class="weather-days">
+            {{range $w.Daily}}
+            <div class="weather-day-row">
+              <span class="weather-day-name">{{.DayLabel}}</span>
+              <span class="weather-day-rain{{if lt .PrecipitationProbability 10}} muted{{end}}">{{if ge .PrecipitationProbability 10}}{{.PrecipitationProbability}}%{{else}}—{{end}}</span>
+              <span class="weather-temp-num">{{.Low}}°</span>
+              <div class="range-track"><div class="range-fill" style="left: {{weatherRangeLeft .Low $w.MinTemp $w.MaxTemp}}; width: {{weatherRangeWidth .Low .High $w.MinTemp $w.MaxTemp}}"></div></div>
+              <span class="weather-temp-num hi">{{.High}}°</span>
+            </div>
+            {{end}}
+          </div>
+          {{end}}
+        </div>
+        {{end}}
+
+        {{if .Transit}}
+        {{$tf := .Transit}}
+        {{$m := $tf.Data}}
+        <div class="card data-card" data-feed-kind="transit">
+          <div class="plugin-head">
+            <div>
+              <div class="plugin-kicker">Public Transport · MVG</div>
+              <div class="plugin-title">{{if $tf.Name}}{{$tf.Name}}{{else}}MVG Departures{{end}}</div>
+            </div>
+            {{if $tf.UpdatedAt}}<span class="updated-pill">Updated {{formatTRMNLUpdated $tf.UpdatedAt}}</span>{{end}}
+          </div>
+          <div class="mvg-table-wrap">
+            <table class="mvg-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Line</th>
+                  <th>Destination</th>
+                  <th>Pl.</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {{range $m.Departures}}
+                <tr>
+                  <td class="mvg-time-col" data-dep-ms="{{.DepartureUnixMs}}">{{.DepartureTime}}</td>
+                  <td><span class="mvg-line {{.TransportKind}}">{{.Line}}</span></td>
+                  <td class="mvg-dest">{{.Destination}}</td>
+                  <td>{{if and .Platform (ne .TransportKind "bus")}}<span class="mvg-platform{{if .PlatformChanged}} changed{{end}}">{{.Platform}}</span>{{else}}—{{end}}</td>
+                  <td><span class="delta-pill {{mvgDelayTone .}}">{{mvgDelayText .}}</span></td>
+                </tr>
+                {{end}}
+              </tbody>
+            </table>
+          </div>
+          <div class="data-card-foot">
+            <span>Live MVG departures</span>
+            <span>{{len $m.Departures}} upcoming</span>
+          </div>
+        </div>
+        {{end}}
+      </div>
+    </section>
+
     <section id="sensors-section" aria-labelledby="sensors-heading"{{if and (not .Zigbee.Enabled) (not .Sensors)}} hidden{{end}}>
       <div class="section-head">
-        <h2 id="sensors-heading">Sensors</h2>
+        <h2 id="sensors-heading">Plants &amp; Sensors</h2>
         <div class="sensors-controls">
           <div class="window-tabs" id="sensor-window-tabs" role="group" aria-label="Trend window">
             <button type="button" class="window-tab active" data-window="24h">24h</button>
@@ -1027,36 +1925,240 @@
       </div>
     </section>
 
-    <section id="trmnl-section" aria-labelledby="trmnl-heading"{{if not .TRMNLDevices}} hidden{{end}}>
-      <h2 id="trmnl-heading">TRMNL Screens</h2>
-      <div class="trmnl-grid" id="trmnl-grid">
-        {{range .TRMNLDevices}}
-        <div class="card trmnl-card" data-trmnl-id="{{.ID}}" data-has-image="{{if .ImageFile}}1{{else}}0{{end}}">
+    {{$aCards := analyticsCards .Analytics}}
+    <section id="analytics-section" aria-labelledby="analytics-heading"{{if not $aCards}} hidden{{end}}>
+      <div class="section-head">
+        <h2 id="analytics-heading">Web &amp; App Analytics</h2>
+        <a class="api-link" href="/api/feeds" target="_blank" rel="noopener" title="Live Feeds JSON API">API</a>
+      </div>
+      <div class="cards-grid-2" id="analytics-grid">
+        {{range $aCards}}
+        {{if and (eq .Kind "website") .Website}}
+        {{$c := .Website}}
+        {{$cc := cfHourlyChart $c}}
+        {{$cMax := cfDailyMax $c.Daily}}
+        <div class="card data-card" data-analytics-kind="website" data-site="{{$c.Site}}">
+          <div class="plugin-head">
+            <div>
+              <div class="plugin-kicker">Website Traffic{{if $c.Source}} · {{$c.Source}}{{end}}</div>
+              <div class="plugin-title">{{$c.Site}}</div>
+            </div>
+            {{if $c.UpdatedAt}}<span class="updated-pill">Updated {{$c.UpdatedAt}}</span>{{end}}
+          </div>
+          <div class="plugin-kpi-row">
+            <div class="plugin-kpi">
+              <div class="plugin-kpi-label">Last 24 Hours</div>
+              <div class="plugin-kpi-main">
+                <span class="plugin-kpi-val">{{formatNumber $c.Last24h.Visitors}}</span>
+                {{if $c.Last24h.DeltaPct}}<span class="delta-pill {{deltaTone $c.Last24h.DeltaPct}}">{{formatSignedInt $c.Last24h.DeltaPct}}%</span>{{end}}
+              </div>
+              <div class="plugin-kpi-sub">{{formatNumber $c.Last24h.PageViews}} views{{if gt $c.Last24h.Requests 0}} · {{formatNumber $c.Last24h.Requests}} req{{end}}</div>
+            </div>
+            <div class="plugin-kpi">
+              <div class="plugin-kpi-label">Last 7 Days</div>
+              <div class="plugin-kpi-main">
+                <span class="plugin-kpi-val">{{formatNumber $c.Last7d.Visitors}}</span>
+                {{if $c.Last7d.DeltaPct}}<span class="delta-pill {{deltaTone $c.Last7d.DeltaPct}}">{{formatSignedInt $c.Last7d.DeltaPct}}%</span>{{end}}
+              </div>
+              <div class="plugin-kpi-sub">{{formatNumber $c.Last7d.PageViews}} views{{if gt $c.Last7d.Requests 0}} · {{formatNumber $c.Last7d.Requests}} req{{end}}</div>
+            </div>
+          </div>
+          {{if $cc}}
+          <div class="mini-chart-box">
+            <div class="mini-chart-head">
+              <strong>Hourly · 24h</strong>
+              <span>Peak {{$c.PeakHourly}}/h</span>
+            </div>
+            <svg class="mini-chart-svg" viewBox="0 0 {{$cc.Width}} {{$cc.Height}}" role="img" aria-label="24-hour visitor trend">
+              {{if $cc.AreaPoints}}<polygon class="mini-area" points="{{$cc.AreaPoints}}"></polygon>{{end}}
+              <polyline class="mini-line" points="{{$cc.LinePoints}}"></polyline>
+              <circle class="mini-dot" cx="{{$cc.LastX}}" cy="{{$cc.LastY}}" r="3.2"></circle>
+              <text class="chart-axis" x="24.0" y="11.0" text-anchor="end">{{$cc.TopLabel}}</text>
+              <text class="chart-axis" x="24.0" y="{{$cc.BaselineY}}" text-anchor="end">{{$cc.BotLabel}}</text>
+              <text class="chart-axis" x="{{$cc.PlotX}}" y="87.0" text-anchor="start">{{$cc.XLeft}}</text>
+              <text class="chart-axis" x="220.0" y="87.0" text-anchor="middle">{{$cc.XMid}}</text>
+              <text class="chart-axis" x="412.0" y="87.0" text-anchor="end">{{$cc.XRight}}</text>
+            </svg>
+          </div>
+          {{end}}
+          {{if $c.Daily}}
+          <div class="plugin-bars-wrap">
+            <div class="plugin-bars-head">
+              <strong>Daily Visitors · 7d</strong>
+              <span>{{if gt $c.Last7d.Requests 0}}{{formatNumber $c.Last7d.Requests}} requests{{end}}</span>
+            </div>
+            <div class="cf-bars">
+              {{range $c.Daily}}
+              <div class="cf-bar-col{{if .IsToday}} today{{end}}">
+                <div class="cf-bar-num">{{.Visitors}}</div>
+                <div class="cf-bar-slot"><div class="cf-bar-rect" style="height: {{barHeightPct .Visitors $cMax}}"></div></div>
+                <div class="cf-bar-day">{{.Label}}</div>
+              </div>
+              {{end}}
+            </div>
+          </div>
+          {{end}}
+          {{if $c.Countries}}
+          <div class="country-list">
+            {{range $c.Countries}}
+            <div class="country-row">
+              <span class="country-code">{{.Code}}</span>
+              <span class="country-name">{{.Name}}</span>
+              <div class="country-track"><div class="country-fill" style="width: {{barWidthInt .SharePct}}"></div></div>
+              <span class="country-count"></span>
+              <span class="country-pct">{{.SharePct}}%</span>
+            </div>
+            {{end}}
+          </div>
+          {{end}}
+        </div>
+
+        {{else if and (eq .Kind "google-play") .GooglePlay}}
+        {{$gp := .GooglePlay}}
+        {{$gpMax := gpDailyMax $gp.Daily}}
+        <div class="card data-card" data-analytics-kind="google-play" data-site="{{$gp.Site}}">
+          <div class="plugin-head">
+            <div>
+              <div class="plugin-kicker">Google Play Console</div>
+              <div class="plugin-title">{{$gp.Site}}</div>
+              {{if $gp.LatestDate}}<div class="plugin-sub">Data through {{$gp.LatestDate}}</div>{{end}}
+            </div>
+            {{if $gp.UpdatedAt}}<span class="updated-pill">Updated {{$gp.UpdatedAt}}</span>{{end}}
+          </div>
+          <div class="plugin-kpi-row">
+            <div class="plugin-kpi">
+              <div class="plugin-kpi-label">Active Devices</div>
+              <div class="plugin-kpi-main">
+                <span class="plugin-kpi-val">{{formatNumber $gp.ActiveDevices}}</span>
+                {{if $gp.ActiveDevicesDeltaPct}}<span class="delta-pill {{deltaTone $gp.ActiveDevicesDeltaPct}}">{{formatSignedInt $gp.ActiveDevicesDeltaPct}}%</span>{{end}}
+              </div>
+              <div class="plugin-kpi-sub">{{if $gp.ActiveDevicesDelta}}{{formatSignedInt $gp.ActiveDevicesDelta}} vs 7d ago{{else}}Android installs{{end}}</div>
+            </div>
+            <div class="plugin-kpi">
+              <div class="plugin-kpi-label">7d Installs</div>
+              <div class="plugin-kpi-main">
+                <span class="plugin-kpi-val">{{formatNumber $gp.Last7dInstalls}}</span>
+                {{if $gp.Last7dDeltaPct}}<span class="delta-pill {{deltaTone $gp.Last7dDeltaPct}}">{{formatSignedInt $gp.Last7dDeltaPct}}%</span>{{end}}
+              </div>
+              <div class="plugin-kpi-sub">{{if $gp.Last7dUninstalls}}{{intVal $gp.Last7dUninstalls}} uninst.{{if $gp.Last7dNetInstalls}} · net {{formatSignedInt $gp.Last7dNetInstalls}}{{end}}{{else}}Latest day: {{$gp.LatestDayInstalls}}{{end}}</div>
+            </div>
+          </div>
+          {{if $gp.StoreListing}}
+          <div class="gp-store-row">
+            <div class="gp-store-tile">
+              <span class="plugin-kpi-label">Visitors</span>
+              <span class="gp-store-val">{{formatNumber $gp.StoreListing.Last7dVisitors}}</span>
+              {{if $gp.StoreListing.Last7dVisitorsDeltaPct}}<span class="plugin-kpi-sub">{{formatSignedInt $gp.StoreListing.Last7dVisitorsDeltaPct}}%</span>{{end}}
+            </div>
+            <div class="gp-store-tile">
+              <span class="plugin-kpi-label">Acquisitions</span>
+              <span class="gp-store-val">{{formatNumber $gp.StoreListing.Last7dAcquisitions}}</span>
+              {{if $gp.StoreListing.Last7dAcquisitionsDeltaPct}}<span class="plugin-kpi-sub">{{formatSignedInt $gp.StoreListing.Last7dAcquisitionsDeltaPct}}%</span>{{end}}
+            </div>
+            <div class="gp-store-tile">
+              <span class="plugin-kpi-label">Conversion</span>
+              <span class="gp-store-val">{{$gp.StoreListing.ConversionRatePct}}%</span>
+              <div class="bar"><div class="bar-fill ok" style="width: {{barWidthInt $gp.StoreListing.ConversionRatePct}}"></div></div>
+            </div>
+          </div>
+          {{end}}
+          {{if $gp.Daily}}
+          <div class="plugin-bars-wrap">
+            <div class="plugin-bars-head">
+              <strong>Daily Installs vs. Uninstalls</strong>
+              <span class="gp-legend"><span><i class="gp-swatch in"></i>In</span><span><i class="gp-swatch out"></i>Out</span></span>
+            </div>
+            <div class="gp-bars">
+              {{range $gp.Daily}}
+              <div class="gp-day-col{{if .IsToday}} today{{end}}">
+                <div class="gp-pair">
+                  <div class="gp-bar-wrap">
+                    <span class="gp-bar-num">{{.Installs}}</span>
+                    <div class="gp-bar in" style="height: {{barHeightPct .Installs $gpMax}}"></div>
+                  </div>
+                  <div class="gp-bar-wrap">
+                    <span class="gp-bar-num">{{.Uninstalls}}</span>
+                    <div class="gp-bar out" style="height: {{barHeightPct .Uninstalls $gpMax}}"></div>
+                  </div>
+                </div>
+                <div class="cf-bar-day">{{.Label}}</div>
+              </div>
+              {{end}}
+            </div>
+          </div>
+          {{end}}
+          {{if $gp.Countries}}
+          <div class="country-list">
+            {{range $gp.Countries}}
+            <div class="country-row">
+              <span class="country-code">{{.Code}}</span>
+              <span class="country-name">{{.Name}}</span>
+              <div class="country-track"><div class="country-fill" style="width: {{barWidthInt .SharePct}}"></div></div>
+              <span class="country-count">{{formatNumber .ActiveDevices}}</span>
+              <span class="country-pct">{{.SharePct}}%</span>
+            </div>
+            {{end}}
+          </div>
+          {{end}}
+        </div>
+        {{end}}
+        {{end}}
+      </div>
+    </section>
+
+    {{$devices := .TRMNLDevices}}
+    <section id="trmnl-section" aria-labelledby="trmnl-heading"{{if not $devices}} hidden{{end}}>
+      <div class="section-head">
+        <h2 id="trmnl-heading">TRMNL Displays</h2>
+        <span class="meta">Click any screen to enlarge</span>
+      </div>
+      <div class="trmnl-grid" id="trmnl-grid" data-layout="{{trmnlLayout $devices}}">
+        {{range $idx, $dev := $devices}}
+        {{$batTone := trmnlBatteryTone $dev.BatteryPercent $dev.BatteryVoltage}}
+        {{$effW := trmnlEffWidth $dev}}
+        {{$effH := trmnlEffHeight $dev}}
+        <div class="card trmnl-card {{trmnlCardClass $devices $idx}}" data-trmnl-id="{{$dev.ID}}" data-has-image="{{if $dev.ImageFile}}1{{else}}0{{end}}">
           <div class="trmnl-head">
             <div>
-              <div class="trmnl-title" data-role="name">{{.Name}}</div>
-              <div class="trmnl-plugin" data-role="plugin"{{if not .ActivePlugin}} hidden{{end}}>{{.ActivePlugin}}</div>
+              <div class="trmnl-title" data-role="name">{{$dev.Name}}</div>
+              <div class="trmnl-plugin" data-role="plugin"{{if not $dev.ActivePlugin}} hidden{{end}}>{{$dev.ActivePlugin}}</div>
             </div>
-            <span class="trmnl-model" data-role="model"{{if not .ModelLabel}} hidden{{end}}>{{.ModelLabel}}</span>
+            <span class="trmnl-model" data-role="model">{{if $dev.ModelLabel}}{{$dev.ModelLabel}} · {{end}}{{$effW}}×{{$effH}}</span>
           </div>
           <div class="screen-frame" data-role="frame">
-            {{if .ImageFile}}
-            <a href="/api/trmnl/screens/{{.ID}}?v={{.ImageUUID}}" target="_blank" rel="noopener">
-              <img src="/api/trmnl/screens/{{.ID}}?v={{.ImageUUID}}" alt="{{.Name}} screen" data-uuid="{{.ImageUUID}}" loading="lazy"{{if .PreviewRotation}} class="rot-{{.PreviewRotation}}"{{end}}>
+            {{if $dev.ImageFile}}
+            <a href="/api/trmnl/screens/{{$dev.ID}}?v={{$dev.ImageUUID}}" target="_blank" rel="noopener" data-lightbox-trigger="1" data-name="{{$dev.Name}}" data-plugin="{{$dev.ActivePlugin}}" data-model="{{if $dev.ModelLabel}}{{$dev.ModelLabel}} · {{end}}{{$effW}}×{{$effH}}" data-rot="{{$dev.PreviewRotation}}">
+              <img src="/api/trmnl/screens/{{$dev.ID}}?v={{$dev.ImageUUID}}" alt="{{$dev.Name}} screen" data-uuid="{{$dev.ImageUUID}}" loading="lazy" class="{{if trmnlIsPixelCrisp $dev}}pixel-crisp{{end}}{{if $dev.PreviewRotation}} rot-{{$dev.PreviewRotation}}{{end}}">
             </a>
             {{else}}
             <div class="screen-empty">No screen rendered yet</div>
             {{end}}
           </div>
           <div class="trmnl-meta">
-            <span data-role="battery"{{if not (formatBattery .BatteryPercent .BatteryVoltage)}} hidden{{end}}>{{with formatBattery .BatteryPercent .BatteryVoltage}}Battery: {{.}}{{end}}</span>
-            <span data-role="rssi"{{if not (formatRSSI .RSSI)}} hidden{{end}}>{{with formatRSSI .RSSI}}Wi-Fi: {{.}}{{end}}</span>
-            <span data-role="refreshed"{{if not .LastRefreshedAt}} hidden{{end}}>{{if .LastRefreshedAt}}Updated: {{.LastRefreshedAt}}{{end}}</span>
+            <span class="trmnl-bat{{if $batTone}} {{$batTone}}{{end}}" data-role="battery"{{if not (formatBattery $dev.BatteryPercent $dev.BatteryVoltage)}} hidden{{end}}>{{with formatBattery $dev.BatteryPercent $dev.BatteryVoltage}}Battery: {{.}}{{end}}</span>
+            <span data-role="rssi"{{if not (formatRSSI $dev.RSSI)}} hidden{{end}}>{{with formatRSSI $dev.RSSI}}Wi-Fi: {{.}}{{end}}</span>
+            <span data-role="refreshed"{{if not $dev.LastRefreshedAt}} hidden{{end}} title="{{$dev.LastRefreshedAt}}">{{if $dev.LastRefreshedAt}}Updated {{formatTRMNLUpdated $dev.LastRefreshedAt}}{{end}}</span>
           </div>
         </div>
         {{end}}
       </div>
     </section>
+
+    <dialog id="screen-lightbox" class="screen-lightbox" aria-label="TRMNL screen preview">
+      <div class="lightbox-head">
+        <div>
+          <div class="lightbox-title" id="lightbox-title">Screen</div>
+          <div class="lightbox-sub" id="lightbox-sub"></div>
+        </div>
+        <div class="lightbox-actions">
+          <a class="lightbox-btn" id="lightbox-raw" href="#" target="_blank" rel="noopener">Open raw ↗</a>
+          <button type="button" class="lightbox-btn" id="lightbox-close">Close</button>
+        </div>
+      </div>
+      <div class="lightbox-frame">
+        <img id="lightbox-img" src="" alt="TRMNL screen">
+      </div>
+    </dialog>
 
     <section aria-labelledby="hardware-heading">
       <h2 id="hardware-heading">Device Stats</h2>
@@ -1182,15 +2284,74 @@
         return (rot === 90 || rot === 180 || rot === 270) ? `rot-${rot}` : "";
       }
 
+      function effDims(dev) {
+        let w = Number(dev.width) > 0 ? Number(dev.width) : 800;
+        let h = Number(dev.height) > 0 ? Number(dev.height) : 480;
+        if (dev.preview_rotation === 90 || dev.preview_rotation === 270) {
+          const tmp = w; w = h; h = tmp;
+        }
+        return { w, h, portrait: h > w };
+      }
+
+      function computeTrmnlLayout(devices) {
+        const n = devices.length;
+        if (n === 0) return "empty";
+        if (n === 1) return "single";
+        if (n === 2) return "pair";
+        return "strip";
+      }
+
+      function trmnlCardOrientationClass(devices, idx) {
+        return effDims(devices[idx]).portrait ? "is-portrait" : "is-landscape";
+      }
+
+      function trmnlBatTone(dev) {
+        if (typeof dev.battery_percent !== "number") return "";
+        if (dev.battery_percent === 0 && typeof dev.battery_voltage === "number" && dev.battery_voltage <= 3.01) {
+          return "";
+        }
+        if (dev.battery_percent <= 10) return "crit";
+        if (dev.battery_percent <= 25) return "warn";
+        return "ok";
+      }
+
+      function fmtModelBadge(dev) {
+        const { w, h } = effDims(dev);
+        return dev.model_label ? `${dev.model_label} · ${w}×${h}` : `${w}×${h}`;
+      }
+
+      function fmtTrmnlUpdated(raw) {
+        if (!raw) return "";
+        const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(raw) ? raw.replace(" ", "T") : raw;
+        const dt = new Date(normalized);
+        if (Number.isNaN(dt.getTime())) return raw;
+        const now = new Date();
+        const sameDay = dt.getFullYear() === now.getFullYear() &&
+          dt.getMonth() === now.getMonth() &&
+          dt.getDate() === now.getDate();
+        if (sameDay) {
+          return dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+        }
+        return `${dt.toLocaleDateString([], { month: "short", day: "numeric" })}, ${dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}`;
+      }
+
+      function imgClasses(dev) {
+        const cls = [];
+        if (effDims(dev).w <= 800) cls.push("pixel-crisp");
+        const rc = rotationClass(dev.preview_rotation);
+        if (rc) cls.push(rc);
+        return cls.join(" ");
+      }
+
       function setMetaSpan(el, text) {
         if (!el) return;
         el.textContent = text;
         el.hidden = !text;
       }
 
-      function buildTrmnlCard(dev) {
+      function buildTrmnlCard(dev, orientCls) {
         const card = document.createElement("div");
-        card.className = "card trmnl-card";
+        card.className = `card trmnl-card ${orientCls}`;
         card.dataset.trmnlId = String(dev.id);
         card.dataset.hasImage = dev.image_file ? "1" : "0";
 
@@ -1211,7 +2372,7 @@
         const modelEl = document.createElement("span");
         modelEl.className = "trmnl-model";
         modelEl.dataset.role = "model";
-        setMetaSpan(modelEl, dev.model_label || "");
+        modelEl.textContent = fmtModelBadge(dev);
 
         head.append(titleWrap, modelEl);
 
@@ -1224,13 +2385,17 @@
           link.href = url;
           link.target = "_blank";
           link.rel = "noopener";
+          link.dataset.lightboxTrigger = "1";
+          link.dataset.name = dev.name || `Device #${dev.id}`;
+          link.dataset.plugin = dev.active_plugin || "";
+          link.dataset.model = fmtModelBadge(dev);
+          link.dataset.rot = String(dev.preview_rotation || 0);
           const img = document.createElement("img");
           img.src = url;
           img.alt = `${dev.name || "TRMNL"} screen`;
           img.dataset.uuid = dev.image_uuid || "";
           img.loading = "lazy";
-          const rc = rotationClass(dev.preview_rotation);
-          if (rc) img.className = rc;
+          img.className = imgClasses(dev);
           link.appendChild(img);
           frame.appendChild(link);
         } else {
@@ -1244,17 +2409,573 @@
         meta.className = "trmnl-meta";
         const bat = document.createElement("span");
         bat.dataset.role = "battery";
+        const bTone = trmnlBatTone(dev);
+        bat.className = bTone ? `trmnl-bat ${bTone}` : "trmnl-bat";
         setMetaSpan(bat, fmtBattery(dev));
         const rssi = document.createElement("span");
         rssi.dataset.role = "rssi";
         setMetaSpan(rssi, fmtRSSI(dev));
         const ref = document.createElement("span");
         ref.dataset.role = "refreshed";
-        setMetaSpan(ref, dev.last_refreshed_at ? `Updated: ${dev.last_refreshed_at}` : "");
+        if (dev.last_refreshed_at) ref.title = dev.last_refreshed_at;
+        setMetaSpan(ref, dev.last_refreshed_at ? `Updated ${fmtTrmnlUpdated(dev.last_refreshed_at)}` : "");
         meta.append(bat, rssi, ref);
 
         card.append(head, frame, meta);
         return card;
+      }
+
+      const lightbox = byId("screen-lightbox");
+      const lightboxImg = byId("lightbox-img");
+      const lightboxTitle = byId("lightbox-title");
+      const lightboxSub = byId("lightbox-sub");
+      const lightboxRaw = byId("lightbox-raw");
+      const lightboxClose = byId("lightbox-close");
+      const trmnlGridEl = byId("trmnl-grid");
+
+      if (trmnlGridEl && lightbox && typeof lightbox.showModal === "function") {
+        trmnlGridEl.addEventListener("click", (ev) => {
+          if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+          const link = ev.target.closest('a[data-lightbox-trigger="1"]');
+          if (!link) return;
+          ev.preventDefault();
+          const url = link.href;
+          lightboxTitle.textContent = link.dataset.name || "TRMNL Screen";
+          const subParts = [];
+          if (link.dataset.plugin) subParts.push(link.dataset.plugin);
+          if (link.dataset.model) subParts.push(link.dataset.model);
+          lightboxSub.textContent = subParts.join(" · ");
+          lightboxRaw.href = url;
+          lightboxImg.src = url;
+          lightboxImg.alt = `${link.dataset.name || "TRMNL"} screen`;
+          const rot = Number(link.dataset.rot) || 0;
+          lightboxImg.className = rotationClass(rot);
+          lightbox.showModal();
+        });
+      }
+      if (lightboxClose && lightbox) {
+        lightboxClose.addEventListener("click", () => lightbox.close());
+      }
+      if (lightbox) {
+        lightbox.addEventListener("click", (ev) => {
+          if (ev.target === lightbox) lightbox.close();
+        });
+      }
+
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+      }
+
+      function svgEl(tag, attrs, text) {
+        const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        for (const [k, v] of Object.entries(attrs || {})) {
+          node.setAttribute(k, String(v));
+        }
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+      }
+
+      function fmtNum(n) {
+        return (Number(n) || 0).toLocaleString("en-US");
+      }
+
+      function fmtSigned(n) {
+        const v = Number(n);
+        if (!Number.isFinite(v)) return "";
+        return v > 0 ? `+${v}` : String(v);
+      }
+
+      function dTone(n) {
+        if (typeof n !== "number") return "";
+        if (n > 0) return "ok";
+        if (n < 0) return "warn";
+        return "";
+      }
+
+      function fmtSun(raw) {
+        if (!raw) return "";
+        const parts = String(raw).split("T");
+        return parts.length > 1 ? parts[1].slice(0, 5) : String(raw).slice(0, 5);
+      }
+
+      function buildPluginHead(kicker, title, sub, devices) {
+        const head = el("div", "plugin-head");
+        const left = el("div");
+        left.appendChild(el("div", "plugin-kicker", kicker));
+        left.appendChild(el("div", "plugin-title", title));
+        if (sub) left.appendChild(el("div", "plugin-sub", sub));
+        head.appendChild(left);
+        if (Array.isArray(devices) && devices.length > 0) {
+          const devs = el("div", "plugin-devices");
+          for (const d of devices) devs.appendChild(el("span", "device-pill", d));
+          head.appendChild(devs);
+        }
+        return head;
+      }
+
+      function buildMiniChart(title, meta, width, height, labels, values, rainValues) {
+        if (!Array.isArray(values) || values.length === 0) return null;
+        const padL = 28;
+        const padR = 8;
+        const padT = rainValues ? 10 : 8;
+        const padB = 20;
+        const plotW = width - padL - padR;
+        const plotH = height - padT - padB;
+        const base = padT + plotH;
+
+        let yMin = 0;
+        let yMax = Math.max(1, ...values);
+        if (rainValues) {
+          yMin = Math.min(...values) - 1;
+          yMax = Math.max(...values) + 1;
+          if (yMax - yMin < 4) {
+            const mid = (yMin + yMax) / 2;
+            yMin = mid - 2;
+            yMax = mid + 2;
+          }
+        }
+        const n = values.length;
+        const linePts = [];
+        const rainPts = [];
+        let lastX = padL + plotW;
+        let lastY = base;
+        for (let i = 0; i < n; i++) {
+          const x = n > 1 ? padL + (i / (n - 1)) * plotW : padL + plotW;
+          const frac = clampNum((values[i] - yMin) / (yMax - yMin || 1), 0, 1);
+          const y = padT + (1 - frac) * plotH;
+          linePts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+          if (rainValues) {
+            const rFrac = clampNum((rainValues[i] || 0) / 100, 0, 1);
+            const rY = padT + (1 - rFrac) * plotH;
+            rainPts.push(`${x.toFixed(1)},${rY.toFixed(1)}`);
+          }
+          lastX = x;
+          lastY = y;
+        }
+        const firstX = n > 1 ? padL : lastX;
+
+        const box = el("div", "mini-chart-box");
+        const hd = el("div", "mini-chart-head");
+        hd.appendChild(el("strong", "", title));
+        hd.appendChild(el("span", "", meta));
+        box.appendChild(hd);
+
+        const svg = svgEl("svg", {
+          class: "mini-chart-svg",
+          viewBox: `0 0 ${width} ${height}`,
+          role: "img",
+          "aria-label": title,
+        });
+        if (rainValues && rainValues.some((v) => v > 0) && n > 1) {
+          svg.appendChild(svgEl("polygon", {
+            class: "mini-rain-area",
+            points: `${firstX.toFixed(1)},${base.toFixed(1)} ${rainPts.join(" ")} ${lastX.toFixed(1)},${base.toFixed(1)}`,
+          }));
+        }
+        if (n > 1) {
+          svg.appendChild(svgEl("polygon", {
+            class: "mini-area",
+            points: `${firstX.toFixed(1)},${base.toFixed(1)} ${linePts.join(" ")} ${lastX.toFixed(1)},${base.toFixed(1)}`,
+          }));
+        }
+        svg.appendChild(svgEl("polyline", { class: "mini-line", points: linePts.join(" ") }));
+        svg.appendChild(svgEl("circle", { class: "mini-dot", cx: lastX.toFixed(1), cy: lastY.toFixed(1), r: "3.2" }));
+        svg.appendChild(svgEl("text", { class: "chart-axis", x: "24.0", y: String(padT + 3), "text-anchor": "end" }, rainValues ? `${Math.round(yMax)}°` : String(Math.round(yMax))));
+        svg.appendChild(svgEl("text", { class: "chart-axis", x: "24.0", y: base.toFixed(1), "text-anchor": "end" }, rainValues ? `${Math.round(yMin)}°` : "0"));
+        const xAxisY = String(height - 5);
+        svg.appendChild(svgEl("text", { class: "chart-axis", x: String(padL), y: xAxisY, "text-anchor": "start" }, labels[0] || ""));
+        svg.appendChild(svgEl("text", { class: "chart-axis", x: String(padL + plotW / 2), y: xAxisY, "text-anchor": "middle" }, labels[Math.floor(n / 2)] || ""));
+        svg.appendChild(svgEl("text", { class: "chart-axis", x: String(width - padR), y: xAxisY, "text-anchor": "end" }, labels[n - 1] || ""));
+        box.appendChild(svg);
+        return box;
+      }
+
+      function buildFeedHead(kicker, title, sub, updatedText) {
+        const head = el("div", "plugin-head");
+        const left = el("div");
+        left.appendChild(el("div", "plugin-kicker", kicker));
+        left.appendChild(el("div", "plugin-title", title));
+        if (sub) left.appendChild(el("div", "plugin-sub", sub));
+        head.appendChild(left);
+        if (updatedText) {
+          head.appendChild(el("span", "updated-pill", `Updated ${updatedText}`));
+        }
+        return head;
+      }
+
+      function buildWeatherCard(wf) {
+        const w = wf.data;
+        const card = el("div", "card data-card");
+        card.dataset.feedKind = "weather";
+        const place = w.place_name ? (w.admin1 ? `${w.place_name}, ${w.admin1}` : w.place_name) : "Local Forecast";
+        const updated = wf.updated_at ? fmtTrmnlUpdated(wf.updated_at) : "";
+        card.appendChild(buildFeedHead("Weather · DWD ICON", place, "", updated));
+
+        const hero = el("div", "weather-hero");
+        const left = el("div", "weather-temp-wrap");
+        left.appendChild(el("div", "weather-temp", `${w.current.temperature}°`));
+        const condWrap = el("div");
+        condWrap.appendChild(el("div", "weather-cond", w.current.condition || ""));
+        condWrap.appendChild(el("div", "weather-feels", `Feels ${w.current.apparent_temperature}°`));
+        left.appendChild(condWrap);
+
+        const facts = el("div", "weather-facts");
+        facts.appendChild(el("div", "", `Humidity ${w.current.relative_humidity}% · Wind ${w.current.wind_speed} km/h ${w.current.wind_direction || ""}`));
+        if (Array.isArray(w.daily) && w.daily[0] && (w.daily[0].sunrise || w.daily[0].sunset)) {
+          const sunParts = [];
+          if (w.daily[0].sunrise) sunParts.push(`Sunrise ${fmtSun(w.daily[0].sunrise)}`);
+          if (w.daily[0].sunset) sunParts.push(`Sunset ${fmtSun(w.daily[0].sunset)}`);
+          facts.appendChild(el("div", "", sunParts.join(" · ")));
+        }
+        hero.append(left, facts);
+        card.appendChild(hero);
+
+        if (Array.isArray(w.hourly) && w.hourly.length > 0) {
+          const chart = buildMiniChart(
+            "Next 24h",
+            "Temp & Rain %",
+            420,
+            104,
+            w.hourly.map((h) => h.label || ""),
+            w.hourly.map((h) => h.temperature),
+            w.hourly.map((h) => h.precipitation_probability || 0)
+          );
+          if (chart) card.appendChild(chart);
+        }
+
+        if (Array.isArray(w.daily) && w.daily.length > 0) {
+          const span = Math.max(1, (w.max_temp || 0) - (w.min_temp || 0));
+          const days = el("div", "weather-days");
+          for (const d of w.daily) {
+            const row = el("div", "weather-day-row");
+            row.appendChild(el("span", "weather-day-name", d.day_label || d.date));
+            const rainPct = d.precipitation_probability || 0;
+            row.appendChild(el("span", rainPct >= 10 ? "weather-day-rain" : "weather-day-rain muted", rainPct >= 10 ? `${rainPct}%` : "—"));
+            row.appendChild(el("span", "weather-temp-num", `${d.low}°`));
+            const track = el("div", "range-track");
+            const fill = el("div", "range-fill");
+            const leftPct = clampNum(((d.low - w.min_temp) / span) * 100, 0, 100);
+            const widthPct = clampNum(((d.high - d.low) / span) * 100, 6, 100);
+            fill.style.left = `${leftPct.toFixed(1)}%`;
+            fill.style.width = `${widthPct.toFixed(1)}%`;
+            track.appendChild(fill);
+            row.appendChild(track);
+            row.appendChild(el("span", "weather-temp-num hi", `${d.high}°`));
+            days.appendChild(row);
+          }
+          card.appendChild(days);
+        }
+        return card;
+      }
+
+      function buildTransitCard(tf) {
+        const m = tf.data;
+        const deps = Array.isArray(m?.departures) ? m.departures : [];
+        const card = el("div", "card data-card");
+        card.dataset.feedKind = "transit";
+        const updated = tf.updated_at ? fmtTrmnlUpdated(tf.updated_at) : "";
+        card.appendChild(buildFeedHead("Public Transport · MVG", tf.name || "MVG Departures", "", updated));
+
+        const wrap = el("div", "mvg-table-wrap");
+        const table = el("table", "mvg-table");
+        const thead = el("thead");
+        const htr = el("tr");
+        for (const h of ["Time", "Line", "Destination", "Pl.", "Status"]) {
+          htr.appendChild(el("th", "", h));
+        }
+        thead.appendChild(htr);
+        table.appendChild(thead);
+
+        const tbody = el("tbody");
+        const nowMs = Date.now();
+        for (const d of deps) {
+          const tr = el("tr");
+          const ttd = el("td", "mvg-time-col", d.departure_time || "—");
+          if (d.departure_unix_ms > 0) {
+            ttd.dataset.depMs = String(d.departure_unix_ms);
+            const diffMin = Math.round((d.departure_unix_ms - nowMs) / 60000);
+            if (diffMin >= -1 && diffMin <= 180) {
+              ttd.appendChild(el("span", "mvg-in", diffMin <= 0 ? "now" : `in ${diffMin}m`));
+            }
+          }
+          tr.appendChild(ttd);
+
+          const ltd = el("td");
+          ltd.appendChild(el("span", `mvg-line ${d.transport_kind || "other"}`, d.line || ""));
+          tr.appendChild(ltd);
+
+          tr.appendChild(el("td", "mvg-dest", d.destination || ""));
+
+          const ptd = el("td");
+          if (d.platform && d.transport_kind !== "bus") {
+            ptd.appendChild(el("span", d.platform_changed ? "mvg-platform changed" : "mvg-platform", d.platform));
+          } else {
+            ptd.textContent = "—";
+          }
+          tr.appendChild(ptd);
+
+          const std = el("td");
+          let dText = "On time";
+          let dCls = "ok";
+          if (d.cancelled) {
+            dText = "Cancelled";
+            dCls = "crit";
+          } else if (typeof d.delay_minutes === "number" && d.delay_minutes > 0) {
+            dText = `+${d.delay_minutes}m`;
+            dCls = d.delay_minutes >= 5 ? "crit" : "warn";
+          }
+          std.appendChild(el("span", `delta-pill ${dCls}`, dText));
+          tr.appendChild(std);
+
+          tbody.appendChild(tr);
+        }
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        card.appendChild(wrap);
+
+        const foot = el("div", "data-card-foot");
+        foot.append(el("span", "", "Live MVG departures"), el("span", "", `${deps.length} upcoming`));
+        card.appendChild(foot);
+        return card;
+      }
+
+      function buildCountryList(countries, withCount) {
+        const list = el("div", "country-list");
+        for (const c of countries) {
+          const row = el("div", "country-row");
+          row.appendChild(el("span", "country-code", c.code || ""));
+          row.appendChild(el("span", "country-name", c.name || ""));
+          const track = el("div", "country-track");
+          const fill = el("div", "country-fill");
+          fill.style.width = `${clampNum(c.share_pct || 0, 0, 100)}%`;
+          track.appendChild(fill);
+          row.appendChild(track);
+          row.appendChild(el("span", "country-count", withCount ? fmtNum(c.active_devices) : ""));
+          row.appendChild(el("span", "country-pct", `${c.share_pct || 0}%`));
+          list.appendChild(row);
+        }
+        return list;
+      }
+
+      function buildPluginKPI(label, value, deltaPct, subText) {
+        const box = el("div", "plugin-kpi");
+        box.appendChild(el("div", "plugin-kpi-label", label));
+        const main = el("div", "plugin-kpi-main");
+        main.appendChild(el("span", "plugin-kpi-val", value));
+        if (typeof deltaPct === "number") {
+          main.appendChild(el("span", `delta-pill ${dTone(deltaPct)}`, `${fmtSigned(deltaPct)}%`));
+        }
+        box.appendChild(main);
+        if (subText) box.appendChild(el("div", "plugin-kpi-sub", subText));
+        return box;
+      }
+
+      function fmtTrafficSub(summary) {
+        const views = `${fmtNum(summary?.page_views)} views`;
+        return (summary?.requests || 0) > 0 ? `${views} · ${fmtNum(summary.requests)} req` : views;
+      }
+
+      function buildWebsiteCard(c) {
+        const card = el("div", "card data-card");
+        card.dataset.analyticsKind = "website";
+        card.dataset.site = c.site || "";
+        const kicker = c.source ? `Website Traffic · ${c.source}` : "Website Traffic";
+        card.appendChild(buildFeedHead(kicker, c.site || "Website", "", c.updated_at || ""));
+
+        const kpis = el("div", "plugin-kpi-row");
+        kpis.appendChild(buildPluginKPI("Last 24 Hours", fmtNum(c.last_24h?.visitors), c.last_24h?.delta_pct, fmtTrafficSub(c.last_24h)));
+        kpis.appendChild(buildPluginKPI("Last 7 Days", fmtNum(c.last_7d?.visitors), c.last_7d?.delta_pct, fmtTrafficSub(c.last_7d)));
+        card.appendChild(kpis);
+
+        if (Array.isArray(c.hourly) && c.hourly.length > 0) {
+          const chart = buildMiniChart(
+            "Hourly · 24h",
+            `Peak ${c.peak_hourly || 0}/h`,
+            420,
+            92,
+            c.hourly.map((h) => h.label || ""),
+            c.hourly.map((h) => h.visitors || 0),
+            null
+          );
+          if (chart) card.appendChild(chart);
+        }
+
+        if (Array.isArray(c.daily) && c.daily.length > 0) {
+          const maxV = Math.max(1, ...c.daily.map((d) => d.visitors || 0));
+          const wrap = el("div", "plugin-bars-wrap");
+          const hd = el("div", "plugin-bars-head");
+          hd.appendChild(el("strong", "", "Daily Visitors · 7d"));
+          hd.appendChild(el("span", "", (c.last_7d?.requests || 0) > 0 ? `${fmtNum(c.last_7d.requests)} requests` : ""));
+          wrap.appendChild(hd);
+          const bars = el("div", "cf-bars");
+          for (const d of c.daily) {
+            const col = el("div", d.is_today ? "cf-bar-col today" : "cf-bar-col");
+            col.appendChild(el("div", "cf-bar-num", String(d.visitors || 0)));
+            const slot = el("div", "cf-bar-slot");
+            const rect = el("div", "cf-bar-rect");
+            const hPct = (d.visitors || 0) <= 0 ? 4 : clampNum(((d.visitors || 0) / maxV) * 100, 6, 100);
+            rect.style.height = `${hPct.toFixed(1)}%`;
+            slot.appendChild(rect);
+            col.appendChild(slot);
+            col.appendChild(el("div", "cf-bar-day", d.label || ""));
+            bars.appendChild(col);
+          }
+          wrap.appendChild(bars);
+          card.appendChild(wrap);
+        }
+
+        if (Array.isArray(c.countries) && c.countries.length > 0) {
+          card.appendChild(buildCountryList(c.countries, false));
+        }
+        return card;
+      }
+
+      function buildGooglePlayCard(gp) {
+        const card = el("div", "card data-card");
+        card.dataset.analyticsKind = "google-play";
+        card.dataset.site = gp.site || "";
+        const sub = gp.latest_date ? `Data through ${gp.latest_date}` : "";
+        card.appendChild(buildFeedHead("Google Play Console", gp.site || "App", sub, gp.updated_at || ""));
+
+        const kpis = el("div", "plugin-kpi-row");
+        kpis.appendChild(buildPluginKPI(
+          "Active Devices",
+          fmtNum(gp.active_devices),
+          gp.active_devices_delta_pct,
+          typeof gp.active_devices_delta === "number" ? `${fmtSigned(gp.active_devices_delta)} vs 7d ago` : "Android installs"
+        ));
+        let instSub = `Latest day: ${gp.latest_day_installs || 0}`;
+        if (typeof gp.last_7d_uninstalls === "number") {
+          instSub = `${gp.last_7d_uninstalls} uninst.`;
+          if (typeof gp.last_7d_net_installs === "number") {
+            instSub += ` · net ${fmtSigned(gp.last_7d_net_installs)}`;
+          }
+        }
+        kpis.appendChild(buildPluginKPI("7d Installs", fmtNum(gp.last_7d_installs), gp.last_7d_delta_pct, instSub));
+        card.appendChild(kpis);
+
+        if (gp.store_listing) {
+          const sl = gp.store_listing;
+          const sr = el("div", "gp-store-row");
+          const vTile = el("div", "gp-store-tile");
+          vTile.appendChild(el("span", "plugin-kpi-label", "Visitors"));
+          vTile.appendChild(el("span", "gp-store-val", fmtNum(sl.last_7d_visitors)));
+          if (typeof sl.last_7d_visitors_delta_pct === "number") vTile.appendChild(el("span", "plugin-kpi-sub", `${fmtSigned(sl.last_7d_visitors_delta_pct)}%`));
+          const aTile = el("div", "gp-store-tile");
+          aTile.appendChild(el("span", "plugin-kpi-label", "Acquisitions"));
+          aTile.appendChild(el("span", "gp-store-val", fmtNum(sl.last_7d_acquisitions)));
+          if (typeof sl.last_7d_acquisitions_delta_pct === "number") aTile.appendChild(el("span", "plugin-kpi-sub", `${fmtSigned(sl.last_7d_acquisitions_delta_pct)}%`));
+          const cTile = el("div", "gp-store-tile");
+          cTile.appendChild(el("span", "plugin-kpi-label", "Conversion"));
+          cTile.appendChild(el("span", "gp-store-val", `${sl.conversion_rate_pct || 0}%`));
+          const cBar = el("div", "bar");
+          const cFill = el("div", "bar-fill ok");
+          cFill.style.width = `${clampNum(sl.conversion_rate_pct || 0, 0, 100)}%`;
+          cBar.appendChild(cFill);
+          cTile.appendChild(cBar);
+          sr.append(vTile, aTile, cTile);
+          card.appendChild(sr);
+        }
+
+        if (Array.isArray(gp.daily) && gp.daily.length > 0) {
+          let maxV = 1;
+          for (const d of gp.daily) {
+            if ((d.installs || 0) > maxV) maxV = d.installs;
+            if ((d.uninstalls || 0) > maxV) maxV = d.uninstalls;
+          }
+          const wrap = el("div", "plugin-bars-wrap");
+          const hd = el("div", "plugin-bars-head");
+          hd.appendChild(el("strong", "", "Daily Installs vs. Uninstalls"));
+          const leg = el("span", "gp-legend");
+          const inItem = el("span");
+          inItem.append(el("i", "gp-swatch in"), document.createTextNode("In"));
+          const outItem = el("span");
+          outItem.append(el("i", "gp-swatch out"), document.createTextNode("Out"));
+          leg.append(inItem, outItem);
+          hd.appendChild(leg);
+          wrap.appendChild(hd);
+
+          const bars = el("div", "gp-bars");
+          for (const d of gp.daily) {
+            const col = el("div", d.is_today ? "gp-day-col today" : "gp-day-col");
+            const pair = el("div", "gp-pair");
+            for (const [val, cls] of [[d.installs || 0, "in"], [d.uninstalls || 0, "out"]]) {
+              const bw = el("div", "gp-bar-wrap");
+              bw.appendChild(el("span", "gp-bar-num", String(val)));
+              const bar = el("div", `gp-bar ${cls}`);
+              const hPct = val <= 0 ? 4 : clampNum((val / maxV) * 100, 6, 100);
+              bar.style.height = `${hPct.toFixed(1)}%`;
+              bw.appendChild(bar);
+              pair.appendChild(bw);
+            }
+            col.append(pair, el("div", "cf-bar-day", d.label || ""));
+            bars.appendChild(col);
+          }
+          wrap.appendChild(bars);
+          card.appendChild(wrap);
+        }
+
+        if (Array.isArray(gp.countries) && gp.countries.length > 0) {
+          card.appendChild(buildCountryList(gp.countries, true));
+        }
+        return card;
+      }
+
+      function updateLocalFeeds(weather, transit) {
+        const section = byId("local-section");
+        const grid = byId("local-grid");
+        if (!section || !grid) return;
+
+        const cards = [];
+        if (weather && weather.data) cards.push(buildWeatherCard(weather));
+        if (transit && transit.data) cards.push(buildTransitCard(transit));
+        section.hidden = cards.length === 0;
+        grid.dataset.count = String(cards.length);
+        grid.replaceChildren(...cards);
+      }
+
+      function pairAnalyticsCards(analytics) {
+        const websites = Array.isArray(analytics?.websites) ? [...analytics.websites] : [];
+        const playList = Array.isArray(analytics?.google_play) ? [...analytics.google_play] : [];
+        websites.sort((a, b) => (a.site || "").toLowerCase().localeCompare((b.site || "").toLowerCase()));
+        playList.sort((a, b) => (a.site || "").toLowerCase().localeCompare((b.site || "").toLowerCase()));
+
+        const gpBySite = new Map();
+        for (const gp of playList) gpBySite.set((gp.site || "").trim().toLowerCase(), gp);
+        const usedGP = new Set();
+        const paired = [];
+        const soloWeb = [];
+        for (const w of websites) {
+          const key = (w.site || "").trim().toLowerCase();
+          if (gpBySite.has(key)) {
+            usedGP.add(key);
+            paired.push({ kind: "website", data: w }, { kind: "google-play", data: gpBySite.get(key) });
+          } else {
+            soloWeb.push({ kind: "website", data: w });
+          }
+        }
+        const soloGP = playList
+          .filter((gp) => !usedGP.has((gp.site || "").trim().toLowerCase()))
+          .map((gp) => ({ kind: "google-play", data: gp }));
+        return [...paired, ...soloWeb, ...soloGP];
+      }
+
+      function updateAnalytics(analytics) {
+        const section = byId("analytics-section");
+        const grid = byId("analytics-grid");
+        if (!section || !grid) return;
+
+        const items = pairAnalyticsCards(analytics);
+        section.hidden = items.length === 0;
+        if (items.length === 0) {
+          grid.replaceChildren();
+          return;
+        }
+        const cards = items.map((item) => item.kind === "website" ? buildWebsiteCard(item.data) : buildGooglePlayCard(item.data));
+        grid.replaceChildren(...cards);
       }
 
       function zigbeeBadgeInfo(z) {
@@ -1769,9 +3490,13 @@
         const list = Array.isArray(devices) ? devices : [];
         section.hidden = list.length === 0;
         if (list.length === 0) {
+          grid.dataset.layout = "empty";
           grid.replaceChildren();
           return;
         }
+
+        const layout = computeTrmnlLayout(list);
+        grid.dataset.layout = layout;
 
         const existing = Array.from(grid.children);
         const sameShape = existing.length === list.length && existing.every((el, idx) => {
@@ -1781,19 +3506,29 @@
         });
 
         if (!sameShape) {
-          grid.replaceChildren(...list.map(buildTrmnlCard));
+          grid.replaceChildren(...list.map((dev, idx) => buildTrmnlCard(dev, trmnlCardOrientationClass(list, idx, layout))));
           return;
         }
 
         for (let i = 0; i < list.length; i++) {
           const dev = list[i];
           const card = existing[i];
+          card.className = `card trmnl-card ${trmnlCardOrientationClass(list, i, layout)}`;
           setMetaSpan(card.querySelector('[data-role="name"]'), dev.name || `Device #${dev.id}`);
           setMetaSpan(card.querySelector('[data-role="plugin"]'), dev.active_plugin || "");
-          setMetaSpan(card.querySelector('[data-role="model"]'), dev.model_label || "");
-          setMetaSpan(card.querySelector('[data-role="battery"]'), fmtBattery(dev));
+          setMetaSpan(card.querySelector('[data-role="model"]'), fmtModelBadge(dev));
+          const batEl = card.querySelector('[data-role="battery"]');
+          if (batEl) {
+            const bTone = trmnlBatTone(dev);
+            batEl.className = bTone ? `trmnl-bat ${bTone}` : "trmnl-bat";
+            setMetaSpan(batEl, fmtBattery(dev));
+          }
           setMetaSpan(card.querySelector('[data-role="rssi"]'), fmtRSSI(dev));
-          setMetaSpan(card.querySelector('[data-role="refreshed"]'), dev.last_refreshed_at ? `Updated: ${dev.last_refreshed_at}` : "");
+          const refEl = card.querySelector('[data-role="refreshed"]');
+          if (refEl) {
+            refEl.title = dev.last_refreshed_at || "";
+            setMetaSpan(refEl, dev.last_refreshed_at ? `Updated ${fmtTrmnlUpdated(dev.last_refreshed_at)}` : "");
+          }
 
           if (dev.image_file) {
             const img = card.querySelector("img");
@@ -1805,9 +3540,15 @@
               img.src = url;
               if (link) link.href = url;
             }
+            if (link) {
+              link.dataset.name = dev.name || `Device #${dev.id}`;
+              link.dataset.plugin = dev.active_plugin || "";
+              link.dataset.model = fmtModelBadge(dev);
+              link.dataset.rot = String(dev.preview_rotation || 0);
+            }
             if (img) {
               img.alt = `${dev.name || "TRMNL"} screen`;
-              img.className = rotationClass(dev.preview_rotation);
+              img.className = imgClasses(dev);
             }
           }
         }
@@ -1909,13 +3650,29 @@
           }
 
           lastStats = d;
+          updateLocalFeeds(d.weather, d.transit);
           updateSensors(d.zigbee, d.sensors);
+          updateAnalytics(d.analytics);
           updateTrmnlScreens(d.trmnl_devices);
         } catch (_) {
           // Keep last rendered values on transient network errors.
         }
       }
 
+      function hydrateMVGCountdowns() {
+        const nowMs = Date.now();
+        for (const td of document.querySelectorAll(".mvg-time-col[data-dep-ms]")) {
+          if (td.querySelector(".mvg-in")) continue;
+          const ms = Number(td.dataset.depMs);
+          if (!Number.isFinite(ms) || ms <= 0) continue;
+          const diffMin = Math.round((ms - nowMs) / 60000);
+          if (diffMin >= -1 && diffMin <= 180) {
+            td.appendChild(el("span", "mvg-in", diffMin <= 0 ? "now" : `in ${diffMin}m`));
+          }
+        }
+      }
+
+      hydrateMVGCountdowns();
       setInterval(refresh, 5000);
     })();
   </script>

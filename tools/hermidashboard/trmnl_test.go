@@ -76,6 +76,10 @@ func TestExportTRMNLScreensAndPrune(t *testing.T) {
 		StorageDir: storageDir,
 		OutDir:     outDir,
 		RunSQLiteFn: func(ctx context.Context, args ...string) ([]byte, error) {
+			query := args[len(args)-1]
+			if strings.Contains(query, "p.data_payload") {
+				return []byte("[]"), nil
+			}
 			return []byte(sqliteJSON), nil
 		},
 		Now: func() time.Time { return fixedNow },
@@ -141,6 +145,10 @@ func TestExportTRMNLScreensAndPrune(t *testing.T) {
 		StorageDir: storageDir,
 		OutDir:     outDir,
 		RunSQLiteFn: func(ctx context.Context, args ...string) ([]byte, error) {
+			query := args[len(args)-1]
+			if strings.Contains(query, "p.data_payload") {
+				return []byte("[]"), nil
+			}
 			return []byte(sqliteJSON), nil
 		},
 		Now: func() time.Time { return fixedNow },
@@ -170,7 +178,7 @@ func TestExportTRMNLEmptyAndMissingDB(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("missing DB export failed: %v", err)
 	}
-	if got := loadTRMNLManifest(outDir); len(got) != 0 {
+	if got, _ := loadTRMNLManifest(outDir); len(got) != 0 {
 		t.Fatalf("expected 0 devices for missing DB, got %d", len(got))
 	}
 
@@ -187,7 +195,7 @@ func TestExportTRMNLEmptyAndMissingDB(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("empty sqlite export failed: %v", err)
 	}
-	if got := loadTRMNLManifest(outDir); len(got) != 0 {
+	if got, _ := loadTRMNLManifest(outDir); len(got) != 0 {
 		t.Fatalf("expected 0 devices for empty output, got %d", len(got))
 	}
 }
@@ -277,6 +285,9 @@ func TestTRMNLHandlers(t *testing.T) {
 	if !strings.Contains(body, `src="/api/trmnl/screens/1?v=abc"`) {
 		t.Fatalf("expected TRMNL X image URL in HTML")
 	}
+	if !strings.Contains(body, `data-layout="strip"`) || !strings.Contains(body, "is-portrait") || !strings.Contains(body, `id="screen-lightbox"`) {
+		t.Fatalf("expected compact strip TRMNL layout and lightbox in HTML")
+	}
 	if !strings.Contains(body, "83% (4.00V)") || !strings.Contains(body, "-65 dBm") {
 		t.Fatalf("expected battery and RSSI metadata in HTML")
 	}
@@ -354,5 +365,42 @@ func TestTRMNLHandlers(t *testing.T) {
 	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/trmnl/screens/1", nil))
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("POST screen 1: code=%d, want 405", rec.Code)
+	}
+}
+
+func TestTRMNLDeviceOrientationAndQueryFallback(t *testing.T) {
+	if !strings.Contains(defaultSQLiteQuery, "playlist_items") || !strings.Contains(defaultSQLiteQuery, "last_displayed_at") {
+		t.Fatalf("expected defaultSQLiteQuery to include playlist_items fallback for active_plugin")
+	}
+
+	land := TRMNLDevice{Width: 1872, Height: 1404, PreviewRotation: 0}
+	if land.IsPortrait() || land.EffectiveWidth() != 1872 || land.EffectiveHeight() != 1404 {
+		t.Fatalf("unexpected landscape orientation: w=%d h=%d portrait=%v", land.EffectiveWidth(), land.EffectiveHeight(), land.IsPortrait())
+	}
+
+	rotPortrait := TRMNLDevice{Width: 800, Height: 480, PreviewRotation: 90}
+	if !rotPortrait.IsPortrait() || rotPortrait.EffectiveWidth() != 480 || rotPortrait.EffectiveHeight() != 800 {
+		t.Fatalf("unexpected rotated portrait orientation: w=%d h=%d portrait=%v", rotPortrait.EffectiveWidth(), rotPortrait.EffectiveHeight(), rotPortrait.IsPortrait())
+	}
+
+	fallback := TRMNLDevice{}
+	if fallback.IsPortrait() || fallback.EffectiveWidth() != 800 || fallback.EffectiveHeight() != 480 {
+		t.Fatalf("unexpected default dimensions: w=%d h=%d", fallback.EffectiveWidth(), fallback.EffectiveHeight())
+	}
+
+	// Verify 3 devices pick compact strip layout and preserve orientation classes.
+	devs := []TRMNLDevice{
+		{ID: 1, Width: 800, Height: 480},
+		{ID: 2, Width: 1872, Height: 1404},
+		{ID: 3, Width: 1072, Height: 1448},
+	}
+	if got := trmnlLayout(devs); got != "strip" {
+		t.Fatalf("expected strip layout, got %q", got)
+	}
+	if got := trmnlCardClass(devs, 2); got != "is-portrait" {
+		t.Fatalf("expected portrait class, got %q", got)
+	}
+	if got := trmnlCardClass(devs, 0); got != "is-landscape" {
+		t.Fatalf("expected landscape class, got %q", got)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"math"
 	"os"
 	"os/exec"
@@ -28,6 +29,17 @@ const (
   COALESCE(m.current_screen_image, d.current_screen_image, '') AS image_uuid,
   COALESCE(
     (SELECT p.name FROM plugins p WHERE p.current_image = COALESCE(m.current_screen_image, d.current_screen_image) LIMIT 1),
+    (SELECT COALESCE(
+        NULLIF(json_extract(pi.mashup, '$.mashup_name'), ''),
+        p.name
+      )
+      FROM playlist_items pi
+      JOIN playlists pl ON pl.id = pi.playlist_id
+      LEFT JOIN plugins p ON p.id = pi.plugin_id
+      WHERE pl.device_id = COALESCE(d.mirror_device_id, d.id)
+        AND pi.last_displayed_at IS NOT NULL
+      ORDER BY pi.last_displayed_at DESC
+      LIMIT 1),
     ''
   ) AS active_plugin,
   d.last_battery_voltage AS battery_voltage,
@@ -49,6 +61,48 @@ var (
 type TRMNLManifest struct {
 	ExportedAt time.Time     `json:"exported_at"`
 	Devices    []TRMNLDevice `json:"devices"`
+	Plugins    []TRMNLPlugin `json:"plugins,omitempty"`
+}
+
+// EffectiveWidth returns the display width after applying PreviewRotation,
+// defaulting to 800 when missing or non-positive.
+func (d TRMNLDevice) EffectiveWidth() int {
+	w := d.Width
+	if w <= 0 {
+		w = 800
+	}
+	h := d.Height
+	if h <= 0 {
+		h = 480
+	}
+	rot := normalizeRotation(d.PreviewRotation)
+	if rot == 90 || rot == 270 {
+		return h
+	}
+	return w
+}
+
+// EffectiveHeight returns the display height after applying PreviewRotation,
+// defaulting to 480 when missing or non-positive.
+func (d TRMNLDevice) EffectiveHeight() int {
+	w := d.Width
+	if w <= 0 {
+		w = 800
+	}
+	h := d.Height
+	if h <= 0 {
+		h = 480
+	}
+	rot := normalizeRotation(d.PreviewRotation)
+	if rot == 90 || rot == 270 {
+		return w
+	}
+	return h
+}
+
+// IsPortrait reports whether the device's effective display is taller than wide.
+func (d TRMNLDevice) IsPortrait() bool {
+	return d.EffectiveHeight() > d.EffectiveWidth()
 }
 
 // TRMNLDevice describes a single LaraPaper device without credentials or MAC addresses.
@@ -203,6 +257,12 @@ func ExportTRMNLScreens(ctx context.Context, cfg TRMNLExportConfig) error {
 		}
 
 		manifest.Devices = append(manifest.Devices, dev)
+	}
+
+	if plugins, err := exportTRMNLPlugins(ctx, cfg); err != nil {
+		log.Printf("export trmnl plugins: %v", err)
+	} else {
+		manifest.Plugins = plugins
 	}
 
 	if err := writeManifestAtomic(cfg.OutDir, manifest); err != nil {
@@ -364,17 +424,17 @@ func isValidTRMNLImageFile(name string) bool {
 	return strings.HasSuffix(lower, ".png") || strings.HasSuffix(lower, ".bmp")
 }
 
-func loadTRMNLManifest(dir string) []TRMNLDevice {
+func loadTRMNLManifest(dir string) ([]TRMNLDevice, []TRMNLPlugin) {
 	if dir == "" {
-		return nil
+		return nil, nil
 	}
 	data, err := os.ReadFile(filepath.Join(dir, trmnlManifestFile))
 	if err != nil {
-		return nil
+		return nil, nil
 	}
 	var manifest TRMNLManifest
 	if err := json.Unmarshal(data, &manifest); err != nil {
-		return nil
+		return nil, nil
 	}
 	for i := range manifest.Devices {
 		if !isValidTRMNLImageFile(manifest.Devices[i].ImageFile) {
@@ -382,5 +442,5 @@ func loadTRMNLManifest(dir string) []TRMNLDevice {
 			manifest.Devices[i].ImageUUID = ""
 		}
 	}
-	return manifest.Devices
+	return manifest.Devices, manifest.Plugins
 }
