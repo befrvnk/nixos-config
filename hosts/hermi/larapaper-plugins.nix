@@ -37,6 +37,10 @@ let
       id = "google-play-stats";
       zip = mkPluginZip "google-play-stats" ./trmnl-plugins/google-play-stats;
     }
+    {
+      id = "plant-monitor";
+      zip = mkPluginZip "plant-monitor" ./trmnl-plugins/plant-monitor;
+    }
   ];
 
   syncScript = pkgs.writeShellScript "sync-larapaper-plugins" ''

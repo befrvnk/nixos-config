@@ -1,0 +1,29 @@
+---
+strategy: polling
+no_screen_padding: 'yes'
+dark_mode: 'no'
+static_data: ''
+polling_verb: get
+framework_version: 3.3.1
+serverless_language:
+polling_url: "http://host.containers.internal/api/plants/{{ plant | url_encode }}?window={{ window }}&tz={{ trmnl.user.time_zone_iana }}"
+polling_headers: ''
+polling_body: ''
+id: plant-monitor
+name: Plant Monitor
+description: Soil moisture, temperature, daytime peak light, and 7-day/24h trends from hermi's Plant API, responsive across portrait and landscape screens.
+refresh_interval: 30
+custom_fields:
+- keyname: plant
+  field_type: string
+  name: Plant
+  description: "Plant slug (e.g. 'monstera'), friendly name, or Zigbee IEEE address."
+  default: monstera
+- keyname: window
+  field_type: select
+  name: Trend Window
+  description: Chart window to display.
+  default: 7d
+  options:
+  - 7d
+  - 24h

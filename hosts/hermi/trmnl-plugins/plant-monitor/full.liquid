@@ -1,0 +1,1132 @@
+<style>
+html,
+body {
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #fff !important;
+}
+
+.screen {
+  width: 100vw !important;
+  height: 100vh !important;
+  transform: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.view,
+.layout {
+  width: 100% !important;
+  height: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  gap: 0 !important;
+}
+
+.pm {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 3.1cqh 4.8cqw 2.6cqh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #000;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  container-type: size;
+  overflow: hidden;
+}
+
+.pm-header {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 2cqw;
+  padding-bottom: 1.7cqh;
+  border-bottom: 2px solid #111;
+}
+
+.pm-header-left {
+  display: flex;
+  align-items: center;
+  gap: 2.2cqw;
+  min-width: 0;
+}
+
+.pm-emblem {
+  width: 8.6cqw;
+  height: 8.6cqw;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 102px;
+  max-height: 102px;
+  border: 2px solid #111;
+  border-radius: 1.3cqh;
+  background: #f0f0f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.pm-emblem svg {
+  width: 72%;
+  height: 72%;
+  display: block;
+}
+
+.pm-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35cqh;
+  min-width: 0;
+}
+
+.pm-kicker {
+  font-size: 2cqw;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #444;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pm-name {
+  font-size: 5.8cqw;
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: #000;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pm-header-right {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.55cqh;
+}
+
+.pm-pill {
+  font-size: 2.05cqw;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.35cqh 1.4cqw;
+  border-radius: 999px;
+  white-space: nowrap;
+  border: 2px solid #111;
+}
+
+.pm-pill-ok {
+  background: #fff;
+  color: #111;
+}
+
+.pm-pill-alert {
+  background: #111;
+  color: #fff;
+}
+
+.pm-updated {
+  font-size: 1.95cqw;
+  font-weight: 500;
+  color: #444;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pm-main {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pm-overview {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2cqh;
+  padding: 2.2cqh 0;
+  border-bottom: 1.5px solid #999;
+}
+
+.pm-moisture-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2cqh;
+  padding: 2.2cqh 3cqw 2cqh;
+  border: 2.2px solid #111;
+  border-radius: 1.4cqh;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.pm-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1.4cqw;
+}
+
+.pm-card-label {
+  font-size: 2.1cqw;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #444;
+}
+
+.pm-card-meta {
+  font-size: 2cqw;
+  font-weight: 600;
+  color: #444;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pm-moisture-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2cqw;
+}
+
+.pm-moisture-value {
+  font-size: 13cqw;
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+  color: #000;
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-moisture-unit {
+  font-size: 5.5cqw;
+  font-weight: 600;
+  margin-left: 0.5cqw;
+  color: #333;
+}
+
+.pm-state-chip {
+  font-size: 2.4cqw;
+  font-weight: 700;
+  padding: 0.45cqh 1.8cqw;
+  border-radius: 999px;
+  border: 2px solid #111;
+  white-space: nowrap;
+}
+
+.pm-state-ok {
+  background: #e6e6e6;
+  color: #000;
+}
+
+.pm-state-alert {
+  background: #111;
+  color: #fff;
+}
+
+.pm-gauge-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65cqh;
+  margin-top: 0.4cqh;
+}
+
+.pm-gauge-track {
+  position: relative;
+  height: 2.3cqh;
+  min-height: 18px;
+  border-radius: 999px;
+  background: #efefef;
+  border: 2px solid #222;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.pm-gauge-ideal {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #d0d0d0;
+  border-left: 2px dashed #111;
+  border-right: 2px dashed #111;
+  box-sizing: border-box;
+  z-index: 1;
+}
+
+.pm-gauge-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: #111;
+  z-index: 2;
+}
+
+.pm-gauge-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: #fff;
+  border-left: 1px solid #000;
+  border-right: 1px solid #000;
+  z-index: 3;
+  transform: translateX(-50%);
+}
+
+.pm-gauge-scale {
+  position: relative;
+  height: 2.2cqh;
+  min-height: 14px;
+  font-size: 1.85cqw;
+  font-weight: 600;
+  color: #444;
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-gauge-scale span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+
+.pm-gauge-left { left: 0; }
+.pm-gauge-right { right: 0; }
+.pm-gauge-tick { transform: translateX(-50%); color: #111; }
+
+.pm-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.6cqw;
+}
+
+.pm-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7cqh;
+  padding: 1.8cqh 2.6cqw;
+  border: 1.8px solid #222;
+  border-radius: 1.2cqh;
+  background: #f6f6f6;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.pm-kpi-value {
+  font-size: 6.4cqw;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #000;
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-kpi-unit {
+  font-size: 2.8cqw;
+  font-weight: 600;
+  color: #333;
+  margin-left: 0.4cqw;
+}
+
+.pm-kpi-sub {
+  font-size: 1.95cqw;
+  font-weight: 500;
+  color: #333;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pm-kpi-sub strong {
+  color: #000;
+  font-weight: 700;
+}
+
+.pm-trends {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pm-section {
+  display: flex;
+  flex-direction: column;
+  padding: 2cqh 0 1.6cqh;
+}
+
+.pm-section-chart {
+  flex: 1 1 0%;
+  min-height: 0;
+  border-bottom: 1.5px solid #999;
+}
+
+.pm-section-head {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1.4cqw;
+  margin-bottom: 1.2cqh;
+}
+
+.pm-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.6cqw;
+  font-size: 1.85cqw;
+  font-weight: 600;
+  color: #333;
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-legend-band {
+  display: inline-block;
+  width: 2cqw;
+  height: 1.3cqw;
+  min-width: 12px;
+  min-height: 8px;
+  background: #e0e0e0;
+  border-top: 1.5px dashed #111;
+  border-bottom: 1.5px dashed #111;
+  margin-right: 0.5cqw;
+  vertical-align: middle;
+}
+
+.pm-chart-area {
+  position: relative;
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-left: 5.5cqw;
+}
+
+.pm-chart-plot {
+  position: relative;
+  flex: 1 1 0%;
+  min-height: 0;
+  border-bottom: 2px solid #111;
+  border-left: 1.5px solid #888;
+}
+
+.pm-y-tick {
+  position: absolute;
+  left: -5.5cqw;
+  width: 4.7cqw;
+  transform: translateY(50%);
+  text-align: right;
+  font-size: 1.7cqw;
+  font-weight: 600;
+  color: #444;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.pm-gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid #d5d5d5;
+  z-index: 0;
+}
+
+.pm-ideal-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: rgba(0, 0, 0, 0.08);
+  border-top: 1.5px dashed #333;
+  border-bottom: 1.5px dashed #333;
+  z-index: 1;
+  box-sizing: border-box;
+}
+
+.pm-bars {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: grid;
+  gap: 1cqw;
+  padding: 0 1cqw;
+  align-items: end;
+}
+
+.pm-bars-24h {
+  gap: 0.35cqw;
+  padding: 0 0.5cqw;
+}
+
+.pm-bar-col {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.pm-bar-val {
+  position: relative;
+  z-index: 3;
+  font-size: 1.9cqw;
+  font-weight: 600;
+  color: #222;
+  background: rgba(255, 255, 255, 0.92);
+  padding: 0 0.4cqw;
+  border-radius: 3px;
+  line-height: 1.15;
+  margin-bottom: 0.35cqh;
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-bar-today .pm-bar-val {
+  font-weight: 700;
+  color: #000;
+}
+
+.pm-bar {
+  width: 68%;
+  max-width: 8cqw;
+  min-height: 3px;
+  background: #666;
+  border: 1.5px solid #111;
+  border-bottom: none;
+  border-radius: 0.45cqh 0.45cqh 0 0;
+  box-sizing: border-box;
+}
+
+.pm-bars-24h .pm-bar {
+  width: 88%;
+}
+
+.pm-bar-today .pm-bar {
+  background: #111;
+}
+
+.pm-bar-alert .pm-bar {
+  background: #111;
+}
+
+.pm-bar-empty {
+  width: 55%;
+  height: 3px;
+  background: #ccc;
+}
+
+.pm-x-labels {
+  display: grid;
+  gap: 1cqw;
+  padding: 0.65cqh 1cqw 0;
+}
+
+.pm-x-labels-24h {
+  gap: 0.35cqw;
+  padding: 0.65cqh 0.5cqw 0;
+}
+
+.pm-x-label {
+  font-size: 1.95cqw;
+  font-weight: 500;
+  color: #333;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-x-today {
+  font-weight: 700;
+  color: #000;
+}
+
+.pm-section-daily {
+  flex: 0 0 auto;
+  padding: 1.8cqh 0 0.6cqh;
+}
+
+.pm-daily-strip {
+  display: grid;
+  gap: 1.2cqw;
+}
+
+.pm-daily-cell {
+  border: 1.5px solid #aaa;
+  border-radius: 0.9cqh;
+  padding: 1cqh 0.8cqw;
+  background: #f6f6f6;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45cqh;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.pm-daily-cell-today {
+  border-color: #111;
+  border-width: 2px;
+  background: #fff;
+}
+
+.pm-daily-day {
+  font-size: 1.85cqw;
+  font-weight: 650;
+  color: #333;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pm-daily-cell-today .pm-daily-day {
+  color: #000;
+}
+
+.pm-daily-temp {
+  font-size: 2.35cqw;
+  font-weight: 700;
+  color: #000;
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-daily-lux {
+  font-size: 1.75cqw;
+  font-weight: 500;
+  color: #444;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pm-footer {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2cqw;
+  padding-top: 1.2cqh;
+  margin-top: 0.8cqh;
+  border-top: 1.5px solid #ccc;
+  font-size: 1.8cqw;
+  font-weight: 500;
+  color: #444;
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-empty {
+  flex: 1 1 0%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2cqh;
+  text-align: center;
+  padding: 4cqh 4cqw;
+}
+
+.pm-empty-title {
+  font-size: 4cqw;
+  font-weight: 700;
+  color: #111;
+}
+
+.pm-empty-sub {
+  font-size: 2.3cqw;
+  color: #555;
+}
+
+.pm-moisture-stats {
+  display: none;
+}
+
+.pm-moisture-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25cqh;
+}
+
+.pm-moisture-stat-label {
+  font-size: 1.25cqw;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #555;
+}
+
+.pm-moisture-stat-val {
+  font-size: 2.1cqw;
+  font-weight: 700;
+  color: #111;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Landscape (TRMNL X 1872x1404, Kindle Voyage 1448x1072, TRMNL OG 800x480) */
+@media (min-aspect-ratio: 1/1) {
+  .pm {
+    padding: 2.8cqh 2.8cqw 2.2cqh;
+  }
+
+  .pm-header {
+    padding-bottom: 1.5cqh;
+  }
+
+  .pm-emblem {
+    width: 5.2cqw;
+    height: 5.2cqw;
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 1.2cqh;
+  }
+
+  .pm-kicker {
+    font-size: 1.45cqw;
+  }
+
+  .pm-name {
+    font-size: 3.9cqw;
+  }
+
+  .pm-pill {
+    font-size: 1.45cqw;
+    padding: 0.35cqh 1.1cqw;
+  }
+
+  .pm-updated {
+    font-size: 1.45cqw;
+  }
+
+  .pm-main {
+    display: grid;
+    grid-template-columns: 0.98fr 1.28fr;
+    gap: 2.4cqw;
+    padding-top: 2cqh;
+  }
+
+  .pm-overview {
+    padding: 0;
+    border-bottom: none;
+    border-right: 1.5px solid #aaa;
+    padding-right: 2.2cqw;
+    justify-content: space-between;
+    gap: 1.8cqh;
+  }
+
+  .pm-moisture-card {
+    flex: 1 1 0%;
+    justify-content: space-between;
+    padding: 2.4cqh 2.2cqw 2.2cqh;
+  }
+
+  .pm-card-label { font-size: 1.45cqw; white-space: nowrap; }
+  .pm-card-meta { font-size: 1.4cqw; }
+  .pm-moisture-value { font-size: 11.4cqw; }
+  .pm-moisture-unit { font-size: 4.4cqw; }
+  .pm-state-chip { font-size: 1.85cqw; padding: 0.45cqh 1.4cqw; }
+  .pm-gauge-scale { font-size: 1.3cqw; }
+  .pm-moisture-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.2cqw;
+    padding-top: 1.6cqh;
+    border-top: 1.5px solid #d5d5d5;
+  }
+
+  .pm-kpi-grid {
+    gap: 1.6cqw;
+  }
+
+  .pm-kpi-card {
+    padding: 1.8cqh 1.8cqw;
+    gap: 0.65cqh;
+  }
+
+  .pm-kpi-value { font-size: 4.1cqw; }
+  .pm-kpi-unit { font-size: 1.9cqw; }
+  .pm-kpi-sub { font-size: 1.35cqw; }
+
+  .pm-section {
+    padding: 0;
+  }
+
+  .pm-section-chart {
+    padding-bottom: 1.8cqh;
+  }
+
+  .pm-section-daily {
+    padding-top: 1.6cqh;
+  }
+
+  .pm-legend { font-size: 1.35cqw; }
+  .pm-chart-area { padding-left: 3.9cqw; }
+  .pm-y-tick { left: -3.9cqw; width: 3.3cqw; font-size: 1.2cqw; }
+  .pm-bar-val { font-size: 1.3cqw; }
+  .pm-x-label { font-size: 1.35cqw; }
+  .pm-daily-strip { gap: 0.8cqw; }
+  .pm-daily-cell { padding: 1cqh 0.4cqw; }
+  .pm-daily-day { font-size: 1.25cqw; }
+  .pm-daily-temp { font-size: 1.65cqw; }
+  .pm-daily-lux { font-size: 1.15cqw; }
+  .pm-footer { font-size: 1.3cqw; padding-top: 1cqh; margin-top: 1.4cqh; }
+}
+
+/* Compact 800x480 OG screen: hide secondary daily strip so chart stays crisp */
+@media (max-width: 900px) and (max-height: 550px) {
+  .pm {
+    padding: 2.6cqh 2.6cqw 2cqh;
+  }
+
+  .pm-emblem {
+    min-width: 34px;
+    min-height: 34px;
+    width: 4.8cqw;
+    height: 4.8cqw;
+  }
+
+  .pm-section-daily {
+    display: none;
+  }
+
+  .pm-moisture-stats {
+    display: none;
+  }
+
+  .pm-moisture-value {
+    font-size: 9.8cqw;
+  }
+
+  .pm-section-chart {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .pm-bar-val {
+    font-size: 1.5cqw;
+  }
+
+  .pm-footer {
+    display: none;
+  }
+}
+
+/* Sharp 1-bit monochrome overrides for TRMNL OG */
+.screen--1bit .pm-emblem,
+.screen--1bit .pm-kpi-card,
+.screen--1bit .pm-daily-cell,
+.screen--1bit .pm-gauge-track,
+.screen--1bit .pm-state-ok {
+  background: #fff;
+  border-color: #000;
+}
+
+.screen--1bit .pm-gauge-ideal,
+.screen--1bit .pm-ideal-band {
+  background: #fff;
+  border-color: #000;
+}
+
+.screen--1bit .pm-bar {
+  background: #000;
+  border-color: #000;
+}
+
+.screen--1bit .pm-bar-today .pm-bar {
+  background: #000;
+}
+
+.screen--1bit .pm-gridline {
+  border-top-color: #888;
+}
+
+.screen--1bit .pm-bar-val {
+  background: #fff;
+}
+</style>
+
+{% assign win = window | default: trmnl.plugin_settings.custom_fields_values.window | default: "7d" %}
+{% assign has_moisture = false %}
+{% if moisture and moisture.value != nil %}
+  {% assign has_moisture = true %}
+{% endif %}
+
+<div class="pm">
+  <div class="pm-header">
+    <div class="pm-header-left">
+      <div class="pm-emblem" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M32 56V36" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+          <path d="M32 8C19 8 11 18 11 30c0 10 8 18 21 18s21-8 21-18C53 18 45 8 32 8Z" fill="#111"/>
+          <path d="M32 13v29" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M11.5 24h13.5M12 32h11M15.5 39.5h8.5" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M52.5 24H39M52 32H41M48.5 39.5H40" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="pm-titles">
+        <div class="pm-kicker">
+          {% if location %}{{ location }}{% else %}Plant Sensor{% endif %}{% if species %} &middot; {{ species }}{% endif %}
+        </div>
+        <div class="pm-name">{{ name | default: trmnl.plugin_settings.custom_fields_values.plant | default: "Plant Monitor" }}</div>
+      </div>
+    </div>
+
+    <div class="pm-header-right">
+      {% if has_moisture %}
+        {% assign m_state = moisture.state | default: status | default: "Online" %}
+        <span class="pm-pill {% if moisture.tone == 'ok' %}pm-pill-ok{% else %}pm-pill-alert{% endif %}">{{ m_state }}</span>
+      {% else %}
+        <span class="pm-pill pm-pill-ok">{{ status | default: "Waiting" }}</span>
+      {% endif %}
+      <div class="pm-updated">
+        Updated {{ updated_at | default: "--:--" }}{% if battery != nil %} &middot; Bat {{ battery | round: 0 }}%{% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% if has_moisture or temperature or illuminance %}
+    <div class="pm-main">
+      <div class="pm-overview">
+        {% if has_moisture %}
+          {% assign m_val = moisture.value | at_least: 0 | at_most: 100 %}
+          <div class="pm-moisture-card">
+            <div class="pm-card-head">
+              <span class="pm-card-label">{{ moisture.label | default: "Soil Moisture" }}</span>
+              {% if moisture.ideal %}
+                <span class="pm-card-meta">Ideal {{ moisture.ideal.min | round: 0 }}&ndash;{{ moisture.ideal.max | round: 0 }}%</span>
+              {% endif %}
+            </div>
+            <div class="pm-moisture-row">
+              <div class="pm-moisture-value">{{ moisture.value | round: 1 }}<span class="pm-moisture-unit">%</span></div>
+              {% if moisture.state %}
+                <span class="pm-state-chip {% if moisture.tone == 'ok' %}pm-state-ok{% else %}pm-state-alert{% endif %}">{{ moisture.state }}</span>
+              {% endif %}
+            </div>
+            <div class="pm-gauge-wrap">
+              <div class="pm-gauge-track">
+                {% if moisture.ideal %}
+                  {% assign ideal_min = moisture.ideal.min | at_least: 0 | at_most: 100 %}
+                  {% assign ideal_max = moisture.ideal.max | at_least: ideal_min | at_most: 100 %}
+                  {% assign ideal_w = ideal_max | minus: ideal_min %}
+                  <div class="pm-gauge-ideal" style="left:{{ ideal_min }}%; width:{{ ideal_w }}%;"></div>
+                {% endif %}
+                <div class="pm-gauge-fill" style="width:{{ m_val }}%;"></div>
+                <div class="pm-gauge-marker" style="left:{{ m_val }}%;"></div>
+              </div>
+              <div class="pm-gauge-scale">
+                <span class="pm-gauge-left">0%</span>
+                {% if moisture.ideal %}
+                  <span class="pm-gauge-tick" style="left:{{ ideal_min }}%;">{{ ideal_min | round: 0 }}%</span>
+                  <span class="pm-gauge-tick" style="left:{{ ideal_max }}%;">{{ ideal_max | round: 0 }}%</span>
+                {% endif %}
+                <span class="pm-gauge-right">100%</span>
+              </div>
+            </div>
+            {% if daily.size > 0 %}
+              {% assign d_min = 100 %}
+              {% assign d_max = 0 %}
+              {% assign d_has = false %}
+              {% for d in daily %}
+                {% if d.has_data and d.moisture_avg != nil %}
+                  {% assign d_has = true %}
+                  {% if d.moisture_avg < d_min %}{% assign d_min = d.moisture_avg %}{% endif %}
+                  {% if d.moisture_avg > d_max %}{% assign d_max = d.moisture_avg %}{% endif %}
+                {% endif %}
+              {% endfor %}
+              {% if d_has %}
+                <div class="pm-moisture-stats">
+                  <div class="pm-moisture-stat">
+                    <span class="pm-moisture-stat-label">7d Low</span>
+                    <span class="pm-moisture-stat-val">{{ d_min | round: 0 }}%</span>
+                  </div>
+                  <div class="pm-moisture-stat">
+                    <span class="pm-moisture-stat-label">7d High</span>
+                    <span class="pm-moisture-stat-val">{{ d_max | round: 0 }}%</span>
+                  </div>
+                  <div class="pm-moisture-stat">
+                    <span class="pm-moisture-stat-label">Target</span>
+                    <span class="pm-moisture-stat-val">{% if moisture.ideal %}{{ moisture.ideal.min | round: 0 }}&ndash;{{ moisture.ideal.max | round: 0 }}%{% else %}&mdash;{% endif %}</span>
+                  </div>
+                </div>
+              {% endif %}
+            {% endif %}
+          </div>
+        {% endif %}
+
+        <div class="pm-kpi-grid">
+          <div class="pm-kpi-card">
+            <div class="pm-card-head">
+              <span class="pm-card-label">Temperature</span>
+              {% if temperature and temperature.in_range != nil %}
+                <span class="pm-card-meta">{% if temperature.in_range %}OK{% else %}{{ temperature.tone | upcase }}{% endif %}</span>
+              {% endif %}
+            </div>
+            {% if temperature and temperature.value != nil %}
+              <div class="pm-kpi-value">{{ temperature.value | round: 1 }}<span class="pm-kpi-unit">&deg;C</span></div>
+            {% else %}
+              <div class="pm-kpi-value">&mdash;</div>
+            {% endif %}
+            <div class="pm-kpi-sub">
+              {% if temperature and temperature.ideal %}
+                Ideal {{ temperature.ideal.min | round: 0 }}&ndash;{{ temperature.ideal.max | round: 0 }} &deg;C
+              {% else %}
+                Ambient reading
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="pm-kpi-card">
+            <div class="pm-card-head">
+              <span class="pm-card-label">{% if illuminance and illuminance.peak_today != nil %}Peak Light{% else %}Light{% endif %}</span>
+              {% if illuminance and illuminance.peak_today != nil and illuminance.ideal %}
+                <span class="pm-card-meta">{% if illuminance.peak_today >= illuminance.ideal.min and illuminance.peak_today <= illuminance.ideal.max %}OK{% elsif illuminance.peak_today > illuminance.ideal.max %}HIGH{% else %}LOW{% endif %}</span>
+              {% elsif illuminance and illuminance.in_range != nil %}
+                <span class="pm-card-meta">{% if illuminance.in_range %}OK{% else %}{{ illuminance.tone | default: "LOW" | upcase }}{% endif %}</span>
+              {% endif %}
+            </div>
+            {% if illuminance and illuminance.peak_today != nil %}
+              <div class="pm-kpi-value">{{ illuminance.peak_today | round: 0 }}<span class="pm-kpi-unit">lx</span></div>
+              <div class="pm-kpi-sub">
+                Now <strong>{{ illuminance.value | round: 0 }} lx</strong>{% if illuminance.ideal %} &middot; {{ illuminance.ideal.min | round: 0 }}&ndash;{{ illuminance.ideal.max | round: 0 }}{% endif %}
+              </div>
+            {% elsif illuminance and illuminance.value != nil %}
+              <div class="pm-kpi-value">{{ illuminance.value | round: 0 }}<span class="pm-kpi-unit">lx</span></div>
+              <div class="pm-kpi-sub">
+                {% if illuminance.ideal %}Ideal {{ illuminance.ideal.min | round: 0 }}&ndash;{{ illuminance.ideal.max | round: 0 }} lx{% else %}Current reading{% endif %}
+              </div>
+            {% else %}
+              <div class="pm-kpi-value">&mdash;</div>
+              <div class="pm-kpi-sub">No light sensor</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="pm-trends">
+        <div class="pm-section pm-section-chart">
+          <div class="pm-section-head">
+            <span class="pm-card-label">
+              {% if win == "24h" %}24-Hour Moisture{% else %}7-Day Moisture{% endif %}
+            </span>
+            <span class="pm-legend">
+              {% if moisture and moisture.ideal %}
+                <span><span class="pm-legend-band"></span>Ideal {{ moisture.ideal.min | round: 0 }}&ndash;{{ moisture.ideal.max | round: 0 }}%</span>
+              {% endif %}
+            </span>
+          </div>
+
+          <div class="pm-chart-area">
+            <div class="pm-chart-plot">
+              <span class="pm-y-tick" style="bottom:0%;">0%</span>
+              <span class="pm-y-tick" style="bottom:50%;">50%</span>
+              <span class="pm-y-tick" style="bottom:100%;">100%</span>
+              <div class="pm-gridline" style="bottom:25%;"></div>
+              <div class="pm-gridline" style="bottom:50%;"></div>
+              <div class="pm-gridline" style="bottom:75%;"></div>
+              <div class="pm-gridline" style="bottom:100%;"></div>
+
+              {% if moisture and moisture.ideal %}
+                {% assign b_min = moisture.ideal.min | at_least: 0 | at_most: 100 %}
+                {% assign b_max = moisture.ideal.max | at_least: b_min | at_most: 100 %}
+                {% assign b_h = b_max | minus: b_min %}
+                <div class="pm-ideal-band" style="bottom:{{ b_min }}%; height:{{ b_h }}%;"></div>
+              {% endif %}
+
+              {% if win == "24h" and hourly.size > 0 %}
+                <div class="pm-bars pm-bars-24h" style="grid-template-columns: repeat({{ hourly.size }}, minmax(0, 1fr));">
+                  {% for h in hourly %}
+                    <div class="pm-bar-col {% if forloop.last %}pm-bar-today{% endif %}">
+                      {% if h.has_data and h.moisture_avg != nil %}
+                        {% assign hp = h.moisture_avg | at_least: 3 | at_most: 100 %}
+                        <div class="pm-bar" style="height:{{ hp }}%;"></div>
+                      {% else %}
+                        <div class="pm-bar-empty"></div>
+                      {% endif %}
+                    </div>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <div class="pm-bars" style="grid-template-columns: repeat({{ daily.size | at_least: 1 }}, minmax(0, 1fr));">
+                  {% for d in daily %}
+                    {% assign is_out = false %}
+                    {% if d.has_data and d.moisture_avg != nil and moisture and moisture.ideal %}
+                      {% if d.moisture_avg < moisture.ideal.min or d.moisture_avg > moisture.ideal.max %}
+                        {% assign is_out = true %}
+                      {% endif %}
+                    {% endif %}
+                    <div class="pm-bar-col {% if d.is_today %}pm-bar-today{% endif %}{% if is_out %} pm-bar-alert{% endif %}">
+                      {% if d.has_data and d.moisture_avg != nil %}
+                        {% assign dp = d.moisture_avg | at_least: 3 | at_most: 88 %}
+                        <div class="pm-bar-val">{{ d.moisture_avg | round: 0 }}%</div>
+                        <div class="pm-bar" style="height:{{ dp }}%;"></div>
+                      {% else %}
+                        <div class="pm-bar-empty"></div>
+                      {% endif %}
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+
+            {% if win == "24h" and hourly.size > 0 %}
+              <div class="pm-x-labels pm-x-labels-24h" style="grid-template-columns: repeat({{ hourly.size }}, minmax(0, 1fr));">
+                {% for h in hourly %}
+                  {% assign mod4 = forloop.index0 | modulo: 4 %}
+                  <div class="pm-x-label {% if forloop.last %}pm-x-today{% endif %}">
+                    {% if forloop.first or forloop.last or mod4 == 0 %}{{ h.label }}{% else %}&nbsp;{% endif %}
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="pm-x-labels" style="grid-template-columns: repeat({{ daily.size | at_least: 1 }}, minmax(0, 1fr));">
+                {% for d in daily %}
+                  <div class="pm-x-label {% if d.is_today %}pm-x-today{% endif %}">{{ d.label }}</div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if daily.size > 0 %}
+          <div class="pm-section pm-section-daily">
+            <div class="pm-section-head">
+              <span class="pm-card-label">Daily Temp &amp; Peak Light</span>
+              <span class="pm-card-meta">Avg &deg;C &middot; max lx</span>
+            </div>
+            <div class="pm-daily-strip" style="grid-template-columns: repeat({{ daily.size }}, minmax(0, 1fr));">
+              {% for d in daily %}
+                <div class="pm-daily-cell {% if d.is_today %}pm-daily-cell-today{% endif %}">
+                  <div class="pm-daily-day">{{ d.label }}</div>
+                  <div class="pm-daily-temp">{% if d.temp_avg != nil %}{{ d.temp_avg | round: 1 }}&deg;{% else %}&mdash;{% endif %}</div>
+                  <div class="pm-daily-lux">{% if d.illuminance_max != nil %}{{ d.illuminance_max | round: 0 }} lx{% else %}&mdash;{% endif %}</div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="pm-footer">
+      <span>
+        {% if vendor or model %}{{ vendor }} {{ model }}{% else %}Zigbee2MQTT{% endif %}{% if last_seen_local %} &middot; Last reading {{ last_seen_local }}{% if last_seen_ago %} ({{ last_seen_ago }}){% endif %}{% endif %}
+      </span>
+      <span>
+        {% if linkquality != nil %}LQI {{ linkquality | round: 0 }}{% endif %}{% if battery != nil %}{% if linkquality != nil %} &middot; {% endif %}Battery {{ battery | round: 0 }}%{% endif %}
+      </span>
+    </div>
+  {% else %}
+    <div class="pm-empty">
+      <div class="pm-empty-title">No plant readings yet</div>
+      <div class="pm-empty-sub">Check http://host.containers.internal/api/plants/{{ trmnl.plugin_settings.custom_fields_values.plant | default: "monstera" }}</div>
+    </div>
+  {% endif %}
+</div>

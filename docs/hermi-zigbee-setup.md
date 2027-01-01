@@ -120,6 +120,9 @@ Single-plant responses flatten fields at the top level (`name`, `species`,
 ending with `Today`), making them easy to consume directly in TRMNL Liquid
 templates. The dashboard links directly to `/api/plants` from the **Sensors**
 header (`API`) and to `/api/plants/<slug>` from each plant card footer (`JSON`).
+A declarative **Plant Monitor** (`plant-monitor`) TRMNL plugin consuming this
+API lives under `hosts/hermi/trmnl-plugins/plant-monitor/` (see
+[docs/hermi-trmnl-setup.md](./hermi-trmnl-setup.md)).
 
 ## Routine Operations
 

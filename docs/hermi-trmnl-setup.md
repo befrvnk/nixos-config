@@ -74,6 +74,15 @@ config in place while preserving playlist assignments and filled-in custom field
   top countries from the `google_play` object of
   `https://{{ website }}/stats.json` (defaults to `lvma.app`). Adapts
   automatically between portrait and landscape screens.
+- **Plant Monitor (`plant-monitor`):** Stored under
+  `hosts/hermi/trmnl-plugins/plant-monitor/` (with `sample-data.json` stripped
+  from the synced ZIP), polling
+  `http://host.containers.internal/api/plants/{{ plant | url_encode }}?window={{ window }}&tz={{ trmnl.user.time_zone_iana }}`.
+  Displays soil moisture gauge with ideal target band, temperature, daytime peak
+  light, 7-day or 24-hour moisture chart, and daily temperature/peak-light
+  summary. Adapts automatically across Kindle Voyage portrait/landscape, TRMNL X,
+  and TRMNL OG (1-bit). Select **Plant** (`monstera` by default) and **Trend
+  Window** (`7d` or `24h`) in LaraPaper's recipe settings.
 
 To enable automatic syncing, create a Sanctum API token at
 `http://192.168.178.71:4567/settings/api-tokens` and add it to `/var/lib/larapaper/env`
@@ -98,7 +107,8 @@ device-sized screenshots (Ruby Liquid + headless Chromium + ImageMagick) into
 `screenshots/trmnl/`:
 
 ```bash
-trmnl-preview                    # renders lp-weather, mvg-munich, cf-stats, and google-play-stats
+trmnl-preview                    # renders lp-weather, mvg-munich, cf-stats, google-play-stats, and plant-monitor
+trmnl-preview plant-monitor      # renders portrait + landscape from live hermi Plant API (sample-data.json fallback)
 trmnl-preview cf-stats           # renders portrait + landscape from live lvma.app/stats.json (sample-data.json fallback)
 trmnl-preview google-play-stats  # renders portrait + landscape from live lvma.app/stats.json (sample-data.json fallback)
 trmnl-preview lp-weather         # single plugin (~3s)
