@@ -150,14 +150,20 @@ func TestHistoryPeakIlluminanceTodayAndDailyMax(t *testing.T) {
 	now := time.Date(2027, 1, 1, 19, 0, 0, 0, loc)
 	hs := NewHistoryStore("", func() time.Time { return now })
 
-	// Yesterday's higher peak must not leak into today's peak.
+	// Yesterday's higher peak must not leak into today's peak or daytime average.
 	hs.Record(HistorySample{DeviceID: "0x1", Timestamp: now.Add(-26 * time.Hour).Unix(), Illuminance: f64(3200)})
 	hs.Record(HistorySample{DeviceID: "0x1", Timestamp: now.Add(-7 * time.Hour).Unix(), Illuminance: f64(1450)})
+	hs.Record(HistorySample{DeviceID: "0x1", Timestamp: now.Add(-5 * time.Hour).Unix(), Illuminance: f64(550)})
+	// Below daytime threshold (20 lx): must not drag down daytime average.
 	hs.Record(HistorySample{DeviceID: "0x1", Timestamp: now.Add(-30 * time.Minute).Unix(), Illuminance: f64(12)})
 
 	peak := hs.PeakIlluminanceToday("0x1", loc)
 	if peak == nil || *peak != 1450 {
 		t.Fatalf("expected today's peak illuminance 1450, got %v", peak)
+	}
+	dayAvg := hs.DaytimeAvgIlluminanceToday("0x1", loc)
+	if dayAvg == nil || *dayAvg != 1000 {
+		t.Fatalf("expected today's daytime avg illuminance 1000, got %v", dayAvg)
 	}
 
 	daily := hs.DailyBuckets("0x1", 2, loc)
@@ -167,7 +173,42 @@ func TestHistoryPeakIlluminanceTodayAndDailyMax(t *testing.T) {
 	if daily[0].IlluminanceMax == nil || *daily[0].IlluminanceMax != 3200 {
 		t.Fatalf("expected yesterday illuminance_max 3200, got %+v", daily[0])
 	}
+	if daily[0].IlluminanceDaytimeAvg == nil || *daily[0].IlluminanceDaytimeAvg != 3200 {
+		t.Fatalf("expected yesterday illuminance_daytime_avg 3200, got %+v", daily[0])
+	}
 	if daily[1].IlluminanceMax == nil || *daily[1].IlluminanceMax != 1450 {
 		t.Fatalf("expected today illuminance_max 1450, got %+v", daily[1])
+	}
+	if daily[1].IlluminanceDaytimeAvg == nil || *daily[1].IlluminanceDaytimeAvg != 1000 {
+		t.Fatalf("expected today illuminance_daytime_avg 1000, got %+v", daily[1])
+	}
+
+	// Dark-only day should have nil daytime average while still reporting peak.
+	hs.Record(HistorySample{DeviceID: "0xdark", Timestamp: now.Add(-15 * time.Minute).Unix(), Illuminance: f64(10)})
+	if got := hs.DaytimeAvgIlluminanceToday("0xdark", loc); got != nil {
+		t.Fatalf("expected nil daytime avg for dark-only day, got %v", *got)
+	}
+	darkDaily := hs.DailyBuckets("0xdark", 1, loc)
+	if darkDaily[0].IlluminanceDaytimeAvg != nil {
+		t.Fatalf("expected nil daily daytime avg for dark-only day, got %+v", darkDaily[0])
+	}
+	if darkDaily[0].IlluminanceMax == nil || *darkDaily[0].IlluminanceMax != 10 {
+		t.Fatalf("expected daily peak 10 for dark-only day, got %+v", darkDaily[0])
+	}
+
+	light7 := hs.DaytimeLightSeries("0x1", 7, "7d", loc)
+	if light7 == nil || light7.SpanLabel != "7d" || len(light7.Points) != 2 {
+		t.Fatalf("expected 2 daily daytime points for 0x1, got %+v", light7)
+	}
+	if light7.Points[0].Value != 3200 || light7.Points[1].Value != 1000 || light7.Min != 1000 || light7.Max != 3200 {
+		t.Fatalf("unexpected daytime light series: %+v", light7)
+	}
+	if light7.Points[1].Timestamp > now.Unix() {
+		t.Fatalf("expected today point timestamp clamped to <= now (%d), got %d", now.Unix(), light7.Points[1].Timestamp)
+	}
+
+	darkSeries := hs.DaytimeLightSeries("0xdark", 7, "7d", loc)
+	if darkSeries == nil || len(darkSeries.Points) != 1 || darkSeries.Points[0].Value != 10 {
+		t.Fatalf("expected dark-only fallback series with raw 10 lx point, got %+v", darkSeries)
 	}
 }

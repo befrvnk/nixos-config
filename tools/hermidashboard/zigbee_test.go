@@ -122,6 +122,9 @@ func TestSensorStorePlantMappingAndRanges(t *testing.T) {
 	if s.DisplayName != "Monstera" || s.Slug != "monstera" || s.Plant == nil || s.Plant.Location != "Living Room" || s.Plant.Species != "Monstera deliciosa" || s.Plant.Image != "monstera" {
 		t.Fatalf("unexpected plant mapping: %+v", s)
 	}
+	if s.DaytimeAvgIlluminanceToday == nil || *s.DaytimeAvgIlluminanceToday != 24 || s.DaytimeLightTone != "" {
+		t.Fatalf("expected daytime avg illuminance 24 (neutral), got avg=%v tone=%q", s.DaytimeAvgIlluminanceToday, s.DaytimeLightTone)
+	}
 	if s.PeakIlluminanceToday == nil || *s.PeakIlluminanceToday != 24 || s.PeakLightTone != "" {
 		t.Fatalf("expected peak illuminance 24 (neutral), got peak=%v tone=%q", s.PeakIlluminanceToday, s.PeakLightTone)
 	}
@@ -130,6 +133,9 @@ func TestSensorStorePlantMappingAndRanges(t *testing.T) {
 	}
 	if s.MoistureTrends.D7 == nil || s.MoistureTrends.D7.SpanLabel != "7d" || s.MoistureTrends.D30 == nil || s.MoistureTrends.D30.SpanLabel != "30d" {
 		t.Fatalf("expected 7d and 30d moisture trend windows, got %+v", s.MoistureTrends)
+	}
+	if s.LightHistory == nil || s.LightTrends == nil || s.LightTrends.H24 == nil || s.LightTrends.D7 == nil || s.LightTrends.D30 == nil {
+		t.Fatalf("expected 24h/7d/30d light trend windows and light history, got hist=%+v trends=%+v", s.LightHistory, s.LightTrends)
 	}
 	if s.MoistureTone != "crit" || s.MoistureState != "Too dry" {
 		t.Fatalf("expected crit/Too dry at 0%%, got tone=%q state=%q", s.MoistureTone, s.MoistureState)
@@ -147,6 +153,9 @@ func TestSensorStorePlantMappingAndRanges(t *testing.T) {
 	}
 	if s.TempTone != "warn" || s.LightTone != "warn" {
 		t.Fatalf("expected temp warn and high light warn, got temp=%q light=%q", s.TempTone, s.LightTone)
+	}
+	if s.DaytimeAvgIlluminanceToday == nil || *s.DaytimeAvgIlluminanceToday != 3012 || s.DaytimeLightTone != "ok" {
+		t.Fatalf("expected daytime avg illuminance 3012 (ok), got avg=%v tone=%q", s.DaytimeAvgIlluminanceToday, s.DaytimeLightTone)
 	}
 
 	// Test overwatered critical state and extreme cold.

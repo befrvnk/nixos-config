@@ -78,9 +78,9 @@ config in place while preserving playlist assignments and filled-in custom field
   `hosts/hermi/trmnl-plugins/plant-monitor/` (with `sample-data.json` stripped
   from the synced ZIP), polling
   `http://host.containers.internal/api/plants/{{ plant | url_encode }}?window={{ window }}&tz={{ trmnl.user.time_zone_iana }}`.
-  Displays soil moisture gauge with ideal target band, temperature, daytime peak
-  light, 7-day or 24-hour moisture chart, and daily temperature/peak-light
-  summary. Adapts automatically across Kindle Voyage portrait/landscape, TRMNL X,
+  Displays soil moisture gauge with ideal target band, temperature, daytime
+  average light (samples `>= 20 lx`, with current and peak context), 7-day or
+  24-hour moisture chart, and daily temperature/daytime-average-light summary. Adapts automatically across Kindle Voyage portrait/landscape, TRMNL X,
   and TRMNL OG (1-bit). Select **Plant** (`monstera` by default) and **Trend
   Window** (`7d` or `24h`) in LaraPaper's recipe settings.
 

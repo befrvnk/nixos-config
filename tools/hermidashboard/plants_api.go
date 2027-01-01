@@ -14,10 +14,12 @@ type PlantAPIMetric struct {
 	Unit      string       `json:"unit"`
 	Tone      string       `json:"tone,omitempty"`
 	State     string       `json:"state,omitempty"`
-	Hint      string       `json:"hint,omitempty"`
-	PeakToday *float64     `json:"peak_today,omitempty"`
-	PeakTone  string       `json:"peak_tone,omitempty"`
-	InRange   *bool        `json:"in_range,omitempty"`
+	Hint            string       `json:"hint,omitempty"`
+	DaytimeAvgToday *float64     `json:"daytime_avg_today,omitempty"`
+	DaytimeAvgTone  string       `json:"daytime_avg_tone,omitempty"`
+	PeakToday       *float64     `json:"peak_today,omitempty"`
+	PeakTone        string       `json:"peak_tone,omitempty"`
+	InRange         *bool        `json:"in_range,omitempty"`
 	Ideal     *MetricRange `json:"ideal,omitempty"`
 }
 
@@ -26,6 +28,7 @@ type PlantAPITrends struct {
 	Window      string         `json:"window"`
 	Moisture    *SeriesSummary `json:"moisture,omitempty"`
 	Temperature *SeriesSummary `json:"temperature,omitempty"`
+	Illuminance *SeriesSummary `json:"illuminance,omitempty"`
 }
 
 // PlantAPIRecord is the TRMNL/Liquid-friendly JSON representation of a single plant sensor.
@@ -230,6 +233,7 @@ func (s *Server) buildPlantAPIRecord(ss SensorStatus, requestedWindow string, lo
 			Window:      effWindow,
 			Moisture:    selectTrendWindow(ss.MoistureTrends, effWindow),
 			Temperature: selectTrendWindow(ss.TempTrends, effWindow),
+			Illuminance: selectTrendWindow(ss.LightTrends, effWindow),
 		},
 	}
 
@@ -279,16 +283,19 @@ func (s *Server) buildPlantAPIRecord(ss SensorStatus, requestedWindow string, lo
 				lastSeen = parsed
 			}
 		}
+		dayAvg := daytimeAvgIlluminanceForDay(s.history, ss.ID, ss.Illuminance, lastSeen, s.cfg.Now(), loc)
 		peak := peakIlluminanceForDay(s.history, ss.ID, ss.Illuminance, lastSeen, s.cfg.Now(), loc)
 		rec.Illuminance = &PlantAPIMetric{
-			Value:     *ss.Illuminance,
-			Unit:      "lx",
-			Tone:      ss.LightTone,
-			Hint:      lightHint(ss),
-			PeakToday: peak,
-			PeakTone:  evalLightTone(peak, lRange),
-			InRange:   metricInRange(*ss.Illuminance, lRange),
-			Ideal:     lRange,
+			Value:           *ss.Illuminance,
+			Unit:            "lx",
+			Tone:            ss.LightTone,
+			Hint:            lightHint(ss),
+			DaytimeAvgToday: dayAvg,
+			DaytimeAvgTone:  evalLightTone(dayAvg, lRange),
+			PeakToday:       peak,
+			PeakTone:        evalLightTone(peak, lRange),
+			InRange:         metricInRange(*ss.Illuminance, lRange),
+			Ideal:           lRange,
 		}
 	}
 	if ss.SoilMoisture != nil && ss.Humidity != nil {

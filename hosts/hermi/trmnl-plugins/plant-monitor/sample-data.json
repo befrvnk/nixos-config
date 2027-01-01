@@ -47,6 +47,8 @@
     "unit": "lx",
     "tone": "ok",
     "hint": "Bright indirect",
+    "daytime_avg_today": 807,
+    "daytime_avg_tone": "ok",
     "peak_today": 1680,
     "peak_tone": "ok",
     "in_range": true,
@@ -80,12 +82,12 @@
     { "hour": "2027-01-01T11:00:00+01:00", "label": "11h", "has_data": true, "samples": 2, "moisture_avg": 46.5, "temp_avg": 22.8, "illuminance_avg": 840 }
   ],
   "daily": [
-    { "date": "2026-12-26", "label": "Sat", "is_today": false, "has_data": true, "samples": 48, "moisture_avg": 34.2, "moisture_min": 31.8, "moisture_max": 36.0, "temp_avg": 21.5, "temp_min": 19.6, "temp_max": 23.2, "illuminance_max": 1240 },
-    { "date": "2026-12-27", "label": "Sun", "is_today": false, "has_data": true, "samples": 48, "moisture_avg": 64.0, "moisture_min": 31.0, "moisture_max": 72.0, "temp_avg": 22.1, "temp_min": 19.9, "temp_max": 24.0, "illuminance_max": 1890 },
-    { "date": "2026-12-28", "label": "Mon", "is_today": false, "has_data": true, "samples": 48, "moisture_avg": 59.8, "moisture_min": 57.5, "moisture_max": 62.0, "temp_avg": 21.9, "temp_min": 19.5, "temp_max": 23.6, "illuminance_max": 1520 },
-    { "date": "2026-12-29", "label": "Tue", "is_today": false, "has_data": true, "samples": 48, "moisture_avg": 56.1, "moisture_min": 54.0, "moisture_max": 58.0, "temp_avg": 22.0, "temp_min": 19.7, "temp_max": 23.8, "illuminance_max": 980 },
-    { "date": "2026-12-30", "label": "Wed", "is_today": false, "has_data": true, "samples": 48, "moisture_avg": 52.8, "moisture_min": 50.9, "moisture_max": 54.5, "temp_avg": 22.3, "temp_min": 20.0, "temp_max": 24.1, "illuminance_max": 1410 },
-    { "date": "2026-12-31", "label": "Thu", "is_today": false, "has_data": true, "samples": 48, "moisture_avg": 49.6, "moisture_min": 47.4, "moisture_max": 51.2, "temp_avg": 21.8, "temp_min": 19.6, "temp_max": 23.5, "illuminance_max": 1610 },
-    { "date": "2027-01-01", "label": "Today", "is_today": true, "has_data": true, "samples": 24, "moisture_avg": 46.5, "moisture_min": 46.2, "moisture_max": 48.3, "temp_avg": 22.4, "temp_min": 19.5, "temp_max": 22.8, "illuminance_max": 1680 }
+    { "date": "2026-12-26", "label": "Sat", "is_today": false, "has_data": true, "samples": 48, "moisture_avg": 34.2, "moisture_min": 31.8, "moisture_max": 36.0, "temp_avg": 21.5, "temp_min": 19.6, "temp_max": 23.2, "illuminance_daytime_avg": 640, "illuminance_max": 1240 },
+    { "date": "2026-12-27", "label": "Sun", "is_today": false, "has_data": true, "samples": 48, "moisture_avg": 64.0, "moisture_min": 31.0, "moisture_max": 72.0, "temp_avg": 22.1, "temp_min": 19.9, "temp_max": 24.0, "illuminance_daytime_avg": 980, "illuminance_max": 1890 },
+    { "date": "2026-12-28", "label": "Mon", "is_today": false, "has_data": true, "samples": 48, "moisture_avg": 59.8, "moisture_min": 57.5, "moisture_max": 62.0, "temp_avg": 21.9, "temp_min": 19.5, "temp_max": 23.6, "illuminance_daytime_avg": 810, "illuminance_max": 1520 },
+    { "date": "2026-12-29", "label": "Tue", "is_today": false, "has_data": true, "samples": 48, "moisture_avg": 56.1, "moisture_min": 54.0, "moisture_max": 58.0, "temp_avg": 22.0, "temp_min": 19.7, "temp_max": 23.8, "illuminance_daytime_avg": 520, "illuminance_max": 980 },
+    { "date": "2026-12-30", "label": "Wed", "is_today": false, "has_data": true, "samples": 48, "moisture_avg": 52.8, "moisture_min": 50.9, "moisture_max": 54.5, "temp_avg": 22.3, "temp_min": 20.0, "temp_max": 24.1, "illuminance_daytime_avg": 740, "illuminance_max": 1410 },
+    { "date": "2026-12-31", "label": "Thu", "is_today": false, "has_data": true, "samples": 48, "moisture_avg": 49.6, "moisture_min": 47.4, "moisture_max": 51.2, "temp_avg": 21.8, "temp_min": 19.6, "temp_max": 23.5, "illuminance_daytime_avg": 860, "illuminance_max": 1610 },
+    { "date": "2027-01-01", "label": "Today", "is_today": true, "has_data": true, "samples": 24, "moisture_avg": 46.5, "moisture_min": 46.2, "moisture_max": 48.3, "temp_avg": 22.4, "temp_min": 19.5, "temp_max": 22.8, "illuminance_daytime_avg": 807, "illuminance_max": 1680 }
   ]
 }

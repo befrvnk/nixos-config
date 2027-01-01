@@ -57,7 +57,8 @@ func buildChartView(series *SeriesSummary, ideal *MetricRange, mode string) *Cha
 
 	var yMin, yMax float64
 	ticks := make([]ChartTick, 0, 5)
-	if mode == "moisture" {
+	switch mode {
+	case "moisture":
 		yMin, yMax = 0, 100
 		for _, v := range []float64{0, 25, 50, 75, 100} {
 			ticks = append(ticks, ChartTick{
@@ -65,7 +66,35 @@ func buildChartView(series *SeriesSummary, ideal *MetricRange, mode string) *Cha
 				Label: fmt.Sprintf("%.0f%%", v),
 			})
 		}
-	} else {
+	case "light":
+		yMin = 0
+		maxRef := series.Max
+		if ideal != nil && ideal.Max > maxRef {
+			maxRef = ideal.Max
+		}
+		maxRef *= 1.1
+		if maxRef < 1000 {
+			maxRef = 1000
+		}
+		step := 0.0
+		for _, cand := range []float64{50, 100, 250, 500, 1000, 1500, 2000, 2500, 5000, 10000, 25000} {
+			if cand*4 >= maxRef {
+				step = cand
+				break
+			}
+		}
+		if step == 0 {
+			step = math.Ceil(maxRef/4/10000) * 10000
+		}
+		yMax = step * 4
+		for i := 0; i <= 4; i++ {
+			v := float64(i) * step
+			ticks = append(ticks, ChartTick{
+				Y:     fmt1(chartMapY(v, yMin, yMax)),
+				Label: formatLuxTick(v),
+			})
+		}
+	default:
 		yMin, yMax = 14, 30
 		if ideal != nil {
 			yMin = ideal.Min - 4
@@ -108,10 +137,14 @@ func buildChartView(series *SeriesSummary, ideal *MetricRange, mode string) *Cha
 		XRight:     xRight,
 		SpanLabel:  series.SpanLabel,
 	}
-	if mode == "moisture" {
+	switch mode {
+	case "moisture":
 		cv.MinLabel = fmt.Sprintf("%.1f%%", series.Min)
 		cv.MaxLabel = fmt.Sprintf("%.1f%%", series.Max)
-	} else {
+	case "light":
+		cv.MinLabel = fmt.Sprintf("%.0f lx", series.Min)
+		cv.MaxLabel = fmt.Sprintf("%.0f lx", series.Max)
+	default:
 		cv.MinLabel = fmt.Sprintf("%.1f °C", series.Min)
 		cv.MaxLabel = fmt.Sprintf("%.1f °C", series.Max)
 	}
@@ -200,6 +233,16 @@ func clampVal(v, lo, hi float64) float64 {
 		return hi
 	}
 	return v
+}
+
+func formatLuxTick(v float64) string {
+	if v >= 1000 {
+		if math.Mod(v, 1000) == 0 {
+			return fmt.Sprintf("%.0fk", v/1000)
+		}
+		return fmt.Sprintf("%.1fk", v/1000)
+	}
+	return fmt.Sprintf("%.0f", v)
 }
 
 func fmt1(v float64) string {

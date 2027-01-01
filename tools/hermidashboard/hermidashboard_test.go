@@ -302,8 +302,11 @@ func TestHandlers(t *testing.T) {
 	if !strings.Contains(body, "41.5%") || !strings.Contains(body, "Ideal 30–60%") || !strings.Contains(body, "bar-target") || !strings.Contains(body, "trend-svg") || !strings.Contains(body, "chart-ideal") || !strings.Contains(body, "window-tabs") || !strings.Contains(body, `/api/plants/images/monstera`) {
 		t.Fatalf("expected rendered plant sensor card, image, target bands, window tabs, and trend chart in HTML, got:\n%s", body)
 	}
-	if !strings.Contains(body, `href="/api/plants"`) || !strings.Contains(body, `href="/api/plants/monstera"`) || !strings.Contains(body, "Peak today: 800 lx") {
-		t.Fatalf("expected API links and daytime peak light in HTML, got:\n%s", body)
+	if !strings.Contains(body, `href="/api/plants"`) || !strings.Contains(body, `href="/api/plants/monstera"`) || !strings.Contains(body, "Day avg: 800 lx") || !strings.Contains(body, "Peak 800 lx") {
+		t.Fatalf("expected API links and daytime average light in HTML, got:\n%s", body)
+	}
+	if !strings.Contains(body, "Light · 24h") || !strings.Contains(body, `aria-label="Light 24h trend"`) {
+		t.Fatalf("expected Light 24h trend chart in HTML, got:\n%s", body)
 	}
 
 	// Embedded plant image endpoint

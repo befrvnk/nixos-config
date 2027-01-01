@@ -39,10 +39,14 @@ func TestPlantsAPIEndpoints(t *testing.T) {
 		{"ieee_address":"0xa4c13813c7c1e284","friendly_name":"0xa4c13813c7c1e284","type":"EndDevice","disabled":false,"definition":{"model":"HZ-SL10","vendor":"Haozee"}}
 	]`))
 
-	// Two readings across two days to populate both hourly and daily buckets.
+	// Readings across two days, including a dark (< 20 lx) sample today that must not skew daytime avg.
 	day1 := now.Add(-26 * time.Hour).Format(time.RFC3339)
+	todayDark := now.Add(-6 * time.Hour).Format(time.RFC3339)
+	todayBright := now.Add(-3 * time.Hour).Format(time.RFC3339)
 	today := now.Add(-15 * time.Minute).Format(time.RFC3339)
 	srv.sensors.HandleMessage("zigbee2mqtt/0xa4c13813c7c1e284", []byte(`{"soil_moisture":55,"temperature":22.4,"illuminance":900,"battery":100,"linkquality":88,"last_seen":"`+day1+`"}`))
+	srv.sensors.HandleMessage("zigbee2mqtt/0xa4c13813c7c1e284", []byte(`{"soil_moisture":48,"temperature":20.5,"illuminance":5,"battery":100,"linkquality":90,"last_seen":"`+todayDark+`"}`))
+	srv.sensors.HandleMessage("zigbee2mqtt/0xa4c13813c7c1e284", []byte(`{"soil_moisture":48,"temperature":22.1,"illuminance":1050,"battery":100,"linkquality":91,"last_seen":"`+todayBright+`"}`))
 	srv.sensors.HandleMessage("zigbee2mqtt/0xa4c13813c7c1e284", []byte(`{"soil_moisture":48,"temperature":23.1,"illuminance":750,"battery":100,"linkquality":92,"last_seen":"`+today+`"}`))
 
 	handler := srv.Handler()
@@ -77,8 +81,11 @@ func TestPlantsAPIEndpoints(t *testing.T) {
 	if p.Illuminance == nil || p.Illuminance.Hint != "Bright indirect" || p.Illuminance.InRange == nil || !*p.Illuminance.InRange {
 		t.Fatalf("unexpected illuminance metric: %+v", p.Illuminance)
 	}
-	if p.Illuminance.PeakToday == nil || *p.Illuminance.PeakToday != 750 || p.Illuminance.PeakTone != "ok" {
-		t.Fatalf("expected illuminance peak_today=750 ok, got %+v", p.Illuminance)
+	if p.Illuminance.DaytimeAvgToday == nil || *p.Illuminance.DaytimeAvgToday != 900 || p.Illuminance.DaytimeAvgTone != "ok" {
+		t.Fatalf("expected illuminance daytime_avg_today=900 ok, got %+v", p.Illuminance)
+	}
+	if p.Illuminance.PeakToday == nil || *p.Illuminance.PeakToday != 1050 || p.Illuminance.PeakTone != "ok" {
+		t.Fatalf("expected illuminance peak_today=1050 ok, got %+v", p.Illuminance)
 	}
 	if len(p.Hourly) != 24 || len(p.Daily) != 7 || !p.Daily[len(p.Daily)-1].IsToday || p.Daily[len(p.Daily)-1].Label != "Today" {
 		t.Fatalf("unexpected buckets: hourly=%d daily=%d last=%+v", len(p.Hourly), len(p.Daily), p.Daily[len(p.Daily)-1])
@@ -86,8 +93,11 @@ func TestPlantsAPIEndpoints(t *testing.T) {
 	if !p.Daily[len(p.Daily)-1].HasData || p.Daily[len(p.Daily)-1].MoistureAvg == nil || *p.Daily[len(p.Daily)-1].MoistureAvg != 48 {
 		t.Fatalf("expected today bucket moisture_avg=48, got %+v", p.Daily[len(p.Daily)-1])
 	}
-	if p.Daily[len(p.Daily)-1].IlluminanceMax == nil || *p.Daily[len(p.Daily)-1].IlluminanceMax != 750 {
-		t.Fatalf("expected today bucket illuminance_max=750, got %+v", p.Daily[len(p.Daily)-1])
+	if p.Daily[len(p.Daily)-1].IlluminanceDaytimeAvg == nil || *p.Daily[len(p.Daily)-1].IlluminanceDaytimeAvg != 900 {
+		t.Fatalf("expected today bucket illuminance_daytime_avg=900, got %+v", p.Daily[len(p.Daily)-1])
+	}
+	if p.Daily[len(p.Daily)-1].IlluminanceMax == nil || *p.Daily[len(p.Daily)-1].IlluminanceMax != 1050 {
+		t.Fatalf("expected today bucket illuminance_max=1050, got %+v", p.Daily[len(p.Daily)-1])
 	}
 
 	// GET /api/plants/monstera?window=30d (slug lookup + 30 daily buckets)
@@ -103,8 +113,11 @@ func TestPlantsAPIEndpoints(t *testing.T) {
 	if single.Window != "30d" || single.Trends.Window != "30d" || len(single.Daily) != 30 {
 		t.Fatalf("unexpected 30d single plant response: window=%q daily=%d", single.Window, len(single.Daily))
 	}
-	if single.Trends.Moisture == nil || single.Trends.Moisture.SpanLabel != "30d" || len(single.Trends.Moisture.Points) != 2 {
+	if single.Trends.Moisture == nil || single.Trends.Moisture.SpanLabel != "30d" || len(single.Trends.Moisture.Points) != 4 {
 		t.Fatalf("unexpected 30d moisture trend: %+v", single.Trends.Moisture)
+	}
+	if single.Trends.Illuminance == nil || single.Trends.Illuminance.SpanLabel != "30d" || len(single.Trends.Illuminance.Points) != 2 {
+		t.Fatalf("unexpected 30d illuminance trend: %+v", single.Trends.Illuminance)
 	}
 
 	// GET /api/plants/<ieee>

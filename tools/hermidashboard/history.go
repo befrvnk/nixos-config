@@ -20,6 +20,7 @@ const (
 	trendPoints24h         = 96
 	trendPoints7d          = 84
 	trendPoints30d         = 90
+	daytimeLuxThreshold    = 20.0
 )
 
 // HistorySample stores a single throttled sensor observation in JSONL format.
@@ -437,10 +438,11 @@ type PlantDailyBucket struct {
 	MoistureAvg *float64 `json:"moisture_avg,omitempty"`
 	MoistureMin *float64 `json:"moisture_min,omitempty"`
 	MoistureMax *float64 `json:"moisture_max,omitempty"`
-	TempAvg        *float64 `json:"temp_avg,omitempty"`
-	TempMin        *float64 `json:"temp_min,omitempty"`
-	TempMax        *float64 `json:"temp_max,omitempty"`
-	IlluminanceMax *float64 `json:"illuminance_max,omitempty"`
+	TempAvg               *float64 `json:"temp_avg,omitempty"`
+	TempMin               *float64 `json:"temp_min,omitempty"`
+	TempMax               *float64 `json:"temp_max,omitempty"`
+	IlluminanceDaytimeAvg *float64 `json:"illuminance_daytime_avg,omitempty"`
+	IlluminanceMax        *float64 `json:"illuminance_max,omitempty"`
 }
 
 // HourlyBuckets returns the trailing hours of aggregated sensor readings in loc.
@@ -563,6 +565,8 @@ func (hs *HistoryStore) DailyBuckets(deviceID string, days int, loc *time.Locati
 		tMin      float64
 		tMax      float64
 		tCnt      int
+		lDaySum   float64
+		lDayCnt   int
 		lMax      float64
 		lHas      bool
 	}
@@ -625,6 +629,10 @@ func (hs *HistoryStore) DailyBuckets(deviceID string, days int, loc *time.Locati
 				}
 				if s.Illuminance != nil && !math.IsNaN(*s.Illuminance) && !math.IsInf(*s.Illuminance, 0) {
 					v := *s.Illuminance
+					if v >= daytimeLuxThreshold {
+						aggs[i].lDaySum += v
+						aggs[i].lDayCnt++
+					}
 					if !aggs[i].lHas || v > aggs[i].lMax {
 						aggs[i].lMax = v
 						aggs[i].lHas = true
@@ -657,6 +665,10 @@ func (hs *HistoryStore) DailyBuckets(deviceID string, days int, loc *time.Locati
 			out[i].TempAvg = &avg
 			out[i].TempMin = &minV
 			out[i].TempMax = &maxV
+		}
+		if aggs[i].lDayCnt > 0 {
+			avgL := round1(aggs[i].lDaySum / float64(aggs[i].lDayCnt))
+			out[i].IlluminanceDaytimeAvg = &avgL
 		}
 		if aggs[i].lHas {
 			maxL := round1(aggs[i].lMax)
@@ -701,4 +713,105 @@ func (hs *HistoryStore) PeakIlluminanceToday(deviceID string, loc *time.Location
 	}
 	v := round1(maxVal)
 	return &v
+}
+
+// DaytimeAvgIlluminanceToday returns the mean illuminance of today's daytime samples (>= 20 lx) in loc.
+func (hs *HistoryStore) DaytimeAvgIlluminanceToday(deviceID string, loc *time.Location) *float64 {
+	if loc == nil {
+		loc = time.Local
+	}
+	nowLocal := hs.now().In(loc)
+	dayStart := time.Date(nowLocal.Year(), nowLocal.Month(), nowLocal.Day(), 0, 0, 0, 0, loc)
+	dayEnd := dayStart.AddDate(0, 0, 1)
+	startUnix := dayStart.Unix()
+	endUnix := dayEnd.Unix()
+
+	hs.mu.Lock()
+	raw := hs.samples[deviceID]
+	var sum float64
+	count := 0
+	for _, s := range raw {
+		if s.Timestamp < startUnix || s.Timestamp >= endUnix || s.Illuminance == nil {
+			continue
+		}
+		v := *s.Illuminance
+		if math.IsNaN(v) || math.IsInf(v, 0) || v < daytimeLuxThreshold {
+			continue
+		}
+		sum += v
+		count++
+	}
+	hs.mu.Unlock()
+
+	if count == 0 {
+		return nil
+	}
+	v := round1(sum / float64(count))
+	return &v
+}
+
+// DaytimeLightSeries returns a daily trend series of daytime average illuminance (>= 20 lx)
+// over the trailing days in loc, falling back to raw illuminance samples when no daytime readings exist.
+func (hs *HistoryStore) DaytimeLightSeries(deviceID string, days int, spanLabel string, loc *time.Location) *SeriesSummary {
+	if days <= 0 {
+		days = 7
+	}
+	if loc == nil {
+		loc = time.Local
+	}
+
+	now := hs.now()
+	winEnd := now.Unix()
+	winStart := now.Add(-time.Duration(days) * 24 * time.Hour).Unix()
+	buckets := hs.DailyBuckets(deviceID, days, loc)
+
+	nowLocal := now.In(loc)
+	todayStart := time.Date(nowLocal.Year(), nowLocal.Month(), nowLocal.Day(), 0, 0, 0, 0, loc)
+	startDay := todayStart.AddDate(0, 0, -(days - 1))
+
+	var pts []SparkPoint
+	for i, b := range buckets {
+		if b.IlluminanceDaytimeAvg == nil {
+			continue
+		}
+		ts := startDay.AddDate(0, 0, i).Add(12 * time.Hour).Unix()
+		if ts < winStart {
+			ts = winStart
+		}
+		if ts > winEnd {
+			ts = winEnd
+		}
+		pts = append(pts, SparkPoint{
+			Timestamp: ts,
+			Value:     round1(*b.IlluminanceDaytimeAvg),
+		})
+	}
+
+	if len(pts) == 0 {
+		maxPts := trendPoints7d
+		if days >= 30 {
+			maxPts = trendPoints30d
+		}
+		return hs.SeriesWindow(deviceID, time.Duration(days)*24*time.Hour, spanLabel, func(s HistorySample) *float64 { return s.Illuminance }, maxPts)
+	}
+
+	minVal := pts[0].Value
+	maxVal := pts[0].Value
+	for _, p := range pts[1:] {
+		if p.Value < minVal {
+			minVal = p.Value
+		}
+		if p.Value > maxVal {
+			maxVal = p.Value
+		}
+	}
+
+	return &SeriesSummary{
+		Points:      pts,
+		Min:         round1(minVal),
+		Max:         round1(maxVal),
+		SpanLabel:   spanLabel,
+		WindowStart: winStart,
+		WindowEnd:   winEnd,
+	}
 }

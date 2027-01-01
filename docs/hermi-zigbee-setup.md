@@ -64,7 +64,9 @@ plants = {
 
 The dashboard shows the plant card with optional embedded image (`assets/<image>.jpg`),
 location, species, ideal range labels, a shaded target band on the soil moisture bar,
-and `24h` / `7d` / `30d` trend charts with Y-axis scales and ideal range shading.
+and `24h` / `7d` / `30d` trend charts (Moisture, Temperature, and Light — using
+a continuous curve on `24h` and daily daytime averages `>= 20 lx` on `7d`/`30d`)
+with Y-axis scales and ideal range shading.
 Moisture and temperature values are colored relative to those ranges; below-range
 illuminance stays neutral so nighttime darkness does not appear as a fault.
 
@@ -115,8 +117,9 @@ Query parameters:
 Single-plant responses flatten fields at the top level (`name`, `species`,
 `location`, `image_url`, `status`, `last_seen_local`, `battery`,
 `moisture.{value,state,tone,in_range,ideal}`, `temperature`,
-`illuminance.{value,hint,peak_today,peak_tone,in_range,ideal}`, `trends`,
-24 `hourly` buckets, and 7 or 30 `daily` buckets including `illuminance_max`
+`illuminance.{value,hint,daytime_avg_today,daytime_avg_tone,peak_today,peak_tone,in_range,ideal}`,
+`trends`, 24 `hourly` buckets, and 7 or 30 `daily` buckets including
+`illuminance_daytime_avg` (mean of readings `>= 20 lx`) and `illuminance_max`
 ending with `Today`), making them easy to consume directly in TRMNL Liquid
 templates. The dashboard links directly to `/api/plants` from the **Sensors**
 header (`API`) and to `/api/plants/<slug>` from each plant card footer (`JSON`).

@@ -48,11 +48,13 @@ type SensorStatus struct {
 	Humidity             *float64       `json:"humidity,omitempty"`
 	Temperature          *float64       `json:"temperature,omitempty"`
 	TempTone             string         `json:"temp_tone,omitempty"`
-	Illuminance          *float64       `json:"illuminance,omitempty"`
-	LightTone            string         `json:"light_tone,omitempty"`
-	PeakIlluminanceToday *float64       `json:"peak_illuminance_today,omitempty"`
-	PeakLightTone        string         `json:"peak_light_tone,omitempty"`
-	Conductivity         *float64       `json:"conductivity,omitempty"`
+	Illuminance                *float64       `json:"illuminance,omitempty"`
+	LightTone                  string         `json:"light_tone,omitempty"`
+	DaytimeAvgIlluminanceToday *float64       `json:"daytime_avg_illuminance_today,omitempty"`
+	DaytimeLightTone           string         `json:"daytime_light_tone,omitempty"`
+	PeakIlluminanceToday       *float64       `json:"peak_illuminance_today,omitempty"`
+	PeakLightTone              string         `json:"peak_light_tone,omitempty"`
+	Conductivity               *float64       `json:"conductivity,omitempty"`
 	Battery         *float64       `json:"battery,omitempty"`
 	BatteryLow      *bool          `json:"battery_low,omitempty"`
 	Voltage         *float64       `json:"voltage,omitempty"`
@@ -62,8 +64,10 @@ type SensorStatus struct {
 	DefaultWindow   string         `json:"default_window,omitempty"`
 	MoistureHistory *SeriesSummary `json:"moisture_history,omitempty"`
 	TempHistory     *SeriesSummary `json:"temp_history,omitempty"`
+	LightHistory    *SeriesSummary `json:"light_history,omitempty"`
 	MoistureTrends  *TrendWindows  `json:"moisture_trends,omitempty"`
 	TempTrends      *TrendWindows  `json:"temp_trends,omitempty"`
+	LightTrends     *TrendWindows  `json:"light_trends,omitempty"`
 }
 
 type sensorRecord struct {
@@ -453,6 +457,9 @@ func (st *SensorStore) Snapshot() (ZigbeeStatus, []SensorStatus) {
 		}
 		ss.TempTone = evalTempTone(rec.temperature, tempRange)
 		ss.LightTone = evalLightTone(rec.illuminance, lightRange)
+		dayAvgLux := daytimeAvgIlluminanceForDay(st.history, rec.id, rec.illuminance, rec.lastSeen, now, time.Local)
+		ss.DaytimeAvgIlluminanceToday = dayAvgLux
+		ss.DaytimeLightTone = evalLightTone(dayAvgLux, lightRange)
 		peakLux := peakIlluminanceForDay(st.history, rec.id, rec.illuminance, rec.lastSeen, now, time.Local)
 		ss.PeakIlluminanceToday = peakLux
 		ss.PeakLightTone = evalLightTone(peakLux, lightRange)
@@ -506,6 +513,11 @@ func (st *SensorStore) Snapshot() (ZigbeeStatus, []SensorStatus) {
 		if rec.temperature != nil && st.history != nil {
 			ss.TempTrends = buildTrendWindows(st.history, rec.id, func(s HistorySample) *float64 { return s.Temperature })
 			ss.TempHistory = selectTrendWindow(ss.TempTrends, defWindow)
+		}
+
+		if rec.illuminance != nil && st.history != nil {
+			ss.LightTrends = buildLightTrendWindows(st.history, rec.id, time.Local)
+			ss.LightHistory = selectTrendWindow(ss.LightTrends, defWindow)
 		}
 
 		out = append(out, ss)
@@ -644,6 +656,18 @@ func buildTrendWindows(hs *HistoryStore, deviceID string, extract func(HistorySa
 	return tw
 }
 
+func buildLightTrendWindows(hs *HistoryStore, deviceID string, loc *time.Location) *TrendWindows {
+	tw := &TrendWindows{
+		H24: hs.SeriesWindow(deviceID, 24*time.Hour, "24h", func(s HistorySample) *float64 { return s.Illuminance }, trendPoints24h),
+		D7:  hs.DaytimeLightSeries(deviceID, 7, "7d", loc),
+		D30: hs.DaytimeLightSeries(deviceID, 30, "30d", loc),
+	}
+	if tw.H24 == nil && tw.D7 == nil && tw.D30 == nil {
+		return nil
+	}
+	return tw
+}
+
 func selectTrendWindow(tw *TrendWindows, window string) *SeriesSummary {
 	if tw == nil {
 		return nil
@@ -669,6 +693,22 @@ func selectTrendWindow(tw *TrendWindows, window string) *SeriesSummary {
 		return tw.D7
 	}
 	return tw.D30
+}
+
+func daytimeAvgIlluminanceForDay(hs *HistoryStore, deviceID string, current *float64, lastSeen, now time.Time, loc *time.Location) *float64 {
+	if loc == nil {
+		loc = time.Local
+	}
+	if hs != nil {
+		if avg := hs.DaytimeAvgIlluminanceToday(deviceID, loc); avg != nil {
+			return avg
+		}
+	}
+	if current != nil && *current >= daytimeLuxThreshold && !lastSeen.IsZero() && sameLocalDate(lastSeen, now, loc) {
+		v := round1(*current)
+		return &v
+	}
+	return nil
 }
 
 func peakIlluminanceForDay(hs *HistoryStore, deviceID string, current *float64, lastSeen, now time.Time, loc *time.Location) *float64 {

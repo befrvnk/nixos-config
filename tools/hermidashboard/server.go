@@ -127,6 +127,7 @@ func NewServer(cfg Config) *Server {
 		"sensorSubtitle":  sensorSubtitle,
 		"moistureChart":   moistureChart,
 		"tempChart":       tempChart,
+		"lightChart":      lightChart,
 		"plantImageURL":   plantImageURL,
 		"lightHint":       lightHint,
 		"usageTone":       usageTone,
@@ -571,6 +572,14 @@ func tempChart(s SensorStatus) *ChartView {
 		ideal = s.Plant.Temperature
 	}
 	return buildChartView(s.TempHistory, ideal, "temperature")
+}
+
+func lightChart(s SensorStatus) *ChartView {
+	var ideal *MetricRange
+	if s.Plant != nil {
+		ideal = s.Plant.Illuminance
+	}
+	return buildChartView(s.LightHistory, ideal, "light")
 }
 
 func lightHint(s SensorStatus) string {

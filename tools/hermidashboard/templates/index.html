@@ -637,7 +637,7 @@
 
     .charts-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 12px;
     }
 
@@ -855,6 +855,7 @@
           {{$imgURL := plantImageURL .}}
           {{$mChart := moistureChart .}}
           {{$tChart := tempChart .}}
+          {{$lChart := lightChart .}}
           <div class="card sensor-card" data-sensor-id="{{.ID}}">
             <div class="sensor-hero">
               {{if $imgURL}}<img class="plant-thumb" src="{{$imgURL}}" alt="{{.DisplayName}}" loading="lazy">{{end}}
@@ -899,7 +900,7 @@
               <div class="kpi-tile">
                 <span class="kpi-label">Light</span>
                 <div class="kpi-value{{if .LightTone}} {{.LightTone}}{{end}}">{{formatInt (deref .Illuminance)}} lx</div>
-                {{if .PeakIlluminanceToday}}<div class="kpi-peak{{if .PeakLightTone}} {{.PeakLightTone}}{{end}}">Peak today: {{formatInt (deref .PeakIlluminanceToday)}} lx</div>{{end}}
+                {{if .DaytimeAvgIlluminanceToday}}<div class="kpi-peak{{if .DaytimeLightTone}} {{.DaytimeLightTone}}{{end}}">Day avg: {{formatInt (deref .DaytimeAvgIlluminanceToday)}} lx{{if .PeakIlluminanceToday}} · Peak {{formatInt (deref .PeakIlluminanceToday)}} lx{{end}}</div>{{else if .PeakIlluminanceToday}}<div class="kpi-peak{{if .PeakLightTone}} {{.PeakLightTone}}{{end}}">Peak today: {{formatInt (deref .PeakIlluminanceToday)}} lx</div>{{end}}
                 {{with lightHint .}}<div class="kpi-sub">{{.}}{{if and $s.Plant $s.Plant.Illuminance}} · {{formatRangeLux $s.Plant.Illuminance}}{{end}}</div>{{else}}{{if and .Plant .Plant.Illuminance}}<div class="kpi-sub">Ideal {{formatRangeLux .Plant.Illuminance}}</div>{{end}}{{end}}
               </div>
               {{end}}
@@ -920,7 +921,7 @@
             </div>
             {{end}}
 
-            {{if or $mChart $tChart}}
+            {{if or $mChart $tChart $lChart}}
             <div class="charts-grid">
               {{if $mChart}}
               <div class="chart-box">
@@ -976,6 +977,35 @@
                   <text class="chart-axis" x="{{$tChart.PlotX}}" y="110.0" text-anchor="start">{{$tChart.XLeft}}</text>
                   <text class="chart-axis" x="193.0" y="110.0" text-anchor="middle">{{$tChart.XMid}}</text>
                   <text class="chart-axis" x="350.0" y="110.0" text-anchor="end">{{$tChart.XRight}}</text>
+                </svg>
+              </div>
+              {{end}}
+
+              {{if $lChart}}
+              <div class="chart-box">
+                <div class="chart-head">
+                  <span class="chart-title">{{if eq $lChart.SpanLabel "24h"}}Light{{else}}Day Light{{end}} · {{$lChart.SpanLabel}}</span>
+                  <span class="chart-range">{{$lChart.MinLabel}} – {{$lChart.MaxLabel}}</span>
+                </div>
+                <svg class="trend-svg{{if .DaytimeLightTone}} {{.DaytimeLightTone}}{{else if .LightTone}} {{.LightTone}}{{end}}" viewBox="0 0 {{$lChart.Width}} {{$lChart.Height}}" role="img" aria-label="{{if eq $lChart.SpanLabel "24h"}}Light{{else}}Day Light{{end}} {{$lChart.SpanLabel}} trend">
+                  {{range $lChart.YTicks}}
+                  <line class="chart-grid" x1="{{$lChart.PlotX}}" y1="{{.Y}}" x2="350.0" y2="{{.Y}}"></line>
+                  <text class="chart-axis" x="31.0" y="{{.Y}}" text-anchor="end" dominant-baseline="middle">{{.Label}}</text>
+                  {{end}}
+                  {{if $lChart.HasIdeal}}
+                  <rect class="chart-ideal" x="{{$lChart.PlotX}}" y="{{$lChart.IdealY}}" width="{{$lChart.PlotW}}" height="{{$lChart.IdealH}}"></rect>
+                  <line class="chart-ideal-edge" x1="{{$lChart.PlotX}}" y1="{{$lChart.IdealY}}" x2="350.0" y2="{{$lChart.IdealY}}"></line>
+                  {{end}}
+                  {{if $lChart.SinglePoint}}
+                  <line class="chart-guide" x1="{{$lChart.PlotX}}" y1="{{$lChart.GuideY}}" x2="350.0" y2="{{$lChart.GuideY}}"></line>
+                  {{else}}
+                  <polygon class="chart-area" points="{{$lChart.AreaPoints}}"></polygon>
+                  <polyline class="chart-line" points="{{$lChart.LinePoints}}"></polyline>
+                  {{end}}
+                  <circle class="chart-dot" cx="{{$lChart.LastX}}" cy="{{$lChart.LastY}}" r="3.8"></circle>
+                  <text class="chart-axis" x="{{$lChart.PlotX}}" y="110.0" text-anchor="start">{{$lChart.XLeft}}</text>
+                  <text class="chart-axis" x="193.0" y="110.0" text-anchor="middle">{{$lChart.XMid}}</text>
+                  <text class="chart-axis" x="350.0" y="110.0" text-anchor="end">{{$lChart.XRight}}</text>
                 </svg>
               </div>
               {{end}}
@@ -1328,6 +1358,13 @@
         const plotH = H - padT - padB;
         const baseline = padT + plotH;
 
+        function formatLuxTick(v) {
+          if (v >= 1000) {
+            return v % 1000 === 0 ? `${Math.round(v / 1000)}k` : `${(v / 1000).toFixed(1)}k`;
+          }
+          return `${Math.round(v)}`;
+        }
+
         let yMin;
         let yMax;
         const ticks = [];
@@ -1336,6 +1373,28 @@
           yMax = 100;
           for (const v of [0, 25, 50, 75, 100]) {
             ticks.push({ v, label: `${v}%` });
+          }
+        } else if (mode === "light") {
+          yMin = 0;
+          let maxRef = series.max;
+          if (ideal && typeof ideal.max === "number" && ideal.max > maxRef) {
+            maxRef = ideal.max;
+          }
+          maxRef = Math.max(1000, maxRef * 1.1);
+          let step = 0;
+          for (const cand of [50, 100, 250, 500, 1000, 1500, 2000, 2500, 5000, 10000, 25000]) {
+            if (cand * 4 >= maxRef) {
+              step = cand;
+              break;
+            }
+          }
+          if (step === 0) {
+            step = Math.ceil(maxRef / 4 / 10000) * 10000;
+          }
+          yMax = step * 4;
+          for (let i = 0; i <= 4; i++) {
+            const v = i * step;
+            ticks.push({ v, label: formatLuxTick(v) });
           }
         } else {
           yMin = ideal ? ideal.min - 4 : 14;
@@ -1355,7 +1414,11 @@
         const mapY = (v) => padT + (1 - clampNum((v - yMin) / (yMax - yMin || 1), 0, 1)) * plotH;
         const spanLabel = series.span_label || "24h";
         const [xL, xM, xR] = chartXLabels(spanLabel);
-        const fmtVal = (v) => mode === "moisture" ? `${Number(v).toFixed(1)}%` : `${Number(v).toFixed(1)} °C`;
+        const fmtVal = (v) => {
+          if (mode === "moisture") return `${Number(v).toFixed(1)}%`;
+          if (mode === "light") return `${Math.round(Number(v))} lx`;
+          return `${Number(v).toFixed(1)} °C`;
+        };
 
         const box = document.createElement("div");
         box.className = "chart-box";
@@ -1570,7 +1633,18 @@
             null,
             null
           );
-          if (typeof s.peak_illuminance_today === "number") {
+          if (typeof s.daytime_avg_illuminance_today === "number") {
+            const avgEl = document.createElement("div");
+            avgEl.className = s.daytime_light_tone ? `kpi-peak ${s.daytime_light_tone}` : "kpi-peak";
+            const peakSuffix = typeof s.peak_illuminance_today === "number" ? ` · Peak ${Math.round(s.peak_illuminance_today)} lx` : "";
+            avgEl.textContent = `Day avg: ${Math.round(s.daytime_avg_illuminance_today)} lx${peakSuffix}`;
+            const subEl = lightTile.querySelector(".kpi-sub");
+            if (subEl) {
+              lightTile.insertBefore(avgEl, subEl);
+            } else {
+              lightTile.appendChild(avgEl);
+            }
+          } else if (typeof s.peak_illuminance_today === "number") {
             const peakEl = document.createElement("div");
             peakEl.className = s.peak_light_tone ? `kpi-peak ${s.peak_light_tone}` : "kpi-peak";
             peakEl.textContent = `Peak today: ${Math.round(s.peak_illuminance_today)} lx`;
@@ -1604,6 +1678,12 @@
         if (tSeries) {
           const tc = buildTrendChart(tSeries, "Temperature", s.temp_tone || "", s.plant && s.plant.temperature, "temperature");
           if (tc) chartsGrid.appendChild(tc);
+        }
+        const lSeries = pickTrendSeries(s.light_trends, s.light_history, activeWin);
+        if (lSeries) {
+          const lTitle = (lSeries.span_label || activeWin) === "24h" ? "Light" : "Day Light";
+          const lc = buildTrendChart(lSeries, lTitle, s.daytime_light_tone || s.light_tone || "", s.plant && s.plant.illuminance, "light");
+          if (lc) chartsGrid.appendChild(lc);
         }
         if (chartsGrid.childNodes.length > 0) {
           card.appendChild(chartsGrid);

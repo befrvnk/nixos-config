@@ -985,14 +985,21 @@ body {
 
           <div class="pm-kpi-card">
             <div class="pm-card-head">
-              <span class="pm-card-label">{% if illuminance and illuminance.peak_today != nil %}Peak Light{% else %}Light{% endif %}</span>
-              {% if illuminance and illuminance.peak_today != nil and illuminance.ideal %}
+              <span class="pm-card-label">{% if illuminance and illuminance.daytime_avg_today != nil %}Day Light{% elsif illuminance and illuminance.peak_today != nil %}Peak Light{% else %}Light{% endif %}</span>
+              {% if illuminance and illuminance.daytime_avg_today != nil and illuminance.ideal %}
+                <span class="pm-card-meta">{% if illuminance.daytime_avg_today >= illuminance.ideal.min and illuminance.daytime_avg_today <= illuminance.ideal.max %}OK{% elsif illuminance.daytime_avg_today > illuminance.ideal.max %}HIGH{% else %}LOW{% endif %}</span>
+              {% elsif illuminance and illuminance.peak_today != nil and illuminance.ideal %}
                 <span class="pm-card-meta">{% if illuminance.peak_today >= illuminance.ideal.min and illuminance.peak_today <= illuminance.ideal.max %}OK{% elsif illuminance.peak_today > illuminance.ideal.max %}HIGH{% else %}LOW{% endif %}</span>
               {% elsif illuminance and illuminance.in_range != nil %}
                 <span class="pm-card-meta">{% if illuminance.in_range %}OK{% else %}{{ illuminance.tone | default: "LOW" | upcase }}{% endif %}</span>
               {% endif %}
             </div>
-            {% if illuminance and illuminance.peak_today != nil %}
+            {% if illuminance and illuminance.daytime_avg_today != nil %}
+              <div class="pm-kpi-value">{{ illuminance.daytime_avg_today | round: 0 }}<span class="pm-kpi-unit">lx</span></div>
+              <div class="pm-kpi-sub">
+                Now <strong>{{ illuminance.value | round: 0 }}</strong>{% if illuminance.peak_today != nil %} &middot; Peak {{ illuminance.peak_today | round: 0 }}{% elsif illuminance.ideal %} &middot; {{ illuminance.ideal.min | round: 0 }}&ndash;{{ illuminance.ideal.max | round: 0 }}{% endif %}
+              </div>
+            {% elsif illuminance and illuminance.peak_today != nil %}
               <div class="pm-kpi-value">{{ illuminance.peak_today | round: 0 }}<span class="pm-kpi-unit">lx</span></div>
               <div class="pm-kpi-sub">
                 Now <strong>{{ illuminance.value | round: 0 }} lx</strong>{% if illuminance.ideal %} &middot; {{ illuminance.ideal.min | round: 0 }}&ndash;{{ illuminance.ideal.max | round: 0 }}{% endif %}
@@ -1098,15 +1105,15 @@ body {
         {% if daily.size > 0 %}
           <div class="pm-section pm-section-daily">
             <div class="pm-section-head">
-              <span class="pm-card-label">Daily Temp &amp; Peak Light</span>
-              <span class="pm-card-meta">Avg &deg;C &middot; max lx</span>
+              <span class="pm-card-label">Daily Temp &amp; Day Light</span>
+              <span class="pm-card-meta">Avg &deg;C &middot; day avg lx</span>
             </div>
             <div class="pm-daily-strip" style="grid-template-columns: repeat({{ daily.size }}, minmax(0, 1fr));">
               {% for d in daily %}
                 <div class="pm-daily-cell {% if d.is_today %}pm-daily-cell-today{% endif %}">
                   <div class="pm-daily-day">{{ d.label }}</div>
                   <div class="pm-daily-temp">{% if d.temp_avg != nil %}{{ d.temp_avg | round: 1 }}&deg;{% else %}&mdash;{% endif %}</div>
-                  <div class="pm-daily-lux">{% if d.illuminance_max != nil %}{{ d.illuminance_max | round: 0 }} lx{% else %}&mdash;{% endif %}</div>
+                  <div class="pm-daily-lux">{% if d.illuminance_daytime_avg != nil %}{{ d.illuminance_daytime_avg | round: 0 }} lx{% elsif d.illuminance_max != nil %}{{ d.illuminance_max | round: 0 }} lx{% else %}&mdash;{% endif %}</div>
                 </div>
               {% endfor %}
             </div>
