@@ -226,7 +226,11 @@ type PluginMiniChart struct {
 	Width      int
 	Height     int
 	PlotX      string
+	PlotRight  string
 	PlotW      string
+	AxisLabelX string
+	XMidX      string
+	XAxisY     string
 	LinePoints string
 	AreaPoints string
 	RainPoints string
@@ -1098,7 +1102,11 @@ func weatherHourlyChart(w *WeatherPluginData) *PluginMiniChart {
 		Width:      width,
 		Height:     height,
 		PlotX:      fmt1(padL),
+		PlotRight:  fmt1(padL + plotW),
 		PlotW:      fmt1(plotW),
+		AxisLabelX: fmt1(padL - 4.0),
+		XMidX:      fmt1(padL + plotW/2),
+		XAxisY:     fmt1(float64(height) - 5.0),
 		LinePoints: lineBuf.String(),
 		AreaPoints: area,
 		RainPoints: rainArea,
@@ -1119,10 +1127,10 @@ func cfHourlyChart(c *CFStatsPluginData) *PluginMiniChart {
 		return nil
 	}
 	const (
-		width  = 420
-		height = 92
-		padL   = 28.0
-		padR   = 8.0
+		width  = 540
+		height = 100
+		padL   = 24.0
+		padR   = 6.0
 		padT   = 8.0
 		padB   = 20.0
 	)
@@ -1166,7 +1174,11 @@ func cfHourlyChart(c *CFStatsPluginData) *PluginMiniChart {
 		Width:      width,
 		Height:     height,
 		PlotX:      fmt1(padL),
+		PlotRight:  fmt1(padL + plotW),
 		PlotW:      fmt1(plotW),
+		AxisLabelX: fmt1(padL - 4.0),
+		XMidX:      fmt1(padL + plotW/2),
+		XAxisY:     fmt1(float64(height) - 5.0),
 		LinePoints: lineBuf.String(),
 		AreaPoints: area,
 		LastX:      fmt1(lastX),

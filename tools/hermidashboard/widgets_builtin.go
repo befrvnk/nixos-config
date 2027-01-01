@@ -133,11 +133,13 @@ func (w *hardwareWidget) Start(context.Context)         {}
 func (w *hardwareWidget) RegisterRoutes(*http.ServeMux) {}
 func (w *hardwareWidget) Collect(_ context.Context, snap *Snapshot) {
 	s := w.srv
+	hasLoad := false
 	if data, err := os.ReadFile(filepath.Join(s.cfg.ProcRoot, "uptime")); err == nil {
 		snap.Uptime = parseUptime(string(data))
 	}
 	if data, err := os.ReadFile(filepath.Join(s.cfg.ProcRoot, "loadavg")); err == nil {
 		snap.Load = parseLoadAvg(string(data))
+		hasLoad = true
 	}
 	if data, err := os.ReadFile(filepath.Join(s.cfg.ProcRoot, "stat")); err == nil {
 		sample, cores, ok := parseCPUStat(string(data))
@@ -172,6 +174,27 @@ func (w *hardwareWidget) Collect(_ context.Context, snap *Snapshot) {
 		}
 		disk.UsedPercent = round1(disk.UsedPercent)
 		snap.Disk = disk
+	}
+	if s.hwHistory != nil {
+		sample := HardwareSample{
+			Timestamp:  s.cfg.Now().Unix(),
+			CPUPercent: snap.CPU.UsagePercent,
+			TempC:      snap.CPU.TempC,
+		}
+		if snap.Memory.TotalBytes > 0 {
+			v := round1(snap.Memory.UsedPercent)
+			sample.MemPercent = &v
+		}
+		if hasLoad {
+			v := round2(snap.Load.One)
+			sample.Load1 = &v
+		}
+		if snap.Disk.TotalBytes > 0 {
+			v := round1(snap.Disk.UsedPercent)
+			sample.DiskPercent = &v
+		}
+		s.hwHistory.Record(sample)
+		snap.HardwareTrends = s.hwHistory.Trends()
 	}
 }
 

@@ -9,6 +9,14 @@
     if (stored && VALID_WINDOWS.has(stored)) selectedWindow = stored;
   } catch (_) {}
 
+  const HW_WINDOW_STORAGE_KEY = "hermi-hardware-window";
+  const VALID_HW_WINDOWS = new Set(["1h", "6h", "24h"]);
+  let selectedHWWindow = "";
+  try {
+    const stored = localStorage.getItem(HW_WINDOW_STORAGE_KEY);
+    if (stored && VALID_HW_WINDOWS.has(stored)) selectedHWWindow = stored;
+  } catch (_) {}
+
   const sectionHashes = {};
   for (const sec of document.querySelectorAll("[data-widget-section]")) {
     const key = sec.dataset.widgetSection;
@@ -94,6 +102,21 @@
     });
   }
 
+  // Delegated hardware trend window switcher survives section HTML swaps.
+  const hardwareSection = byId("hardware-section");
+  if (hardwareSection) {
+    hardwareSection.addEventListener("click", (ev) => {
+      const btn = ev.target.closest(".window-tab[data-hw-window]");
+      if (!btn) return;
+      const win = btn.dataset.hwWindow;
+      if (!VALID_HW_WINDOWS.has(win)) return;
+      selectedHWWindow = win;
+      try { localStorage.setItem(HW_WINDOW_STORAGE_KEY, win); } catch (_) {}
+      delete sectionHashes.hardware;
+      refresh();
+    });
+  }
+
   let refreshInFlight = false;
   async function refresh() {
     if (refreshInFlight) return;
@@ -101,6 +124,7 @@
     try {
       const params = new URLSearchParams();
       if (selectedWindow) params.set("window", selectedWindow);
+      if (selectedHWWindow) params.set("hw_window", selectedHWWindow);
       const hashPairs = Object.entries(sectionHashes)
         .filter(([k, v]) => k && v)
         .map(([k, v]) => `${k}:${v}`);
@@ -143,8 +167,9 @@
   }
 
   hydrateMVGCountdowns();
-  if (selectedWindow) {
-    delete sectionHashes.sensors;
+  if (selectedWindow || selectedHWWindow) {
+    if (selectedWindow) delete sectionHashes.sensors;
+    if (selectedHWWindow) delete sectionHashes.hardware;
     refresh();
   }
   setInterval(refresh, 5000);

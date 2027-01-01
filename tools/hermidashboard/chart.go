@@ -3,18 +3,19 @@ package hermidashboard
 import (
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 )
 
 const (
 	chartWidth     = 360
 	chartHeight    = 116
-	chartPadLeft   = 36.0
-	chartPadRight  = 10.0
+	hwChartWidth   = 540
+	hwChartHeight  = 132
+	chartPadLeft   = 30.0
+	chartPadRight  = 6.0
 	chartPadTop    = 10.0
 	chartPadBottom = 20.0
-	chartPlotW     = chartWidth - chartPadLeft - chartPadRight
-	chartPlotH     = chartHeight - chartPadTop - chartPadBottom
 )
 
 // ChartTick describes one horizontal Y-axis gridline and label.
@@ -28,10 +29,14 @@ type ChartView struct {
 	Width       int
 	Height      int
 	PlotX       string
+	PlotRight   string
 	PlotY       string
 	PlotW       string
 	PlotH       string
 	PlotBottom  string
+	AxisLabelX  string
+	XMidX       string
+	XAxisY      string
 	HasIdeal    bool
 	IdealY      string
 	IdealH      string
@@ -51,19 +56,66 @@ type ChartView struct {
 }
 
 func buildChartView(series *SeriesSummary, ideal *MetricRange, mode string) *ChartView {
+	return buildChartViewSized(series, ideal, mode, chartWidth, chartHeight)
+}
+
+func buildChartViewSized(series *SeriesSummary, ideal *MetricRange, mode string, width, height int) *ChartView {
 	if series == nil || len(series.Points) == 0 {
 		return nil
 	}
+	plotW := float64(width) - chartPadLeft - chartPadRight
+	plotH := float64(height) - chartPadTop - chartPadBottom
 
 	var yMin, yMax float64
 	ticks := make([]ChartTick, 0, 5)
 	switch mode {
-	case "moisture":
+	case "moisture", "percent":
 		yMin, yMax = 0, 100
 		for _, v := range []float64{0, 25, 50, 75, 100} {
 			ticks = append(ticks, ChartTick{
-				Y:     fmt1(chartMapY(v, yMin, yMax)),
+				Y:     fmt1(chartMapY(v, yMin, yMax, plotH)),
 				Label: fmt.Sprintf("%.0f%%", v),
+			})
+		}
+	case "cpu_temp":
+		yMin, yMax = 30, 70
+		if series.Min-3 < yMin {
+			yMin = math.Max(0, math.Floor((series.Min-3)/5)*5)
+		}
+		if series.Max+3 > yMax {
+			yMax = math.Ceil((series.Max+3)/5) * 5
+		}
+		step := math.Ceil((yMax-yMin)/4/5) * 5
+		if step < 5 {
+			step = 5
+		}
+		yMax = yMin + step*4
+		for i := 0; i <= 4; i++ {
+			v := yMin + float64(i)*step
+			ticks = append(ticks, ChartTick{
+				Y:     fmt1(chartMapY(v, yMin, yMax, plotH)),
+				Label: fmt.Sprintf("%.0f°", v),
+			})
+		}
+	case "load":
+		yMin = 0
+		maxRef := math.Max(1.0, series.Max*1.15)
+		step := 0.0
+		for _, cand := range []float64{0.25, 0.5, 1, 1.5, 2, 2.5, 5, 10} {
+			if cand*4 >= maxRef {
+				step = cand
+				break
+			}
+		}
+		if step == 0 {
+			step = math.Ceil(maxRef/4/5) * 5
+		}
+		yMax = step * 4
+		for i := 0; i <= 4; i++ {
+			v := float64(i) * step
+			ticks = append(ticks, ChartTick{
+				Y:     fmt1(chartMapY(v, yMin, yMax, plotH)),
+				Label: strconv.FormatFloat(v, 'f', -1, 64),
 			})
 		}
 	case "light":
@@ -90,7 +142,7 @@ func buildChartView(series *SeriesSummary, ideal *MetricRange, mode string) *Cha
 		for i := 0; i <= 4; i++ {
 			v := float64(i) * step
 			ticks = append(ticks, ChartTick{
-				Y:     fmt1(chartMapY(v, yMin, yMax)),
+				Y:     fmt1(chartMapY(v, yMin, yMax, plotH)),
 				Label: formatLuxTick(v),
 			})
 		}
@@ -116,7 +168,7 @@ func buildChartView(series *SeriesSummary, ideal *MetricRange, mode string) *Cha
 		for i := 0; i <= 4; i++ {
 			v := yMin + float64(i)*step
 			ticks = append(ticks, ChartTick{
-				Y:     fmt1(chartMapY(v, yMin, yMax)),
+				Y:     fmt1(chartMapY(v, yMin, yMax, plotH)),
 				Label: fmt.Sprintf("%.0f°", v),
 			})
 		}
@@ -124,13 +176,17 @@ func buildChartView(series *SeriesSummary, ideal *MetricRange, mode string) *Cha
 
 	xLeft, xMid, xRight := chartXLabels(series.SpanLabel)
 	cv := &ChartView{
-		Width:      chartWidth,
-		Height:     chartHeight,
+		Width:      width,
+		Height:     height,
 		PlotX:      fmt1(chartPadLeft),
+		PlotRight:  fmt1(chartPadLeft + plotW),
 		PlotY:      fmt1(chartPadTop),
-		PlotW:      fmt1(chartPlotW),
-		PlotH:      fmt1(chartPlotH),
-		PlotBottom: fmt1(chartPadTop + chartPlotH),
+		PlotW:      fmt1(plotW),
+		PlotH:      fmt1(plotH),
+		PlotBottom: fmt1(chartPadTop + plotH),
+		AxisLabelX: fmt1(chartPadLeft - 4.0),
+		XMidX:      fmt1(chartPadLeft + plotW/2),
+		XAxisY:     fmt1(float64(height) - 6.0),
 		YTicks:     ticks,
 		XLeft:      xLeft,
 		XMid:       xMid,
@@ -138,9 +194,12 @@ func buildChartView(series *SeriesSummary, ideal *MetricRange, mode string) *Cha
 		SpanLabel:  series.SpanLabel,
 	}
 	switch mode {
-	case "moisture":
+	case "moisture", "percent":
 		cv.MinLabel = fmt.Sprintf("%.1f%%", series.Min)
 		cv.MaxLabel = fmt.Sprintf("%.1f%%", series.Max)
+	case "load":
+		cv.MinLabel = fmt.Sprintf("%.2f", series.Min)
+		cv.MaxLabel = fmt.Sprintf("%.2f", series.Max)
 	case "light":
 		cv.MinLabel = fmt.Sprintf("%.0f lx", series.Min)
 		cv.MaxLabel = fmt.Sprintf("%.0f lx", series.Max)
@@ -150,8 +209,8 @@ func buildChartView(series *SeriesSummary, ideal *MetricRange, mode string) *Cha
 	}
 
 	if ideal != nil {
-		top := chartMapY(clampVal(ideal.Max, yMin, yMax), yMin, yMax)
-		bot := chartMapY(clampVal(ideal.Min, yMin, yMax), yMin, yMax)
+		top := chartMapY(clampVal(ideal.Max, yMin, yMax), yMin, yMax, plotH)
+		bot := chartMapY(clampVal(ideal.Min, yMin, yMax), yMin, yMax, plotH)
 		if bot > top {
 			cv.HasIdeal = true
 			cv.IdealY = fmt1(top)
@@ -167,7 +226,7 @@ func buildChartView(series *SeriesSummary, ideal *MetricRange, mode string) *Cha
 	}
 	span := float64(winEnd - winStart)
 
-	baseline := chartPadTop + chartPlotH
+	baseline := chartPadTop + plotH
 	var lineBuf strings.Builder
 	var areaBuf strings.Builder
 	var firstX, lastX, lastY float64
@@ -176,11 +235,11 @@ func buildChartView(series *SeriesSummary, ideal *MetricRange, mode string) *Cha
 		var x float64
 		if span > 0 {
 			frac := clampVal(float64(pt.Timestamp-winStart)/span, 0, 1)
-			x = chartPadLeft + frac*chartPlotW
+			x = chartPadLeft + frac*plotW
 		} else {
-			x = chartPadLeft + chartPlotW
+			x = chartPadLeft + plotW
 		}
-		y := chartMapY(clampVal(pt.Value, yMin, yMax), yMin, yMax)
+		y := chartMapY(clampVal(pt.Value, yMin, yMax), yMin, yMax, plotH)
 		if i == 0 {
 			firstX = x
 		} else {
@@ -206,16 +265,20 @@ func buildChartView(series *SeriesSummary, ideal *MetricRange, mode string) *Cha
 	return cv
 }
 
-func chartMapY(v, yMin, yMax float64) float64 {
+func chartMapY(v, yMin, yMax, plotH float64) float64 {
 	if yMax <= yMin {
-		return chartPadTop + chartPlotH/2
+		return chartPadTop + plotH/2
 	}
 	frac := clampVal((v-yMin)/(yMax-yMin), 0, 1)
-	return chartPadTop + (1-frac)*chartPlotH
+	return chartPadTop + (1-frac)*plotH
 }
 
 func chartXLabels(span string) (string, string, string) {
 	switch span {
+	case "1h":
+		return "1h ago", "30m ago", "now"
+	case "6h":
+		return "6h ago", "3h ago", "now"
 	case "30d":
 		return "30d ago", "15d ago", "now"
 	case "7d":

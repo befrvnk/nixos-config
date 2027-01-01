@@ -96,23 +96,23 @@
           </div>
           <svg class="trend-svg {{.MoistureTone}}" viewBox="0 0 {{$mChart.Width}} {{$mChart.Height}}" role="img" aria-label="{{.MoistureLabel}} {{$mChart.SpanLabel}} trend">
             {{range $mChart.YTicks}}
-            <line class="chart-grid" x1="{{$mChart.PlotX}}" y1="{{.Y}}" x2="350.0" y2="{{.Y}}"></line>
-            <text class="chart-axis" x="31.0" y="{{.Y}}" text-anchor="end" dominant-baseline="middle">{{.Label}}</text>
+            <line class="chart-grid" x1="{{$mChart.PlotX}}" y1="{{.Y}}" x2="{{$mChart.PlotRight}}" y2="{{.Y}}"></line>
+            <text class="chart-axis" x="{{$mChart.AxisLabelX}}" y="{{.Y}}" text-anchor="end" dominant-baseline="middle">{{.Label}}</text>
             {{end}}
             {{if $mChart.HasIdeal}}
             <rect class="chart-ideal" x="{{$mChart.PlotX}}" y="{{$mChart.IdealY}}" width="{{$mChart.PlotW}}" height="{{$mChart.IdealH}}"></rect>
-            <line class="chart-ideal-edge" x1="{{$mChart.PlotX}}" y1="{{$mChart.IdealY}}" x2="350.0" y2="{{$mChart.IdealY}}"></line>
+            <line class="chart-ideal-edge" x1="{{$mChart.PlotX}}" y1="{{$mChart.IdealY}}" x2="{{$mChart.PlotRight}}" y2="{{$mChart.IdealY}}"></line>
             {{end}}
             {{if $mChart.SinglePoint}}
-            <line class="chart-guide" x1="{{$mChart.PlotX}}" y1="{{$mChart.GuideY}}" x2="350.0" y2="{{$mChart.GuideY}}"></line>
+            <line class="chart-guide" x1="{{$mChart.PlotX}}" y1="{{$mChart.GuideY}}" x2="{{$mChart.PlotRight}}" y2="{{$mChart.GuideY}}"></line>
             {{else}}
             <polygon class="chart-area" points="{{$mChart.AreaPoints}}"></polygon>
             <polyline class="chart-line" points="{{$mChart.LinePoints}}"></polyline>
             {{end}}
             <circle class="chart-dot" cx="{{$mChart.LastX}}" cy="{{$mChart.LastY}}" r="3.8"></circle>
-            <text class="chart-axis" x="{{$mChart.PlotX}}" y="110.0" text-anchor="start">{{$mChart.XLeft}}</text>
-            <text class="chart-axis" x="193.0" y="110.0" text-anchor="middle">{{$mChart.XMid}}</text>
-            <text class="chart-axis" x="350.0" y="110.0" text-anchor="end">{{$mChart.XRight}}</text>
+            <text class="chart-axis" x="{{$mChart.PlotX}}" y="{{$mChart.XAxisY}}" text-anchor="start">{{$mChart.XLeft}}</text>
+            <text class="chart-axis" x="{{$mChart.XMidX}}" y="{{$mChart.XAxisY}}" text-anchor="middle">{{$mChart.XMid}}</text>
+            <text class="chart-axis" x="{{$mChart.PlotRight}}" y="{{$mChart.XAxisY}}" text-anchor="end">{{$mChart.XRight}}</text>
           </svg>
         </div>
         {{end}}
@@ -125,23 +125,23 @@
           </div>
           <svg class="trend-svg{{if .TempTone}} {{.TempTone}}{{end}}" viewBox="0 0 {{$tChart.Width}} {{$tChart.Height}}" role="img" aria-label="Temperature {{$tChart.SpanLabel}} trend">
             {{range $tChart.YTicks}}
-            <line class="chart-grid" x1="{{$tChart.PlotX}}" y1="{{.Y}}" x2="350.0" y2="{{.Y}}"></line>
-            <text class="chart-axis" x="31.0" y="{{.Y}}" text-anchor="end" dominant-baseline="middle">{{.Label}}</text>
+            <line class="chart-grid" x1="{{$tChart.PlotX}}" y1="{{.Y}}" x2="{{$tChart.PlotRight}}" y2="{{.Y}}"></line>
+            <text class="chart-axis" x="{{$tChart.AxisLabelX}}" y="{{.Y}}" text-anchor="end" dominant-baseline="middle">{{.Label}}</text>
             {{end}}
             {{if $tChart.HasIdeal}}
             <rect class="chart-ideal" x="{{$tChart.PlotX}}" y="{{$tChart.IdealY}}" width="{{$tChart.PlotW}}" height="{{$tChart.IdealH}}"></rect>
-            <line class="chart-ideal-edge" x1="{{$tChart.PlotX}}" y1="{{$tChart.IdealY}}" x2="350.0" y2="{{$tChart.IdealY}}"></line>
+            <line class="chart-ideal-edge" x1="{{$tChart.PlotX}}" y1="{{$tChart.IdealY}}" x2="{{$tChart.PlotRight}}" y2="{{$tChart.IdealY}}"></line>
             {{end}}
             {{if $tChart.SinglePoint}}
-            <line class="chart-guide" x1="{{$tChart.PlotX}}" y1="{{$tChart.GuideY}}" x2="350.0" y2="{{$tChart.GuideY}}"></line>
+            <line class="chart-guide" x1="{{$tChart.PlotX}}" y1="{{$tChart.GuideY}}" x2="{{$tChart.PlotRight}}" y2="{{$tChart.GuideY}}"></line>
             {{else}}
             <polygon class="chart-area" points="{{$tChart.AreaPoints}}"></polygon>
             <polyline class="chart-line" points="{{$tChart.LinePoints}}"></polyline>
             {{end}}
             <circle class="chart-dot" cx="{{$tChart.LastX}}" cy="{{$tChart.LastY}}" r="3.8"></circle>
-            <text class="chart-axis" x="{{$tChart.PlotX}}" y="110.0" text-anchor="start">{{$tChart.XLeft}}</text>
-            <text class="chart-axis" x="193.0" y="110.0" text-anchor="middle">{{$tChart.XMid}}</text>
-            <text class="chart-axis" x="350.0" y="110.0" text-anchor="end">{{$tChart.XRight}}</text>
+            <text class="chart-axis" x="{{$tChart.PlotX}}" y="{{$tChart.XAxisY}}" text-anchor="start">{{$tChart.XLeft}}</text>
+            <text class="chart-axis" x="{{$tChart.XMidX}}" y="{{$tChart.XAxisY}}" text-anchor="middle">{{$tChart.XMid}}</text>
+            <text class="chart-axis" x="{{$tChart.PlotRight}}" y="{{$tChart.XAxisY}}" text-anchor="end">{{$tChart.XRight}}</text>
           </svg>
         </div>
         {{end}}
@@ -154,23 +154,23 @@
           </div>
           <svg class="trend-svg{{if .DaytimeLightTone}} {{.DaytimeLightTone}}{{else if .LightTone}} {{.LightTone}}{{end}}" viewBox="0 0 {{$lChart.Width}} {{$lChart.Height}}" role="img" aria-label="{{if eq $lChart.SpanLabel "24h"}}Light{{else}}Day Light{{end}} {{$lChart.SpanLabel}} trend">
             {{range $lChart.YTicks}}
-            <line class="chart-grid" x1="{{$lChart.PlotX}}" y1="{{.Y}}" x2="350.0" y2="{{.Y}}"></line>
-            <text class="chart-axis" x="31.0" y="{{.Y}}" text-anchor="end" dominant-baseline="middle">{{.Label}}</text>
+            <line class="chart-grid" x1="{{$lChart.PlotX}}" y1="{{.Y}}" x2="{{$lChart.PlotRight}}" y2="{{.Y}}"></line>
+            <text class="chart-axis" x="{{$lChart.AxisLabelX}}" y="{{.Y}}" text-anchor="end" dominant-baseline="middle">{{.Label}}</text>
             {{end}}
             {{if $lChart.HasIdeal}}
             <rect class="chart-ideal" x="{{$lChart.PlotX}}" y="{{$lChart.IdealY}}" width="{{$lChart.PlotW}}" height="{{$lChart.IdealH}}"></rect>
-            <line class="chart-ideal-edge" x1="{{$lChart.PlotX}}" y1="{{$lChart.IdealY}}" x2="350.0" y2="{{$lChart.IdealY}}"></line>
+            <line class="chart-ideal-edge" x1="{{$lChart.PlotX}}" y1="{{$lChart.IdealY}}" x2="{{$lChart.PlotRight}}" y2="{{$lChart.IdealY}}"></line>
             {{end}}
             {{if $lChart.SinglePoint}}
-            <line class="chart-guide" x1="{{$lChart.PlotX}}" y1="{{$lChart.GuideY}}" x2="350.0" y2="{{$lChart.GuideY}}"></line>
+            <line class="chart-guide" x1="{{$lChart.PlotX}}" y1="{{$lChart.GuideY}}" x2="{{$lChart.PlotRight}}" y2="{{$lChart.GuideY}}"></line>
             {{else}}
             <polygon class="chart-area" points="{{$lChart.AreaPoints}}"></polygon>
             <polyline class="chart-line" points="{{$lChart.LinePoints}}"></polyline>
             {{end}}
             <circle class="chart-dot" cx="{{$lChart.LastX}}" cy="{{$lChart.LastY}}" r="3.8"></circle>
-            <text class="chart-axis" x="{{$lChart.PlotX}}" y="110.0" text-anchor="start">{{$lChart.XLeft}}</text>
-            <text class="chart-axis" x="193.0" y="110.0" text-anchor="middle">{{$lChart.XMid}}</text>
-            <text class="chart-axis" x="350.0" y="110.0" text-anchor="end">{{$lChart.XRight}}</text>
+            <text class="chart-axis" x="{{$lChart.PlotX}}" y="{{$lChart.XAxisY}}" text-anchor="start">{{$lChart.XLeft}}</text>
+            <text class="chart-axis" x="{{$lChart.XMidX}}" y="{{$lChart.XAxisY}}" text-anchor="middle">{{$lChart.XMid}}</text>
+            <text class="chart-axis" x="{{$lChart.PlotRight}}" y="{{$lChart.XAxisY}}" text-anchor="end">{{$lChart.XRight}}</text>
           </svg>
         </div>
         {{end}}

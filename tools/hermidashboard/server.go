@@ -42,6 +42,7 @@ type Server struct {
 	assetVersion string
 	registry     *WidgetRegistry
 	history      *HistoryStore
+	hwHistory    *HardwareHistoryStore
 	sensors      *SensorStore
 	feeds        *FeedStore
 
@@ -60,14 +61,15 @@ type serviceView struct {
 
 type pageData struct {
 	Snapshot
-	Services     []serviceView
-	CPUUsage     string
-	CPUTemp      string
-	TempTone     string
-	AssetVersion string
-	ActiveWindow string
-	IsDevMode    bool
-	Sections     []RenderedSection
+	Services       []serviceView
+	CPUUsage       string
+	CPUTemp        string
+	TempTone       string
+	AssetVersion   string
+	ActiveWindow   string
+	ActiveHWWindow string
+	IsDevMode      bool
+	Sections       []RenderedSection
 }
 
 func dashboardTemplateFuncs() template.FuncMap {
@@ -140,6 +142,12 @@ func dashboardTemplateFuncs() template.FuncMap {
 		"moistureChartWin":     moistureChartWin,
 		"tempChartWin":         tempChartWin,
 		"lightChartWin":        lightChartWin,
+		"hwCPUChart":           hwCPUChart,
+		"hwTempChart":          hwTempChart,
+		"hwMemChart":           hwMemChart,
+		"hwLoadChart":          hwLoadChart,
+		"cpuTone":              cpuTone,
+		"loadTone":             loadTone,
 		"weatherDetailedChart": buildWeatherDetailedChart,
 		"weatherIconSymbol":    weatherIconSymbol,
 		"weatherNowPos":        weatherNowPos,
@@ -272,6 +280,7 @@ func NewServer(cfg Config) *Server {
 	assetVersion := computeWebAssetVersion()
 
 	history := NewHistoryStore(cfg.StateDir, cfg.Now)
+	hwHistory := NewHardwareHistoryStore(cfg.StateDir, cfg.Now)
 	sensors := NewSensorStore(cfg.MQTTBaseTopic, cfg.MQTTAddr != "", history, cfg.Now)
 
 	filePlants, err := loadPlantsFile(cfg.PlantsFile)
@@ -305,6 +314,7 @@ func NewServer(cfg Config) *Server {
 		tmpl:         tmpl,
 		assetVersion: assetVersion,
 		history:      history,
+		hwHistory:    hwHistory,
 		sensors:      sensors,
 		feeds:        feeds,
 	}
@@ -601,6 +611,10 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		window = ""
 	}
+	hwWindow, ok := parseHardwareWindowParam(r.URL.Query().Get("hw_window"))
+	if !ok {
+		hwWindow = ""
+	}
 
 	tmpl, assetVersion, err := s.loadTemplates()
 	if err != nil {
@@ -608,7 +622,7 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := s.buildPageData(r, window)
+	data := s.buildPageData(r, window, hwWindow)
 	data.AssetVersion = assetVersion
 	sections := make([]RenderedSection, 0, len(s.registry.Widgets()))
 	for _, widget := range s.registry.Widgets() {
@@ -825,6 +839,56 @@ func lightChartWin(s SensorStatus, win string) *ChartView {
 		series = s.LightHistory
 	}
 	return buildChartView(series, ideal, "light")
+}
+
+func hwCPUChart(trends *HardwareTrends, win string) *ChartView {
+	if trends == nil {
+		return nil
+	}
+	return buildChartViewSized(selectHardwareTrendWindow(trends.CPU, win), nil, "percent", hwChartWidth, hwChartHeight)
+}
+
+func hwTempChart(trends *HardwareTrends, win string) *ChartView {
+	if trends == nil {
+		return nil
+	}
+	return buildChartViewSized(selectHardwareTrendWindow(trends.Temp, win), nil, "cpu_temp", hwChartWidth, hwChartHeight)
+}
+
+func hwMemChart(trends *HardwareTrends, win string) *ChartView {
+	if trends == nil {
+		return nil
+	}
+	return buildChartViewSized(selectHardwareTrendWindow(trends.Memory, win), nil, "percent", hwChartWidth, hwChartHeight)
+}
+
+func hwLoadChart(trends *HardwareTrends, win string) *ChartView {
+	if trends == nil {
+		return nil
+	}
+	return buildChartViewSized(selectHardwareTrendWindow(trends.Load, win), nil, "load", hwChartWidth, hwChartHeight)
+}
+
+func cpuTone(p *float64) string {
+	if p == nil {
+		return ""
+	}
+	return usageTone(*p)
+}
+
+func loadTone(load1 float64, cores int) string {
+	if cores <= 0 {
+		cores = 1
+	}
+	ratio := load1 / float64(cores)
+	switch {
+	case ratio >= 1.25:
+		return "crit"
+	case ratio >= 0.75:
+		return "warn"
+	default:
+		return "ok"
+	}
 }
 
 func lightHint(s SensorStatus) string {

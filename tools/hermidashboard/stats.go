@@ -84,24 +84,25 @@ type ServiceTarget struct {
 
 // Snapshot is the JSON and template view of hermi's state.
 type Snapshot struct {
-	Host         string             `json:"host"`
-	CollectedAt  time.Time          `json:"collected_at"`
-	Uptime       UptimeStats        `json:"uptime"`
-	Load         LoadStats          `json:"load"`
-	CPU          CPUStats           `json:"cpu"`
-	Memory       MemoryStats        `json:"memory"`
-	Swap         SwapStats          `json:"swap"`
-	Disk         DiskStats          `json:"disk"`
-	System       SystemStats        `json:"system"`
-	Upgrade      UpgradeStats       `json:"upgrade"`
-	Services     []ServiceStatus    `json:"services"`
-	Weather      *WeatherFeed       `json:"weather,omitempty"`
-	Transit      *TransitFeed       `json:"transit,omitempty"`
-	Analytics    *AnalyticsSnapshot `json:"analytics,omitempty"`
-	TRMNLDevices []TRMNLDevice      `json:"trmnl_devices,omitempty"`
-	TRMNLPlugins []TRMNLPlugin      `json:"trmnl_plugins,omitempty"`
-	Zigbee       ZigbeeStatus       `json:"zigbee"`
-	Sensors      []SensorStatus     `json:"sensors,omitempty"`
+	Host           string             `json:"host"`
+	CollectedAt    time.Time          `json:"collected_at"`
+	Uptime         UptimeStats        `json:"uptime"`
+	Load           LoadStats          `json:"load"`
+	CPU            CPUStats           `json:"cpu"`
+	Memory         MemoryStats        `json:"memory"`
+	Swap           SwapStats          `json:"swap"`
+	Disk           DiskStats          `json:"disk"`
+	System         SystemStats        `json:"system"`
+	Upgrade        UpgradeStats       `json:"upgrade"`
+	Services       []ServiceStatus    `json:"services"`
+	Weather        *WeatherFeed       `json:"weather,omitempty"`
+	Transit        *TransitFeed       `json:"transit,omitempty"`
+	Analytics      *AnalyticsSnapshot `json:"analytics,omitempty"`
+	TRMNLDevices   []TRMNLDevice      `json:"trmnl_devices,omitempty"`
+	TRMNLPlugins   []TRMNLPlugin      `json:"trmnl_plugins,omitempty"`
+	Zigbee         ZigbeeStatus       `json:"zigbee"`
+	Sensors        []SensorStatus     `json:"sensors,omitempty"`
+	HardwareTrends *HardwareTrends    `json:"hardware_trends,omitempty"`
 }
 
 // UptimeStats reports host uptime.

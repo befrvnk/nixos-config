@@ -30,11 +30,11 @@
     {{if $cc.AreaPoints}}<polygon class="chart-area" points="{{$cc.AreaPoints}}"></polygon>{{end}}
     <polyline class="chart-line" points="{{$cc.LinePoints}}"></polyline>
     <circle class="chart-dot" cx="{{$cc.LastX}}" cy="{{$cc.LastY}}" r="3.2"></circle>
-    <text class="chart-axis" x="24.0" y="11.0" text-anchor="end">{{$cc.TopLabel}}</text>
-    <text class="chart-axis" x="24.0" y="{{$cc.BaselineY}}" text-anchor="end">{{$cc.BotLabel}}</text>
-    <text class="chart-axis" x="{{$cc.PlotX}}" y="87.0" text-anchor="start">{{$cc.XLeft}}</text>
-    <text class="chart-axis" x="220.0" y="87.0" text-anchor="middle">{{$cc.XMid}}</text>
-    <text class="chart-axis" x="412.0" y="87.0" text-anchor="end">{{$cc.XRight}}</text>
+    <text class="chart-axis" x="{{$cc.AxisLabelX}}" y="11.0" text-anchor="end">{{$cc.TopLabel}}</text>
+    <text class="chart-axis" x="{{$cc.AxisLabelX}}" y="{{$cc.BaselineY}}" text-anchor="end">{{$cc.BotLabel}}</text>
+    <text class="chart-axis" x="{{$cc.PlotX}}" y="{{$cc.XAxisY}}" text-anchor="start">{{$cc.XLeft}}</text>
+    <text class="chart-axis" x="{{$cc.XMidX}}" y="{{$cc.XAxisY}}" text-anchor="middle">{{$cc.XMid}}</text>
+    <text class="chart-axis" x="{{$cc.PlotRight}}" y="{{$cc.XAxisY}}" text-anchor="end">{{$cc.XRight}}</text>
   </svg>
 </div>
 {{end}}

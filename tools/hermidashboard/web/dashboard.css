@@ -716,6 +716,26 @@
   }
 }
 
+/* Device Stats Widget */
+.hw-card .ds-chart-box {
+  margin-top: auto;
+}
+
+.hw-disk-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  flex-wrap: wrap;
+}
+
+.hw-disk-main {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
 /* Dev Design System Showcase Helpers */
 .ds-swatch-grid {
   display: grid;

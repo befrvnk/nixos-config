@@ -30,6 +30,7 @@ type WidgetsAPIResponse struct {
 	Generation    string           `json:"generation"`
 	RebootPending bool             `json:"reboot_pending"`
 	Window        string           `json:"window"`
+	HWWindow      string           `json:"hw_window,omitempty"`
 	Sections      []WidgetFragment `json:"sections"`
 }
 
@@ -83,7 +84,7 @@ func (s *Server) loadTemplates() (*template.Template, string, error) {
 	return tmpl, fmt.Sprintf("dev-%d", s.cfg.Now().UnixNano()), nil
 }
 
-func (s *Server) buildPageData(r *http.Request, activeWindow string) pageData {
+func (s *Server) buildPageData(r *http.Request, activeWindow, activeHWWindow string) pageData {
 	snap := s.snapshot()
 	linkHost := sanitizeRequestHost(r.Host, s.cfg.DefaultHost)
 	services := make([]serviceView, 0, len(snap.Services))
@@ -114,14 +115,19 @@ func (s *Server) buildPageData(r *http.Request, activeWindow string) pageData {
 		}
 	}
 
+	if activeHWWindow == "" {
+		activeHWWindow = "1h"
+	}
+
 	return pageData{
-		Snapshot:     snap,
-		Services:     services,
-		CPUUsage:     cpuUsage,
-		CPUTemp:      cpuTemp,
-		TempTone:     tempTone,
-		ActiveWindow: activeWindow,
-		IsDevMode:    s.cfg.DevAssetsDir != "",
+		Snapshot:       snap,
+		Services:       services,
+		CPUUsage:       cpuUsage,
+		CPUTemp:        cpuTemp,
+		TempTone:       tempTone,
+		ActiveWindow:   activeWindow,
+		ActiveHWWindow: activeHWWindow,
+		IsDevMode:      s.cfg.DevAssetsDir != "",
 	}
 }
 
@@ -165,6 +171,11 @@ func (s *Server) handleWidgets(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusBadRequest, "invalid window; use 24h, 7d, or 30d")
 		return
 	}
+	hwWindow, ok := parseHardwareWindowParam(r.URL.Query().Get("hw_window"))
+	if !ok {
+		writeJSONError(w, http.StatusBadRequest, "invalid hw_window; use 1h, 6h, or 24h")
+		return
+	}
 
 	tmpl, _, err := s.loadTemplates()
 	if err != nil {
@@ -172,7 +183,7 @@ func (s *Server) handleWidgets(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	data := s.buildPageData(r, window)
+	data := s.buildPageData(r, window, hwWindow)
 	clientHashes := parseHashesParam(r.URL.Query().Get("hashes"))
 	widgets := s.registry.Widgets()
 	fragments := make([]WidgetFragment, 0, len(widgets))
@@ -202,6 +213,7 @@ func (s *Server) handleWidgets(w http.ResponseWriter, r *http.Request) {
 		Generation:    data.System.Generation,
 		RebootPending: data.System.RebootPending,
 		Window:        data.ActiveWindow,
+		HWWindow:      data.ActiveHWWindow,
 		Sections:      fragments,
 	}
 

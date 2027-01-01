@@ -1,34 +1,155 @@
 {{define "widget-hardware"}}
+{{$hwWin := .ActiveHWWindow}}
+{{$cpuChart := hwCPUChart .HardwareTrends $hwWin}}
+{{$loadChart := hwLoadChart .HardwareTrends $hwWin}}
+{{$tempChart := hwTempChart .HardwareTrends $hwWin}}
+{{$memChart := hwMemChart .HardwareTrends $hwWin}}
+{{$cpuTone := cpuTone .CPU.UsagePercent}}
+{{$loadTone := loadTone .Load.One .CPU.Cores}}
+{{$memTone := usageTone .Memory.UsedPercent}}
 <div class="ds-section-head">
   <h2 class="ds-section-title" id="hardware-heading">Device Stats</h2>
+  <div class="ds-section-actions">
+    <div class="window-tabs" id="hardware-window-tabs" role="group" aria-label="Device stats window">
+      <button type="button" class="window-tab{{if eq $hwWin "1h"}} active{{end}}" data-hw-window="1h">1h</button>
+      <button type="button" class="window-tab{{if eq $hwWin "6h"}} active{{end}}" data-hw-window="6h">6h</button>
+      <button type="button" class="window-tab{{if eq $hwWin "24h"}} active{{end}}" data-hw-window="24h">24h</button>
+    </div>
+  </div>
 </div>
-<div class="ds-grid-stats">
-  <div class="ds-card">
+<div class="ds-grid-2">
+  <div class="ds-card hw-card">
     <div class="ds-kpi-label">CPU Usage</div>
-    <div class="ds-kpi-value" id="cpu-usage">{{.CPUUsage}}</div>
-    <div class="ds-meter"><div class="ds-meter-fill" id="cpu-bar" style="width: {{if .CPU.UsagePercent}}{{barWidth (deref .CPU.UsagePercent)}}{{else}}0%{{end}}"></div></div>
-    <div class="ds-kpi-sub">Load: <span id="load-avg">{{formatLoad .Load.One}} / {{formatLoad .Load.Five}} / {{formatLoad .Load.Fifteen}}</span> · <span id="cpu-cores">{{.CPU.Cores}}</span> cores</div>
+    <div class="ds-kpi-value{{if $cpuTone}} {{$cpuTone}}{{end}}" id="cpu-usage">{{.CPUUsage}}</div>
+    <div class="ds-meter"><div class="ds-meter-fill{{if $cpuTone}} {{$cpuTone}}{{end}}" id="cpu-bar" style="width: {{if .CPU.UsagePercent}}{{barWidth (deref .CPU.UsagePercent)}}{{else}}0%{{end}}"></div></div>
+    <div class="ds-kpi-sub"><span id="cpu-cores">{{.CPU.Cores}}</span> cores</div>
+    {{if $cpuChart}}
+    <div class="ds-chart-box hw-chart-box">
+      <div class="ds-chart-head">
+        <span class="ds-chart-title">CPU · {{$cpuChart.SpanLabel}}</span>
+        <span class="ds-chart-meta">{{$cpuChart.MinLabel}} – {{$cpuChart.MaxLabel}}</span>
+      </div>
+      <svg class="trend-svg{{if $cpuTone}} {{$cpuTone}}{{end}}" viewBox="0 0 {{$cpuChart.Width}} {{$cpuChart.Height}}" role="img" aria-label="CPU usage {{$cpuChart.SpanLabel}} trend">
+        {{range $cpuChart.YTicks}}
+        <line class="chart-grid" x1="{{$cpuChart.PlotX}}" y1="{{.Y}}" x2="{{$cpuChart.PlotRight}}" y2="{{.Y}}"></line>
+        <text class="chart-axis" x="{{$cpuChart.AxisLabelX}}" y="{{.Y}}" text-anchor="end" dominant-baseline="middle">{{.Label}}</text>
+        {{end}}
+        {{if $cpuChart.SinglePoint}}
+        <line class="chart-guide" x1="{{$cpuChart.PlotX}}" y1="{{$cpuChart.GuideY}}" x2="{{$cpuChart.PlotRight}}" y2="{{$cpuChart.GuideY}}"></line>
+        {{else}}
+        <polygon class="chart-area" points="{{$cpuChart.AreaPoints}}"></polygon>
+        <polyline class="chart-line" points="{{$cpuChart.LinePoints}}"></polyline>
+        {{end}}
+        <circle class="chart-dot" cx="{{$cpuChart.LastX}}" cy="{{$cpuChart.LastY}}" r="3.8"></circle>
+        <text class="chart-axis" x="{{$cpuChart.PlotX}}" y="{{$cpuChart.XAxisY}}" text-anchor="start">{{$cpuChart.XLeft}}</text>
+        <text class="chart-axis" x="{{$cpuChart.XMidX}}" y="{{$cpuChart.XAxisY}}" text-anchor="middle">{{$cpuChart.XMid}}</text>
+        <text class="chart-axis" x="{{$cpuChart.PlotRight}}" y="{{$cpuChart.XAxisY}}" text-anchor="end">{{$cpuChart.XRight}}</text>
+      </svg>
+    </div>
+    {{end}}
   </div>
 
-  <div class="ds-card">
+  <div class="ds-card hw-card">
+    <div class="ds-kpi-label">Load Average</div>
+    <div class="ds-kpi-value {{$loadTone}}">{{formatLoad .Load.One}}</div>
+    <div class="ds-kpi-sub">1m / 5m / 15m: <span id="load-avg">{{formatLoad .Load.One}} / {{formatLoad .Load.Five}} / {{formatLoad .Load.Fifteen}}</span></div>
+    {{if $loadChart}}
+    <div class="ds-chart-box hw-chart-box">
+      <div class="ds-chart-head">
+        <span class="ds-chart-title">Load (1m) · {{$loadChart.SpanLabel}}</span>
+        <span class="ds-chart-meta">{{$loadChart.MinLabel}} – {{$loadChart.MaxLabel}}</span>
+      </div>
+      <svg class="trend-svg {{$loadTone}}" viewBox="0 0 {{$loadChart.Width}} {{$loadChart.Height}}" role="img" aria-label="Load average {{$loadChart.SpanLabel}} trend">
+        {{range $loadChart.YTicks}}
+        <line class="chart-grid" x1="{{$loadChart.PlotX}}" y1="{{.Y}}" x2="{{$loadChart.PlotRight}}" y2="{{.Y}}"></line>
+        <text class="chart-axis" x="{{$loadChart.AxisLabelX}}" y="{{.Y}}" text-anchor="end" dominant-baseline="middle">{{.Label}}</text>
+        {{end}}
+        {{if $loadChart.SinglePoint}}
+        <line class="chart-guide" x1="{{$loadChart.PlotX}}" y1="{{$loadChart.GuideY}}" x2="{{$loadChart.PlotRight}}" y2="{{$loadChart.GuideY}}"></line>
+        {{else}}
+        <polygon class="chart-area" points="{{$loadChart.AreaPoints}}"></polygon>
+        <polyline class="chart-line" points="{{$loadChart.LinePoints}}"></polyline>
+        {{end}}
+        <circle class="chart-dot" cx="{{$loadChart.LastX}}" cy="{{$loadChart.LastY}}" r="3.8"></circle>
+        <text class="chart-axis" x="{{$loadChart.PlotX}}" y="{{$loadChart.XAxisY}}" text-anchor="start">{{$loadChart.XLeft}}</text>
+        <text class="chart-axis" x="{{$loadChart.XMidX}}" y="{{$loadChart.XAxisY}}" text-anchor="middle">{{$loadChart.XMid}}</text>
+        <text class="chart-axis" x="{{$loadChart.PlotRight}}" y="{{$loadChart.XAxisY}}" text-anchor="end">{{$loadChart.XRight}}</text>
+      </svg>
+    </div>
+    {{end}}
+  </div>
+
+  <div class="ds-card hw-card">
     <div class="ds-kpi-label">CPU Temperature</div>
     <div class="ds-kpi-value {{.TempTone}}" id="cpu-temp">{{.CPUTemp}}</div>
     <div class="ds-kpi-sub" id="temp-note">thermal_zone0</div>
+    {{if $tempChart}}
+    <div class="ds-chart-box hw-chart-box">
+      <div class="ds-chart-head">
+        <span class="ds-chart-title">Temperature · {{$tempChart.SpanLabel}}</span>
+        <span class="ds-chart-meta">{{$tempChart.MinLabel}} – {{$tempChart.MaxLabel}}</span>
+      </div>
+      <svg class="trend-svg {{.TempTone}}" viewBox="0 0 {{$tempChart.Width}} {{$tempChart.Height}}" role="img" aria-label="CPU temperature {{$tempChart.SpanLabel}} trend">
+        {{range $tempChart.YTicks}}
+        <line class="chart-grid" x1="{{$tempChart.PlotX}}" y1="{{.Y}}" x2="{{$tempChart.PlotRight}}" y2="{{.Y}}"></line>
+        <text class="chart-axis" x="{{$tempChart.AxisLabelX}}" y="{{.Y}}" text-anchor="end" dominant-baseline="middle">{{.Label}}</text>
+        {{end}}
+        {{if $tempChart.SinglePoint}}
+        <line class="chart-guide" x1="{{$tempChart.PlotX}}" y1="{{$tempChart.GuideY}}" x2="{{$tempChart.PlotRight}}" y2="{{$tempChart.GuideY}}"></line>
+        {{else}}
+        <polygon class="chart-area" points="{{$tempChart.AreaPoints}}"></polygon>
+        <polyline class="chart-line" points="{{$tempChart.LinePoints}}"></polyline>
+        {{end}}
+        <circle class="chart-dot" cx="{{$tempChart.LastX}}" cy="{{$tempChart.LastY}}" r="3.8"></circle>
+        <text class="chart-axis" x="{{$tempChart.PlotX}}" y="{{$tempChart.XAxisY}}" text-anchor="start">{{$tempChart.XLeft}}</text>
+        <text class="chart-axis" x="{{$tempChart.XMidX}}" y="{{$tempChart.XAxisY}}" text-anchor="middle">{{$tempChart.XMid}}</text>
+        <text class="chart-axis" x="{{$tempChart.PlotRight}}" y="{{$tempChart.XAxisY}}" text-anchor="end">{{$tempChart.XRight}}</text>
+      </svg>
+    </div>
+    {{end}}
   </div>
 
-  <div class="ds-card">
+  <div class="ds-card hw-card">
     <div class="ds-kpi-label">Memory</div>
     <div class="ds-kpi-value" id="mem-pct">{{formatPct .Memory.UsedPercent}}</div>
-    <div class="ds-meter"><div class="ds-meter-fill {{usageTone .Memory.UsedPercent}}" id="mem-bar" style="width: {{barWidth .Memory.UsedPercent}}"></div></div>
+    <div class="ds-meter"><div class="ds-meter-fill {{$memTone}}" id="mem-bar" style="width: {{barWidth .Memory.UsedPercent}}"></div></div>
     <div class="ds-kpi-sub" id="mem-detail">{{formatBytes .Memory.UsedBytes}} / {{formatBytes .Memory.TotalBytes}} (avail {{formatBytes .Memory.AvailableBytes}})</div>
     <div class="ds-kpi-sub" id="swap-detail">{{if .Swap.TotalBytes}}Swap: {{formatBytes .Swap.UsedBytes}} / {{formatBytes .Swap.TotalBytes}} ({{formatPct .Swap.UsedPercent}}){{else}}Swap: disabled{{end}}</div>
+    {{if $memChart}}
+    <div class="ds-chart-box hw-chart-box">
+      <div class="ds-chart-head">
+        <span class="ds-chart-title">Memory · {{$memChart.SpanLabel}}</span>
+        <span class="ds-chart-meta">{{$memChart.MinLabel}} – {{$memChart.MaxLabel}}</span>
+      </div>
+      <svg class="trend-svg {{$memTone}}" viewBox="0 0 {{$memChart.Width}} {{$memChart.Height}}" role="img" aria-label="Memory usage {{$memChart.SpanLabel}} trend">
+        {{range $memChart.YTicks}}
+        <line class="chart-grid" x1="{{$memChart.PlotX}}" y1="{{.Y}}" x2="{{$memChart.PlotRight}}" y2="{{.Y}}"></line>
+        <text class="chart-axis" x="{{$memChart.AxisLabelX}}" y="{{.Y}}" text-anchor="end" dominant-baseline="middle">{{.Label}}</text>
+        {{end}}
+        {{if $memChart.SinglePoint}}
+        <line class="chart-guide" x1="{{$memChart.PlotX}}" y1="{{$memChart.GuideY}}" x2="{{$memChart.PlotRight}}" y2="{{$memChart.GuideY}}"></line>
+        {{else}}
+        <polygon class="chart-area" points="{{$memChart.AreaPoints}}"></polygon>
+        <polyline class="chart-line" points="{{$memChart.LinePoints}}"></polyline>
+        {{end}}
+        <circle class="chart-dot" cx="{{$memChart.LastX}}" cy="{{$memChart.LastY}}" r="3.8"></circle>
+        <text class="chart-axis" x="{{$memChart.PlotX}}" y="{{$memChart.XAxisY}}" text-anchor="start">{{$memChart.XLeft}}</text>
+        <text class="chart-axis" x="{{$memChart.XMidX}}" y="{{$memChart.XAxisY}}" text-anchor="middle">{{$memChart.XMid}}</text>
+        <text class="chart-axis" x="{{$memChart.PlotRight}}" y="{{$memChart.XAxisY}}" text-anchor="end">{{$memChart.XRight}}</text>
+      </svg>
+    </div>
+    {{end}}
   </div>
 
-  <div class="ds-card">
-    <div class="ds-kpi-label">Disk ({{.Disk.Mount}})</div>
-    <div class="ds-kpi-value" id="disk-pct">{{formatPct .Disk.UsedPercent}}</div>
+  <div class="ds-card ds-span-2 hw-disk-card">
+    <div class="hw-disk-head">
+      <div class="hw-disk-main">
+        <div class="ds-kpi-label">Disk ({{.Disk.Mount}})</div>
+        <div class="ds-kpi-value compact" id="disk-pct">{{formatPct .Disk.UsedPercent}}</div>
+      </div>
+      <div class="ds-kpi-sub" id="disk-detail">{{formatBytes .Disk.UsedBytes}} / {{formatBytes .Disk.TotalBytes}} (free {{formatBytes .Disk.AvailableBytes}})</div>
+    </div>
     <div class="ds-meter"><div class="ds-meter-fill {{usageTone .Disk.UsedPercent}}" id="disk-bar" style="width: {{barWidth .Disk.UsedPercent}}"></div></div>
-    <div class="ds-kpi-sub" id="disk-detail">{{formatBytes .Disk.UsedBytes}} / {{formatBytes .Disk.TotalBytes}} (free {{formatBytes .Disk.AvailableBytes}})</div>
   </div>
 </div>
 {{end}}
