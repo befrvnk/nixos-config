@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Host}} — LAN Dashboard</title>
+  <link rel="stylesheet" href="/static/tokens.css?v={{.AssetVersion}}">
+  <link rel="stylesheet" href="/static/components.css?v={{.AssetVersion}}">
+  <link rel="stylesheet" href="/static/dashboard.css?v={{.AssetVersion}}">
+</head>
+<body>
+  {{template "weather-icons-sprite" .}}
+
+  <div class="wrap">
+    <header class="ds-header">
+      <div class="ds-title-group">
+        <h1 id="host-name">{{.Host}}</h1>
+        <span class="ds-pill accent" id="gen-badge">{{if .System.Generation}}gen #{{.System.Generation}}{{else}}NixOS{{end}}</span>
+        <span class="ds-pill warn" id="reboot-badge"{{if not .System.RebootPending}} hidden{{end}}>Reboot pending</span>
+      </div>
+      <div class="ds-meta">Updated <span id="updated-at">{{formatTime .CollectedAt}}</span></div>
+    </header>
+
+    {{range .Sections}}
+    <section class="ds-section" id="{{.SectionID}}" aria-labelledby="{{.HeadingID}}" data-widget-section="{{.ID}}" data-section-hash="{{.Hash}}"{{if not .Visible}} hidden{{end}}>
+      {{.HTML}}
+    </section>
+    {{end}}
+
+    <dialog id="screen-lightbox" class="screen-lightbox" aria-label="TRMNL screen preview">
+      <div class="lightbox-head">
+        <div>
+          <div class="lightbox-title" id="lightbox-title">Screen</div>
+          <div class="lightbox-sub" id="lightbox-sub"></div>
+        </div>
+        <div class="lightbox-actions">
+          <a class="lightbox-btn" id="lightbox-raw" href="#" target="_blank" rel="noopener">Open raw ↗</a>
+          <button type="button" class="lightbox-btn" id="lightbox-close">Close</button>
+        </div>
+      </div>
+      <div class="lightbox-frame">
+        <img id="lightbox-img" src="" alt="TRMNL screen">
+      </div>
+    </dialog>
+
+    <footer class="ds-footer">
+      <span>Read-only LAN dashboard · refreshes every 5s</span>
+      {{if .IsDevMode}}<a class="ds-link-inline" href="/design-system">Design System</a>{{end}}
+    </footer>
+  </div>
+
+  <script src="/static/app.js?v={{.AssetVersion}}"></script>
+</body>
+</html>

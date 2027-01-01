@@ -3,24 +3,25 @@ package hermidashboard
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
 
 // PlantAPIMetric describes a single sensor measurement with optional target range metadata.
 type PlantAPIMetric struct {
-	Value     float64      `json:"value"`
-	Label     string       `json:"label,omitempty"`
-	Unit      string       `json:"unit"`
-	Tone      string       `json:"tone,omitempty"`
-	State     string       `json:"state,omitempty"`
+	Value           float64      `json:"value"`
+	Label           string       `json:"label,omitempty"`
+	Unit            string       `json:"unit"`
+	Tone            string       `json:"tone,omitempty"`
+	State           string       `json:"state,omitempty"`
 	Hint            string       `json:"hint,omitempty"`
 	DaytimeAvgToday *float64     `json:"daytime_avg_today,omitempty"`
 	DaytimeAvgTone  string       `json:"daytime_avg_tone,omitempty"`
 	PeakToday       *float64     `json:"peak_today,omitempty"`
 	PeakTone        string       `json:"peak_tone,omitempty"`
 	InRange         *bool        `json:"in_range,omitempty"`
-	Ideal     *MetricRange `json:"ideal,omitempty"`
+	Ideal           *MetricRange `json:"ideal,omitempty"`
 }
 
 // PlantAPITrends contains the downsampled trend series for the requested window.
@@ -95,6 +96,10 @@ func (s *Server) handlePlants(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusBadRequest, "invalid window; use 24h, 7d, or 30d")
 		return
 	}
+	if s.cfg.MQTTAddr == "" && s.cfg.ProxyHermiURL != "" {
+		s.proxyGET(w, r, buildProxiedPlantsPath("/api/plants", window, r.URL.Query().Get("tz")))
+		return
+	}
 	loc, tzName := parseTimezoneParam(r.URL.Query().Get("tz"))
 	now := s.cfg.Now()
 
@@ -145,6 +150,10 @@ func (s *Server) handlePlantByID(w http.ResponseWriter, r *http.Request) {
 	window, ok := parsePlantWindowParam(r.URL.Query().Get("window"))
 	if !ok {
 		writeJSONError(w, http.StatusBadRequest, "invalid window; use 24h, 7d, or 30d")
+		return
+	}
+	if s.cfg.MQTTAddr == "" && s.cfg.ProxyHermiURL != "" {
+		s.proxyGET(w, r, buildProxiedPlantsPath("/api/plants/"+url.PathEscape(key), window, r.URL.Query().Get("tz")))
 		return
 	}
 	loc, tzName := parseTimezoneParam(r.URL.Query().Get("tz"))
@@ -340,6 +349,20 @@ func parseTimezoneParam(raw string) (*time.Location, string) {
 		}
 	}
 	return time.Local, time.Local.String()
+}
+
+func buildProxiedPlantsPath(basePath, window, tz string) string {
+	q := url.Values{}
+	if window != "" {
+		q.Set("window", window)
+	}
+	if tz := strings.TrimSpace(tz); tz != "" {
+		q.Set("tz", tz)
+	}
+	if encoded := q.Encode(); encoded != "" {
+		return basePath + "?" + encoded
+	}
+	return basePath
 }
 
 func slugifyPlantName(s string) string {

@@ -2,7 +2,9 @@ package hermidashboard
 
 import (
 	"context"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"html/template"
@@ -14,14 +16,15 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 )
 
-//go:embed templates/index.html
-var indexHTML string
+//go:embed web/* web/widgets/*.html
+var webAssets embed.FS
 
 //go:embed assets/*.jpg
 var plantAssets embed.FS
@@ -29,15 +32,18 @@ var plantAssets embed.FS
 var (
 	validHostnameRe   = regexp.MustCompile(`^[A-Za-z0-9.-]+$`)
 	validPlantImageRe = regexp.MustCompile(`^[a-z0-9-]+$`)
+	validStaticFileRe = regexp.MustCompile(`^[a-z0-9._-]+\.(css|js)$`)
 )
 
 // Server caches host snapshots and serves the dashboard HTML, JSON API, and healthz endpoint.
 type Server struct {
-	cfg     Config
-	tmpl    *template.Template
-	history *HistoryStore
-	sensors *SensorStore
-	feeds   *FeedStore
+	cfg          Config
+	tmpl         *template.Template
+	assetVersion string
+	registry     *WidgetRegistry
+	history      *HistoryStore
+	sensors      *SensorStore
+	feeds        *FeedStore
 
 	cpuMu      sync.Mutex
 	prevCPU    cpuSample
@@ -54,16 +60,18 @@ type serviceView struct {
 
 type pageData struct {
 	Snapshot
-	Services []serviceView
-	CPUUsage string
-	CPUTemp  string
-	TempTone string
+	Services     []serviceView
+	CPUUsage     string
+	CPUTemp      string
+	TempTone     string
+	AssetVersion string
+	ActiveWindow string
+	IsDevMode    bool
+	Sections     []RenderedSection
 }
 
-// NewServer constructs a Server with normalized defaults and parsed template.
-func NewServer(cfg Config) *Server {
-	cfg = normalizeConfig(cfg)
-	tmpl := template.Must(template.New("index.html").Funcs(template.FuncMap{
+func dashboardTemplateFuncs() template.FuncMap {
+	return template.FuncMap{
 		"deref": func(p *float64) float64 {
 			if p == nil {
 				return 0
@@ -122,16 +130,22 @@ func NewServer(cfg Config) *Server {
 			}
 			return template.CSS(fmt.Sprintf("%.1f%%", span))
 		},
-		"formatRangePct":  formatRangePct,
-		"formatRangeTemp": formatRangeTemp,
-		"formatRangeLux":  formatRangeLux,
-		"sensorSubtitle":  sensorSubtitle,
-		"moistureChart":   moistureChart,
-		"tempChart":       tempChart,
-		"lightChart":      lightChart,
-		"plantImageURL":   plantImageURL,
-		"lightHint":       lightHint,
-		"usageTone":       usageTone,
+		"formatRangePct":       formatRangePct,
+		"formatRangeTemp":      formatRangeTemp,
+		"formatRangeLux":       formatRangeLux,
+		"sensorSubtitle":       sensorSubtitle,
+		"moistureChart":        moistureChart,
+		"tempChart":            tempChart,
+		"lightChart":           lightChart,
+		"moistureChartWin":     moistureChartWin,
+		"tempChartWin":         tempChartWin,
+		"lightChartWin":        lightChartWin,
+		"weatherDetailedChart": buildWeatherDetailedChart,
+		"weatherIconSymbol":    weatherIconSymbol,
+		"weatherNowPos":        weatherNowPos,
+		"plantImageURL":        plantImageURL,
+		"lightHint":            lightHint,
+		"usageTone":            usageTone,
 		"batteryTone": func(p *float64) string {
 			if p == nil {
 				return "ok"
@@ -145,8 +159,8 @@ func NewServer(cfg Config) *Server {
 				return "ok"
 			}
 		},
-		"formatTemp": func(v float64) string { return fmt.Sprintf("%.1f °C", v) },
-		"formatInt":  func(v float64) string { return fmt.Sprintf("%.0f", v) },
+		"formatTemp":      func(v float64) string { return fmt.Sprintf("%.1f °C", v) },
+		"formatInt":       func(v float64) string { return fmt.Sprintf("%.0f", v) },
 		"sparklinePoints": sparklinePoints,
 		"trmnlLayout":     trmnlLayout,
 		"trmnlCardClass":  trmnlCardClass,
@@ -177,15 +191,15 @@ func NewServer(cfg Config) *Server {
 		"joinComma":           func(items []string) string { return strings.Join(items, ", ") },
 		"zigbeeBadgeClass": func(z ZigbeeStatus) string {
 			if !z.Enabled {
-				return "badge"
+				return "ds-pill"
 			}
 			if z.MQTTConnected && z.BridgeState == "online" {
-				return "badge ok"
+				return "ds-pill ok"
 			}
 			if z.MQTTConnected {
-				return "badge warn"
+				return "ds-pill warn"
 			}
-			return "badge crit"
+			return "ds-pill crit"
 		},
 		"zigbeeBadgeText": func(z ZigbeeStatus) string {
 			if !z.Enabled {
@@ -202,7 +216,60 @@ func NewServer(cfg Config) *Server {
 			}
 			return "MQTT connected"
 		},
-	}).Parse(indexHTML))
+	}
+}
+
+func computeWebAssetVersion() string {
+	var paths []string
+	_ = fs.WalkDir(webAssets, "web", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		paths = append(paths, p)
+		return nil
+	})
+	sort.Strings(paths)
+	h := sha256.New()
+	for _, p := range paths {
+		data, err := fs.ReadFile(webAssets, p)
+		if err != nil {
+			continue
+		}
+		_, _ = io.WriteString(h, p)
+		_, _ = h.Write([]byte{0})
+		_, _ = h.Write(data)
+		_, _ = h.Write([]byte{0})
+	}
+	return hex.EncodeToString(h.Sum(nil))[:12]
+}
+
+// NewServer constructs a Server with normalized defaults, widget registry, and parsed templates.
+func NewServer(cfg Config) *Server {
+	fileCfg, err := loadDashboardConfigFile(cfg.ConfigFile)
+	if err != nil {
+		log.Printf("dashboard config: %v", err)
+	}
+	if fileCfg != nil {
+		if cfg.DefaultHost == "" && fileCfg.DefaultHost != "" {
+			cfg.DefaultHost = fileCfg.DefaultHost
+		}
+		if cfg.Layout == nil && fileCfg.Layout != nil {
+			cfg.Layout = fileCfg.Layout
+		}
+		if cfg.Services == nil && len(fileCfg.Services) > 0 {
+			cfg.Services = toServiceTargets(fileCfg.Services)
+		}
+		if cfg.FeedsFile == "" && cfg.Feeds == nil && fileCfg.Feeds != nil {
+			cfg.Feeds = fileCfg.Feeds
+		}
+		if cfg.WidgetConfigs == nil && len(fileCfg.Widgets) > 0 {
+			cfg.WidgetConfigs = fileCfg.Widgets
+		}
+	}
+
+	cfg = normalizeConfig(cfg)
+	tmpl := template.Must(template.New("index.html").Funcs(dashboardTemplateFuncs()).ParseFS(webAssets, "web/widgets/*.html", "web/index.html"))
+	assetVersion := computeWebAssetVersion()
 
 	history := NewHistoryStore(cfg.StateDir, cfg.Now)
 	sensors := NewSensorStore(cfg.MQTTBaseTopic, cfg.MQTTAddr != "", history, cfg.Now)
@@ -211,7 +278,11 @@ func NewServer(cfg Config) *Server {
 	if err != nil {
 		log.Printf("plants config: %v", err)
 	}
-	if merged := mergePlants(filePlants, cfg.Plants); len(merged) > 0 {
+	var configPlants map[string]PlantProfile
+	if fileCfg != nil {
+		configPlants = fileCfg.Plants
+	}
+	if merged := mergePlants(mergePlants(configPlants, filePlants), cfg.Plants); len(merged) > 0 {
 		sensors.SetPlants(merged)
 	}
 
@@ -229,32 +300,27 @@ func NewServer(cfg Config) *Server {
 	}
 	feeds := NewFeedStore(feedsCfg, cfg.FeedHTTPClient, cfg.Now)
 
-	return &Server{
-		cfg:     cfg,
-		tmpl:    tmpl,
-		history: history,
-		sensors: sensors,
-		feeds:   feeds,
+	s := &Server{
+		cfg:          cfg,
+		tmpl:         tmpl,
+		assetVersion: assetVersion,
+		history:      history,
+		sensors:      sensors,
+		feeds:        feeds,
 	}
+	s.registry = NewWidgetRegistry(s.builtinWidgets(), cfg.Layout)
+	return s
 }
 
 // Start runs an immediate collection, a quick follow-up so CPU usage populates
-// right after startup, starts the MQTT sensor subscriber if configured, and then
+// right after startup, starts enabled widgets (unless in dev snapshot mode), and
 // polls on PollInterval until ctx is canceled.
 func (s *Server) Start(ctx context.Context) {
-	if s.cfg.MQTTAddr != "" && s.sensors != nil {
-		go runMQTTSubscriber(ctx, MQTTConfig{
-			Addr:         s.cfg.MQTTAddr,
-			Username:     s.cfg.MQTTUsername,
-			PasswordFile: s.cfg.MQTTPasswordFile,
-			BaseTopic:    s.cfg.MQTTBaseTopic,
-			OnMessage:    s.sensors.HandleMessage,
-			OnStatus:     s.sensors.SetMQTTConnected,
-		})
-	}
-
-	if s.feeds != nil {
-		s.feeds.Start(ctx)
+	devSnapshotMode := s.cfg.ProxyHermiURL != "" || s.cfg.FixtureFile != ""
+	if !devSnapshotMode {
+		for _, w := range s.registry.Widgets() {
+			w.Start(ctx)
+		}
 	}
 	s.refresh(ctx)
 
@@ -265,10 +331,7 @@ func (s *Server) Start(ctx context.Context) {
 			warmup.Stop()
 			return
 		case <-warmup.C:
-			if s.feeds != nil {
-		s.feeds.Start(ctx)
-	}
-	s.refresh(ctx)
+			s.refresh(ctx)
 		}
 
 		ticker := time.NewTicker(s.cfg.PollInterval)
@@ -278,10 +341,7 @@ func (s *Server) Start(ctx context.Context) {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				if s.feeds != nil {
-		s.feeds.Start(ctx)
-	}
-	s.refresh(ctx)
+				s.refresh(ctx)
 			}
 		}
 	}()
@@ -306,19 +366,65 @@ func (s *Server) snapshot() Snapshot {
 	return s.snap
 }
 
-// Handler returns the HTTP handler for /, /api/stats, and /healthz.
+// Handler returns the HTTP handler for /, /static/, /api/*, and /healthz.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", s.handleHealthz)
+	mux.HandleFunc("/static/", s.handleStatic)
+	mux.HandleFunc("/design-system", s.handleDesignSystem)
+	mux.HandleFunc("/api/widgets", s.handleWidgets)
 	mux.HandleFunc("/api/stats", s.handleStats)
-	mux.HandleFunc("/api/plants", s.handlePlants)
-	mux.HandleFunc("/api/plants/", s.handlePlantByID)
-	mux.HandleFunc("/api/plants/images/", s.handlePlantImage)
-	mux.HandleFunc("/api/trmnl/screens/", s.handleTRMNLScreen)
-	mux.HandleFunc("/api/trmnl/plugins", s.handleTRMNLPlugins)
-	mux.HandleFunc("/api/feeds", s.handleFeeds)
+	for _, w := range s.registry.Widgets() {
+		w.RegisterRoutes(mux)
+	}
 	mux.HandleFunc("/", s.handleIndex)
 	return mux
+}
+
+func (s *Server) handleStatic(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	name := strings.TrimPrefix(r.URL.Path, "/static/")
+	if !validStaticFileRe.MatchString(name) {
+		http.NotFound(w, r)
+		return
+	}
+
+	var (
+		data []byte
+		err  error
+	)
+	if s.cfg.DevAssetsDir != "" {
+		data, err = os.ReadFile(filepath.Join(s.cfg.DevAssetsDir, name))
+	} else {
+		data, err = fs.ReadFile(webAssets, "web/"+name)
+	}
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	contentType := "application/javascript; charset=utf-8"
+	if strings.HasSuffix(name, ".css") {
+		contentType = "text/css; charset=utf-8"
+	}
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	if s.cfg.DevAssetsDir != "" {
+		w.Header().Set("Cache-Control", "no-store")
+	} else if r.URL.Query().Get("v") == s.assetVersion {
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	} else {
+		w.Header().Set("Cache-Control", "no-cache")
+	}
+	w.WriteHeader(http.StatusOK)
+	if r.Method == http.MethodHead {
+		return
+	}
+	_, _ = w.Write(data)
 }
 
 func (s *Server) handleHealthz(w http.ResponseWriter, r *http.Request) {
@@ -378,10 +484,6 @@ func (s *Server) handleTRMNLScreen(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if s.cfg.TRMNLDir == "" {
-		http.NotFound(w, r)
-		return
-	}
 
 	rawID := strings.TrimPrefix(r.URL.Path, "/api/trmnl/screens/")
 	if rawID == "" || strings.Contains(rawID, "/") {
@@ -390,6 +492,19 @@ func (s *Server) handleTRMNLScreen(w http.ResponseWriter, r *http.Request) {
 	}
 	deviceID, err := strconv.Atoi(rawID)
 	if err != nil || deviceID <= 0 {
+		http.NotFound(w, r)
+		return
+	}
+
+	if s.cfg.TRMNLDir == "" {
+		if s.cfg.ProxyHermiURL != "" {
+			upstreamPath := fmt.Sprintf("/api/trmnl/screens/%d", deviceID)
+			if v := strings.TrimSpace(r.URL.Query().Get("v")); v != "" && validImageUUIDRe.MatchString(v) {
+				upstreamPath += "?v=" + v
+			}
+			s.proxyGET(w, r, upstreamPath)
+			return
+		}
 		http.NotFound(w, r)
 		return
 	}
@@ -482,35 +597,36 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	snap := s.snapshot()
-	linkHost := sanitizeRequestHost(r.Host, s.cfg.DefaultHost)
-	services := make([]serviceView, 0, len(snap.Services))
-	for _, svc := range snap.Services {
-		sv := serviceView{ServiceStatus: svc}
-		if svc.Linkable {
-			sv.URL = fmt.Sprintf("http://%s:%d", linkHost, svc.Port)
+	window, ok := parsePlantWindowParam(r.URL.Query().Get("window"))
+	if !ok {
+		window = ""
+	}
+
+	tmpl, assetVersion, err := s.loadTemplates()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	data := s.buildPageData(r, window)
+	data.AssetVersion = assetVersion
+	sections := make([]RenderedSection, 0, len(s.registry.Widgets()))
+	for _, widget := range s.registry.Widgets() {
+		htmlStr, hash, err := renderWidget(tmpl, widget, data)
+		if err != nil {
+			http.Error(w, fmt.Sprintf("render widget %s: %v", widget.ID(), err), http.StatusInternalServerError)
+			return
 		}
-		services = append(services, sv)
+		sections = append(sections, RenderedSection{
+			ID:        widget.ID(),
+			SectionID: widget.SectionID(),
+			HeadingID: widget.HeadingID(),
+			Hash:      hash,
+			Visible:   widget.Visible(data),
+			HTML:      template.HTML(htmlStr),
+		})
 	}
-
-	cpuUsage := "—"
-	if snap.CPU.UsagePercent != nil {
-		cpuUsage = fmt.Sprintf("%.1f%%", *snap.CPU.UsagePercent)
-	}
-	cpuTemp := "n/a"
-	tempTone := "ok"
-	if snap.CPU.TempC != nil {
-		cpuTemp = fmt.Sprintf("%.1f °C", *snap.CPU.TempC)
-		tempTone = temperatureTone(*snap.CPU.TempC)
-	}
-
-	data := pageData{
-		Snapshot: snap,
-		Services: services,
-		CPUUsage: cpuUsage,
-		CPUTemp:  cpuTemp,
-		TempTone: tempTone,
-	}
+	data.Sections = sections
 
 	setSecurityHeaders(w)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -518,7 +634,7 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodHead {
 		return
 	}
-	_ = s.tmpl.Execute(w, data)
+	_ = tmpl.Execute(w, data)
 }
 
 func setSecurityHeaders(w http.ResponseWriter) {
@@ -673,6 +789,42 @@ func lightChart(s SensorStatus) *ChartView {
 		ideal = s.Plant.Illuminance
 	}
 	return buildChartView(s.LightHistory, ideal, "light")
+}
+
+func moistureChartWin(s SensorStatus, win string) *ChartView {
+	var ideal *MetricRange
+	if s.Plant != nil {
+		ideal = s.Plant.Moisture
+	}
+	series := selectTrendWindow(s.MoistureTrends, win)
+	if series == nil {
+		series = s.MoistureHistory
+	}
+	return buildChartView(series, ideal, "moisture")
+}
+
+func tempChartWin(s SensorStatus, win string) *ChartView {
+	var ideal *MetricRange
+	if s.Plant != nil {
+		ideal = s.Plant.Temperature
+	}
+	series := selectTrendWindow(s.TempTrends, win)
+	if series == nil {
+		series = s.TempHistory
+	}
+	return buildChartView(series, ideal, "temperature")
+}
+
+func lightChartWin(s SensorStatus, win string) *ChartView {
+	var ideal *MetricRange
+	if s.Plant != nil {
+		ideal = s.Plant.Illuminance
+	}
+	series := selectTrendWindow(s.LightTrends, win)
+	if series == nil {
+		series = s.LightHistory
+	}
+	return buildChartView(series, ideal, "light")
 }
 
 func lightHint(s SensorStatus) string {

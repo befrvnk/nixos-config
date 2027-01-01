@@ -254,6 +254,8 @@ in
       echo "  hermi-image               - Build hermi SD image"
       echo "  trmnl-preview [plugin]    - Render local TRMNL plugin screenshots (screenshots/trmnl/)"
     ''}
+    echo "  hermi-dashboard-dev       - Run hermi-dashboard locally with hot-reloaded web assets"
+    echo "  hermi-dashboard-try       - Cross-compile and smoke-test hermi-dashboard on hermi"
     echo "  hermi-status [host]       - Show hermi generation, kernel, uptime & hardware stats"
     echo "  hermi-update [host]       - Trigger hermi's cached nixos-upgrade over SSH"
     echo "  clean [N]                 - Clean old generations (default: keep 5)"
@@ -328,6 +330,33 @@ in
 
     flake-update.exec = ''
       PATH="${pkgs.gh}/bin:$PATH" ./scripts/flake-update.sh
+    '';
+
+    # Run hermi-dashboard locally with hot-reloaded templates, CSS, and JS.
+    # Auto-proxies http://hermi.fritz.box when reachable, else uses dev-snapshot.json.
+    # Usage: hermi-dashboard-dev [--port 8090] [--proxy URL | --fixture [PATH]] [--record-fixture [PATH]]
+    hermi-dashboard-dev.exec = ''
+      GO_BIN="${pkgs.go}/bin/go" \
+      PATH="${
+        lib.makeBinPath [
+          pkgs.coreutils
+          pkgs.curl
+          pkgs.jq
+        ]
+      }:$PATH" \
+      exec ${pkgs.bash}/bin/bash ./scripts/hermi-dashboard-dev.sh "$@"
+    '';
+
+    # Cross-compile hermi-dashboard for linux/arm64 and run a temporary instance on hermi.
+    # Usage: hermi-dashboard-try [user@host] [--port 8088]
+    hermi-dashboard-try.exec = ''
+      GO_BIN="${pkgs.go}/bin/go" \
+      PATH="${
+        lib.makeBinPath [
+          pkgs.coreutils
+        ]
+      }:$PATH" \
+      exec ${pkgs.bash}/bin/bash ./scripts/hermi-dashboard-try.sh "$@"
     '';
 
     # Show hermi's running generation, kernel, uptime, hardware stats, and service status.

@@ -6,47 +6,94 @@
 let
   dashboardPort = 80;
   hermiTools = pkgs.callPackage ./hermi-tools.nix { };
-  plants = {
-    "0xa4c13813c7c1e284" = {
-      name = "Monstera";
-      species = "Monstera deliciosa";
-      location = "Living Room";
-      image = "monstera";
-      moisture = {
-        min = 30;
-        max = 60;
-      };
-      temperature = {
-        min = 18;
-        max = 27;
-      };
-      illuminance = {
-        min = 500;
-        max = 5000;
-      };
-    };
-  };
-  plantsFile = pkgs.writeText "hermi-plants.json" (builtins.toJSON plants);
-  feeds = {
-    weather = {
-      url = "http://127.0.0.1:4568/api/v2/forecast?place=48.146,%2011.651&units=metric&hours=25&days=6&time_format=24h&tz=Europe/Berlin";
-      refresh_seconds = 300;
-    };
-    transit = {
-      name = "Daglfing (S8)";
-      url = "https://www.mvg.de/api/bgw-pt/v3/departures?globalId=de:09162:700&limit=8&transportTypes=SBAHN";
-      refresh_seconds = 60;
-    };
-    analytics = {
-      sites = [
-        "https://lvma.app/stats.json"
-        "https://paperzine.app/stats.json"
-        "https://bruno-on-tour.de/stats.json"
+  dashboardConfig = {
+    layout = {
+      order = [
+        "local"
+        "sensors"
+        "analytics"
+        "trmnl"
+        "hardware"
+        "system"
+        "services"
       ];
-      refresh_seconds = 900;
+    };
+    services = [
+      {
+        id = "openchamber";
+        name = "OpenChamber";
+        description = "AI agent workspace";
+        port = 3000;
+        linkable = true;
+        probe_url = "http://127.0.0.1:3000/";
+      }
+      {
+        id = "larapaper";
+        name = "LaraPaper";
+        description = "TRMNL e-ink display server";
+        port = 4567;
+        linkable = true;
+        probe_url = "http://127.0.0.1:4567/";
+      }
+      {
+        id = "zigbee2mqtt";
+        name = "Zigbee2MQTT";
+        description = "Zigbee coordinator & device manager";
+        port = 8080;
+        linkable = true;
+        probe_url = "http://127.0.0.1:8080/";
+      }
+      {
+        id = "lp-weather-dwd";
+        name = "LP Weather (DWD)";
+        description = "Open-Meteo DWD ICON adapter";
+        port = 4568;
+        linkable = false;
+        probe_url = "http://127.0.0.1:4568/healthz";
+        require_http_200 = true;
+      }
+    ];
+    plants = {
+      "0xa4c13813c7c1e284" = {
+        name = "Monstera";
+        species = "Monstera deliciosa";
+        location = "Living Room";
+        image = "monstera";
+        moisture = {
+          min = 30;
+          max = 60;
+        };
+        temperature = {
+          min = 18;
+          max = 27;
+        };
+        illuminance = {
+          min = 500;
+          max = 5000;
+        };
+      };
+    };
+    feeds = {
+      weather = {
+        url = "http://127.0.0.1:4568/api/v2/forecast?place=48.146,%2011.651&units=metric&hours=25&days=6&time_format=24h&tz=Europe/Berlin";
+        refresh_seconds = 300;
+      };
+      transit = {
+        name = "Daglfing (S8)";
+        url = "https://www.mvg.de/api/bgw-pt/v3/departures?globalId=de:09162:700&limit=8&transportTypes=SBAHN";
+        refresh_seconds = 60;
+      };
+      analytics = {
+        sites = [
+          "https://lvma.app/stats.json"
+          "https://paperzine.app/stats.json"
+          "https://bruno-on-tour.de/stats.json"
+        ];
+        refresh_seconds = 900;
+      };
     };
   };
-  feedsFile = pkgs.writeText "hermi-feeds.json" (builtins.toJSON feeds);
+  configFile = pkgs.writeText "hermi-dashboard.json" (builtins.toJSON dashboardConfig);
 in
 {
   networking.firewall.allowedTCPPorts = [ dashboardPort ];
@@ -73,7 +120,7 @@ in
           StateDirectory = "hermi-dashboard";
           StateDirectoryMode = "0750";
           LoadCredential = [ "mqtt-password:/var/lib/zigbee-secrets/mosquitto-dashboard-password" ];
-          ExecStart = "${hermiTools}/bin/hermi-dashboard -listen :${toString dashboardPort} -systemctl ${pkgs.systemd}/bin/systemctl -trmnl-dir /run/hermi-trmnl-screens -zigbee2mqtt-url http://127.0.0.1:8080/ -mqtt-addr 127.0.0.1:1883 -mqtt-user dashboard -mqtt-password-file %d/mqtt-password -mqtt-topic zigbee2mqtt -state-dir /var/lib/hermi-dashboard -plants-file ${plantsFile} -feeds-file ${feedsFile}";
+          ExecStart = "${hermiTools}/bin/hermi-dashboard -listen :${toString dashboardPort} -systemctl ${pkgs.systemd}/bin/systemctl -trmnl-dir /run/hermi-trmnl-screens -mqtt-addr 127.0.0.1:1883 -mqtt-user dashboard -mqtt-password-file %d/mqtt-password -mqtt-topic zigbee2mqtt -state-dir /var/lib/hermi-dashboard -config ${configFile}";
           Restart = "on-failure";
           RestartSec = 5;
 

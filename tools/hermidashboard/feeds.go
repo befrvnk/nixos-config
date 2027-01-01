@@ -75,8 +75,9 @@ type DashboardFeeds struct {
 	Analytics *AnalyticsSnapshot `json:"analytics,omitempty"`
 }
 
-// AnalyticsCard represents one rendered card in the Web & App Analytics grid,
-// pairing website and Google Play metrics for the same site adjacent to each other.
+// AnalyticsCard represents one rendered card in the Web & App Analytics grid.
+// Sites with both website and Google Play metrics are combined into a single
+// wide card ("combined"); solo entries keep "website" or "google-play".
 type AnalyticsCard struct {
 	Kind       string
 	Site       string
@@ -87,9 +88,10 @@ type AnalyticsCard struct {
 // FeedStore polls configured direct feeds in the background and caches their
 // latest valid snapshots with stale-on-error fallback.
 type FeedStore struct {
-	cfg    *FeedsConfig
-	client *http.Client
-	now    func() time.Time
+	cfg       *FeedsConfig
+	client    *http.Client
+	now       func() time.Time
+	startOnce sync.Once
 
 	mu         sync.RWMutex
 	weather    *WeatherFeed
@@ -145,18 +147,20 @@ func (fs *FeedStore) Start(ctx context.Context) {
 	if fs == nil {
 		return
 	}
-	if fs.cfg.Weather != nil && strings.TrimSpace(fs.cfg.Weather.URL) != "" {
-		interval := refreshDuration(fs.cfg.Weather.RefreshSeconds, defaultWeatherRefresh)
-		go fs.pollLoop(ctx, interval, fs.refreshWeather)
-	}
-	if fs.cfg.Transit != nil && strings.TrimSpace(fs.cfg.Transit.URL) != "" {
-		interval := refreshDuration(fs.cfg.Transit.RefreshSeconds, defaultTransitRefresh)
-		go fs.pollLoop(ctx, interval, fs.refreshTransit)
-	}
-	if fs.cfg.Analytics != nil && len(fs.cfg.Analytics.Sites) > 0 {
-		interval := refreshDuration(fs.cfg.Analytics.RefreshSeconds, defaultAnalyticsRefresh)
-		go fs.pollLoop(ctx, interval, fs.refreshAnalytics)
-	}
+	fs.startOnce.Do(func() {
+		if fs.cfg.Weather != nil && strings.TrimSpace(fs.cfg.Weather.URL) != "" {
+			interval := refreshDuration(fs.cfg.Weather.RefreshSeconds, defaultWeatherRefresh)
+			go fs.pollLoop(ctx, interval, fs.refreshWeather)
+		}
+		if fs.cfg.Transit != nil && strings.TrimSpace(fs.cfg.Transit.URL) != "" {
+			interval := refreshDuration(fs.cfg.Transit.RefreshSeconds, defaultTransitRefresh)
+			go fs.pollLoop(ctx, interval, fs.refreshTransit)
+		}
+		if fs.cfg.Analytics != nil && len(fs.cfg.Analytics.Sites) > 0 {
+			interval := refreshDuration(fs.cfg.Analytics.RefreshSeconds, defaultAnalyticsRefresh)
+			go fs.pollLoop(ctx, interval, fs.refreshAnalytics)
+		}
+	})
 }
 
 // RefreshNow fetches all configured feeds synchronously.
@@ -422,7 +426,8 @@ func mergeFeedsWithTRMNL(direct DashboardFeeds, plugins []TRMNLPlugin) Dashboard
 }
 
 // buildAnalyticsCards orders analytics cards so sites with both website and
-// Google Play data sit side-by-side in the same 2-column row.
+// Google Play data share a single combined card first, followed by solo website
+// and Google Play cards sorted alphabetically.
 func buildAnalyticsCards(a *AnalyticsSnapshot) []AnalyticsCard {
 	if a == nil || (len(a.Websites) == 0 && len(a.GooglePlay) == 0) {
 		return nil
@@ -433,7 +438,7 @@ func buildAnalyticsCards(a *AnalyticsSnapshot) []AnalyticsCard {
 		gpBySite[strings.ToLower(strings.TrimSpace(gp.Site))] = gp
 	}
 
-	var paired []AnalyticsCard
+	var combined []AnalyticsCard
 	var soloWeb []AnalyticsCard
 	usedGP := make(map[string]bool)
 
@@ -448,10 +453,12 @@ func buildAnalyticsCards(a *AnalyticsSnapshot) []AnalyticsCard {
 		if gp, ok := gpBySite[key]; ok {
 			gpc := gp
 			usedGP[key] = true
-			paired = append(paired,
-				AnalyticsCard{Kind: "website", Site: wc.Site, Website: &wc},
-				AnalyticsCard{Kind: "google-play", Site: gpc.Site, GooglePlay: &gpc},
-			)
+			combined = append(combined, AnalyticsCard{
+				Kind:       "combined",
+				Site:       wc.Site,
+				Website:    &wc,
+				GooglePlay: &gpc,
+			})
 		} else {
 			soloWeb = append(soloWeb, AnalyticsCard{Kind: "website", Site: wc.Site, Website: &wc})
 		}
@@ -471,8 +478,8 @@ func buildAnalyticsCards(a *AnalyticsSnapshot) []AnalyticsCard {
 		soloGP = append(soloGP, AnalyticsCard{Kind: "google-play", Site: gpc.Site, GooglePlay: &gpc})
 	}
 
-	cards := make([]AnalyticsCard, 0, len(paired)+len(soloWeb)+len(soloGP))
-	cards = append(cards, paired...)
+	cards := make([]AnalyticsCard, 0, len(combined)+len(soloWeb)+len(soloGP))
+	cards = append(cards, combined...)
 	cards = append(cards, soloWeb...)
 	cards = append(cards, soloGP...)
 	return cards

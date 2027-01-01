@@ -31,7 +31,10 @@ plant sensor setup.
 
 The LAN dashboard is defined in `hosts/hermi/dashboard.nix` and served by the
 stdlib-only Go binary `tools/cmd/hermi-dashboard` (packaged via
-`pkgs/runtime-tools/package.nix`). It runs as a hardened `DynamicUser` with only
+`pkgs/runtime-tools/package.nix`). It reads a single unified `-config` JSON file
+(`dashboardConfig` in `hosts/hermi/dashboard.nix`) containing widget layout
+order/disabling, service probes, plant metadata, direct feeds, and optional
+per-widget config blocks. It runs as a hardened `DynamicUser` with only
 `CAP_NET_BIND_SERVICE` to bind port `80`, keeps `/run/dbus` accessible so it can
 read `nixos-upgrade.timer` via `systemctl show`, and probes local services on
 `127.0.0.1`. It also subscribes read-only to Zigbee2MQTT on `127.0.0.1:1883`
@@ -41,6 +44,23 @@ shows live previews of all registered LaraPaper TRMNL
 screens exported every 60s to `/run/hermi-trmnl-screens/` by
 `larapaper-export-screens.timer` (read-only SQLite query; `/var/lib/larapaper/env`,
 device API keys, and MAC addresses are never exposed to the dashboard).
+
+### Local Dashboard Development & Adding Widgets
+
+Iterate locally without waiting for an emulated ARM64 NixOS deploy:
+
+```bash
+hermi-dashboard-dev              # live proxy to hermi (or offline fixture fallback) at http://127.0.0.1:8090
+hermi-dashboard-dev --fixture    # force tools/hermidashboard/testdata/dev-snapshot.json
+hermi-dashboard-try              # cross-compile linux/arm64 and smoke-test on http://hermi:8088
+```
+
+In dev mode (`-dev-assets`), editing `tools/hermidashboard/web/{tokens.css,components.css,dashboard.css,index.html,app.js}` or `web/widgets/*.html` takes effect on browser refresh, and **`http://127.0.0.1:8090/design-system`** displays the shared tokens, components, and weather icons in light and dark mode.
+
+To add a new widget:
+1. Add a template partial `tools/hermidashboard/web/widgets/<id>.html` defining `{{define "widget-<id>"}}` using the Design System classes in `components.css`.
+2. Implement the `Widget` interface in `tools/hermidashboard/widgets_builtin.go` and register it in `builtinWidgets()`.
+3. Optionally add `<id>` to `layout.order` and a `widgets.<id>` config block in `dashboardConfig` (`hosts/hermi/dashboard.nix`).
 
 ## Configuration and Updates
 

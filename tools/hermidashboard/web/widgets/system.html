@@ -1,0 +1,37 @@
+{{define "widget-system"}}
+<div class="ds-section-head">
+  <h2 class="ds-section-title" id="system-heading">System &amp; Upgrades</h2>
+</div>
+<div class="ds-card">
+  <div class="ds-kv-grid">
+    <div>
+      <div class="ds-kv-label">Uptime</div>
+      <div class="ds-kv-val" id="uptime-val">{{.Uptime.Formatted}}</div>
+    </div>
+    <div>
+      <div class="ds-kv-label">Running Kernel</div>
+      <div class="ds-kv-val" id="kernel-val">{{if .System.KernelRunning}}{{.System.KernelRunning}}{{else}}n/a{{end}}</div>
+    </div>
+    <div>
+      <div class="ds-kv-label">System</div>
+      <div class="ds-kv-val" id="system-val">{{if .System.CurrentSystem}}{{.System.CurrentSystem}}{{else}}n/a{{end}}</div>
+    </div>
+    <div>
+      <div class="ds-kv-label">Kernel Status</div>
+      <div class="ds-kv-val{{if .System.RebootPending}} warn{{end}}" id="kernel-status">{{if .System.RebootPending}}Reboot needed → {{.System.KernelCurrent}}{{else}}Up to date{{end}}</div>
+    </div>
+    <div>
+      <div class="ds-kv-label">Upgrade Timer</div>
+      <div class="ds-kv-val" id="upgrade-state">{{.Upgrade.ActiveState}}</div>
+    </div>
+    <div>
+      <div class="ds-kv-label">Next Upgrade</div>
+      <div class="ds-kv-val" id="upgrade-next">{{.Upgrade.NextRun}}</div>
+    </div>
+    <div>
+      <div class="ds-kv-label">Last Upgrade</div>
+      <div class="ds-kv-val" id="upgrade-last">{{.Upgrade.LastRun}}</div>
+    </div>
+  </div>
+</div>
+{{end}}

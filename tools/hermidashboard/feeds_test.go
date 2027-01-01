@@ -108,11 +108,10 @@ func TestFeedStoreDirectPollingAndStaleFallback(t *testing.T) {
 		t.Fatalf("unexpected analytics snapshot: %+v", snap.Analytics)
 	}
 
-	// Verify pairing puts lvma.app Website + Google Play side-by-side first, then bruno-on-tour.de + paperzine.app.
+	// Verify lvma.app combines Website + Google Play into one card first, then bruno-on-tour.de + paperzine.app.
 	cards := buildAnalyticsCards(snap.Analytics)
 	want := []struct{ kind, site string }{
-		{"website", "lvma.app"},
-		{"google-play", "lvma.app"},
+		{"combined", "lvma.app"},
 		{"website", "bruno-on-tour.de"},
 		{"website", "paperzine.app"},
 	}
@@ -123,6 +122,9 @@ func TestFeedStoreDirectPollingAndStaleFallback(t *testing.T) {
 		if cards[i].Kind != w.kind || cards[i].Site != w.site {
 			t.Errorf("cards[%d] = {%s %s}, want {%s %s}", i, cards[i].Kind, cards[i].Site, w.kind, w.site)
 		}
+	}
+	if cards[0].Website == nil || cards[0].GooglePlay == nil {
+		t.Fatalf("expected combined card to contain both Website and GooglePlay data, got %+v", cards[0])
 	}
 
 	// Stale-on-error fallback retains previous weather data when upstream returns 500.
@@ -286,8 +288,9 @@ func TestFeedsEndpointAndDashboardSectionOrder(t *testing.T) {
 	sensorsIdx := strings.Index(body, `id="sensors-section"`)
 	analyticsIdx := strings.Index(body, `id="analytics-section"`)
 	trmnlIdx := strings.Index(body, `id="trmnl-section"`)
-	if !(localIdx > 0 && sensorsIdx > localIdx && analyticsIdx > sensorsIdx && trmnlIdx > analyticsIdx) {
-		t.Fatalf("unexpected section order: local=%d sensors=%d analytics=%d trmnl=%d", localIdx, sensorsIdx, analyticsIdx, trmnlIdx)
+	servicesIdx := strings.Index(body, `id="services-section"`)
+	if !(localIdx > 0 && sensorsIdx > localIdx && analyticsIdx > sensorsIdx && trmnlIdx > analyticsIdx && servicesIdx > trmnlIdx) {
+		t.Fatalf("unexpected section order: local=%d sensors=%d analytics=%d trmnl=%d services=%d", localIdx, sensorsIdx, analyticsIdx, trmnlIdx, servicesIdx)
 	}
 	if !strings.Contains(body, `data-layout="strip"`) {
 		t.Fatalf("expected compact strip layout for 3 TRMNL displays")
@@ -297,5 +300,64 @@ func TestFeedsEndpointAndDashboardSectionOrder(t *testing.T) {
 	}
 	if !strings.Contains(body, "1,563 views · 11,612 req") {
 		t.Fatalf("expected 7d KPI to include formatted requests")
+	}
+}
+
+func TestFeedStoreStartIsIdempotent(t *testing.T) {
+	var hits atomic.Int64
+	wxSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write([]byte(`{"place":{"name":"Daglfing"},"current":{"temperature":5}}`))
+	}))
+	defer wxSrv.Close()
+
+	store := NewFeedStore(&FeedsConfig{
+		Weather: &WeatherFeedConfig{URL: wxSrv.URL, RefreshSeconds: 3600},
+	}, nil, time.Now)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	store.Start(ctx)
+	store.Start(ctx)
+	store.Start(ctx)
+
+	time.Sleep(50 * time.Millisecond)
+	if got := hits.Load(); got != 1 {
+		t.Fatalf("expected Start to launch polling once (1 hit), got %d", got)
+	}
+}
+
+func TestServerStartDoesNotRestartFeedsOnPoll(t *testing.T) {
+	var hits atomic.Int64
+	wxSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write([]byte(`{"place":{"name":"Daglfing"},"current":{"temperature":5}}`))
+	}))
+	defer wxSrv.Close()
+
+	root := t.TempDir()
+	srv := NewServer(Config{
+		ProcRoot:     filepath.Join(root, "missing-proc"),
+		SysRoot:      filepath.Join(root, "missing-sys"),
+		PollInterval: 15 * time.Millisecond,
+		Feeds: &FeedsConfig{
+			Weather: &WeatherFeedConfig{URL: wxSrv.URL, RefreshSeconds: 3600},
+		},
+		Services:       []ServiceTarget{},
+		HostnameFn:     func() (string, error) { return "hermi", nil },
+		ReadlinkFn:     func(string) (string, error) { return "", os.ErrNotExist },
+		DiskUsageFn:    func(path string) (DiskStats, error) { return DiskStats{Mount: path}, nil },
+		RunSystemctlFn: func(ctx context.Context, args ...string) ([]byte, error) { return nil, nil },
+	})
+
+	ctx, cancel := context.WithCancel(context.Background())
+	srv.Start(ctx)
+	time.Sleep(100 * time.Millisecond)
+	cancel()
+	time.Sleep(20 * time.Millisecond)
+
+	if got := hits.Load(); got != 1 {
+		t.Fatalf("expected Server.Start to poll feed once across multiple ticks, got %d", got)
 	}
 }

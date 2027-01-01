@@ -32,7 +32,7 @@ charts appear in the **Sensors** section on the `hermi` LAN dashboard
   MQTT 3.1.1 client, persists up to 30 days of throttled history in
   `/var/lib/hermi-dashboard/history.jsonl`, and loads declarative plant names,
   optional embedded artwork (`image`), and ideal sensor ranges from
-  `-plants-file` (defined in `hosts/hermi/dashboard.nix`).
+  `plants` inside `dashboardConfig` (`-config` in `hosts/hermi/dashboard.nix`).
 
 ## Plant Mapping & Ideal Ranges
 

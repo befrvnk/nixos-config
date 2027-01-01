@@ -70,13 +70,13 @@ type TRMNLPlugin struct {
 
 // WeatherPluginData holds forecast data for the LP Weather plugin.
 type WeatherPluginData struct {
-	PlaceName string                `json:"place_name,omitempty"`
-	Admin1    string                `json:"admin1,omitempty"`
-	Current   WeatherCurrent        `json:"current"`
-	Hourly    []WeatherHourlyEntry  `json:"hourly,omitempty"`
-	Daily     []WeatherDailyEntry   `json:"daily,omitempty"`
-	MinTemp   int                   `json:"min_temp"`
-	MaxTemp   int                   `json:"max_temp"`
+	PlaceName string               `json:"place_name,omitempty"`
+	Admin1    string               `json:"admin1,omitempty"`
+	Current   WeatherCurrent       `json:"current"`
+	Hourly    []WeatherHourlyEntry `json:"hourly,omitempty"`
+	Daily     []WeatherDailyEntry  `json:"daily,omitempty"`
+	MinTemp   int                  `json:"min_temp"`
+	MaxTemp   int                  `json:"max_temp"`
 }
 
 // WeatherCurrent holds current conditions from LP Weather.
@@ -99,6 +99,8 @@ type WeatherHourlyEntry struct {
 	Label                    string `json:"label,omitempty"`
 	Temperature              int    `json:"temperature"`
 	PrecipitationProbability int    `json:"precipitation_probability"`
+	IconClass                string `json:"icon_class,omitempty"`
+	IsDay                    bool   `json:"is_day,omitempty"`
 }
 
 // WeatherDailyEntry holds one daily forecast entry.
@@ -108,6 +110,7 @@ type WeatherDailyEntry struct {
 	High                     int    `json:"high"`
 	Low                      int    `json:"low"`
 	Condition                string `json:"condition,omitempty"`
+	IconClass                string `json:"icon_class,omitempty"`
 	PrecipitationProbability int    `json:"precipitation_probability"`
 	Sunrise                  string `json:"sunrise,omitempty"`
 	Sunset                   string `json:"sunset,omitempty"`
@@ -612,6 +615,8 @@ type rawWeatherPayload struct {
 			Label                    string `json:"label"`
 			Temperature              int    `json:"temperature"`
 			PrecipitationProbability int    `json:"precipitation_probability"`
+			IconClass                string `json:"icon_class"`
+			IsDay                    bool   `json:"is_day"`
 		} `json:"entries"`
 	} `json:"hourly"`
 	Daily struct {
@@ -620,6 +625,7 @@ type rawWeatherPayload struct {
 			High                     int    `json:"high"`
 			Low                      int    `json:"low"`
 			Condition                string `json:"condition"`
+			IconClass                string `json:"icon_class"`
 			PrecipitationProbability int    `json:"precipitation_probability"`
 			Sunrise                  string `json:"sunrise"`
 			Sunset                   string `json:"sunset"`
@@ -661,6 +667,8 @@ func parseWeatherPayload(payload []byte) (*WeatherPluginData, bool) {
 			Label:                    strings.TrimSpace(e.Label),
 			Temperature:              e.Temperature,
 			PrecipitationProbability: clampInt(e.PrecipitationProbability, 0, 100),
+			IconClass:                strings.TrimSpace(e.IconClass),
+			IsDay:                    e.IsDay,
 		})
 	}
 
@@ -686,6 +694,7 @@ func parseWeatherPayload(payload []byte) (*WeatherPluginData, bool) {
 			High:                     d.High,
 			Low:                      d.Low,
 			Condition:                strings.TrimSpace(d.Condition),
+			IconClass:                strings.TrimSpace(d.IconClass),
 			PrecipitationProbability: clampInt(d.PrecipitationProbability, 0, 100),
 			Sunrise:                  strings.TrimSpace(d.Sunrise),
 			Sunset:                   strings.TrimSpace(d.Sunset),

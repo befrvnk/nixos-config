@@ -1,0 +1,216 @@
+{{define "analytics-web-body"}}
+{{$c := .}}
+{{$cc := cfHourlyChart $c}}
+{{$cMax := cfDailyMax $c.Daily}}
+<div class="ds-kpi-grid-2">
+  <div class="ds-kpi">
+    <div class="ds-kpi-label">Last 24 Hours</div>
+    <div class="ds-kpi-main">
+      <span class="ds-kpi-value">{{formatNumber $c.Last24h.Visitors}}</span>
+      {{if $c.Last24h.DeltaPct}}<span class="ds-pill {{deltaTone $c.Last24h.DeltaPct}}">{{formatSignedInt $c.Last24h.DeltaPct}}%</span>{{end}}
+    </div>
+    <div class="ds-kpi-sub">{{formatNumber $c.Last24h.PageViews}} views{{if gt $c.Last24h.Requests 0}} · {{formatNumber $c.Last24h.Requests}} req{{end}}</div>
+  </div>
+  <div class="ds-kpi">
+    <div class="ds-kpi-label">Last 7 Days</div>
+    <div class="ds-kpi-main">
+      <span class="ds-kpi-value">{{formatNumber $c.Last7d.Visitors}}</span>
+      {{if $c.Last7d.DeltaPct}}<span class="ds-pill {{deltaTone $c.Last7d.DeltaPct}}">{{formatSignedInt $c.Last7d.DeltaPct}}%</span>{{end}}
+    </div>
+    <div class="ds-kpi-sub">{{formatNumber $c.Last7d.PageViews}} views{{if gt $c.Last7d.Requests 0}} · {{formatNumber $c.Last7d.Requests}} req{{end}}</div>
+  </div>
+</div>
+{{if $cc}}
+<div class="ds-chart-box">
+  <div class="ds-chart-head">
+    <span class="ds-chart-title">Hourly · 24h</span>
+    <span class="ds-chart-meta">Peak {{$c.PeakHourly}}/h</span>
+  </div>
+  <svg class="mini-chart-svg" viewBox="0 0 {{$cc.Width}} {{$cc.Height}}" role="img" aria-label="24-hour visitor trend">
+    {{if $cc.AreaPoints}}<polygon class="chart-area" points="{{$cc.AreaPoints}}"></polygon>{{end}}
+    <polyline class="chart-line" points="{{$cc.LinePoints}}"></polyline>
+    <circle class="chart-dot" cx="{{$cc.LastX}}" cy="{{$cc.LastY}}" r="3.2"></circle>
+    <text class="chart-axis" x="24.0" y="11.0" text-anchor="end">{{$cc.TopLabel}}</text>
+    <text class="chart-axis" x="24.0" y="{{$cc.BaselineY}}" text-anchor="end">{{$cc.BotLabel}}</text>
+    <text class="chart-axis" x="{{$cc.PlotX}}" y="87.0" text-anchor="start">{{$cc.XLeft}}</text>
+    <text class="chart-axis" x="220.0" y="87.0" text-anchor="middle">{{$cc.XMid}}</text>
+    <text class="chart-axis" x="412.0" y="87.0" text-anchor="end">{{$cc.XRight}}</text>
+  </svg>
+</div>
+{{end}}
+{{if $c.Daily}}
+<div class="bars-wrap">
+  <div class="bars-head">
+    <strong>Daily Visitors · 7d</strong>
+    <span>{{if gt $c.Last7d.Requests 0}}{{formatNumber $c.Last7d.Requests}} requests{{end}}</span>
+  </div>
+  <div class="cf-bars">
+    {{range $c.Daily}}
+    <div class="cf-bar-col{{if .IsToday}} today{{end}}">
+      <div class="cf-bar-num">{{.Visitors}}</div>
+      <div class="cf-bar-slot"><div class="cf-bar-rect" style="height: {{barHeightPct .Visitors $cMax}}"></div></div>
+      <div class="cf-bar-day">{{.Label}}</div>
+    </div>
+    {{end}}
+  </div>
+</div>
+{{end}}
+{{if $c.Countries}}
+<div class="ds-bar-list">
+  {{range $c.Countries}}
+  <div class="ds-bar-row">
+    <span class="ds-bar-code">{{.Code}}</span>
+    <span class="ds-bar-name">{{.Name}}</span>
+    <div class="ds-bar-track"><div class="ds-bar-fill" style="width: {{barWidthInt .SharePct}}"></div></div>
+    <span class="ds-bar-count"></span>
+    <span class="ds-bar-pct">{{.SharePct}}%</span>
+  </div>
+  {{end}}
+</div>
+{{end}}
+{{end}}
+
+{{define "analytics-play-body"}}
+{{$gp := .}}
+{{$gpMax := gpDailyMax $gp.Daily}}
+<div class="ds-kpi-grid-2">
+  <div class="ds-kpi">
+    <div class="ds-kpi-label">Active Devices</div>
+    <div class="ds-kpi-main">
+      <span class="ds-kpi-value">{{formatNumber $gp.ActiveDevices}}</span>
+      {{if $gp.ActiveDevicesDeltaPct}}<span class="ds-pill {{deltaTone $gp.ActiveDevicesDeltaPct}}">{{formatSignedInt $gp.ActiveDevicesDeltaPct}}%</span>{{end}}
+    </div>
+    <div class="ds-kpi-sub">{{if $gp.ActiveDevicesDelta}}{{formatSignedInt $gp.ActiveDevicesDelta}} vs 7d ago{{else}}Android installs{{end}}</div>
+  </div>
+  <div class="ds-kpi">
+    <div class="ds-kpi-label">7d Installs</div>
+    <div class="ds-kpi-main">
+      <span class="ds-kpi-value">{{formatNumber $gp.Last7dInstalls}}</span>
+      {{if $gp.Last7dDeltaPct}}<span class="ds-pill {{deltaTone $gp.Last7dDeltaPct}}">{{formatSignedInt $gp.Last7dDeltaPct}}%</span>{{end}}
+    </div>
+    <div class="ds-kpi-sub">{{if $gp.Last7dUninstalls}}{{intVal $gp.Last7dUninstalls}} uninst.{{if $gp.Last7dNetInstalls}} · net {{formatSignedInt $gp.Last7dNetInstalls}}{{end}}{{else}}Latest day: {{$gp.LatestDayInstalls}}{{end}}</div>
+  </div>
+</div>
+{{if $gp.StoreListing}}
+<div class="ds-kpi-grid-3">
+  <div class="ds-kpi">
+    <span class="ds-kpi-label">Visitors</span>
+    <span class="ds-kpi-value compact">{{formatNumber $gp.StoreListing.Last7dVisitors}}</span>
+    {{if $gp.StoreListing.Last7dVisitorsDeltaPct}}<span class="ds-kpi-sub">{{formatSignedInt $gp.StoreListing.Last7dVisitorsDeltaPct}}%</span>{{end}}
+  </div>
+  <div class="ds-kpi">
+    <span class="ds-kpi-label">Acquisitions</span>
+    <span class="ds-kpi-value compact">{{formatNumber $gp.StoreListing.Last7dAcquisitions}}</span>
+    {{if $gp.StoreListing.Last7dAcquisitionsDeltaPct}}<span class="ds-kpi-sub">{{formatSignedInt $gp.StoreListing.Last7dAcquisitionsDeltaPct}}%</span>{{end}}
+  </div>
+  <div class="ds-kpi">
+    <span class="ds-kpi-label">Conversion</span>
+    <span class="ds-kpi-value compact">{{$gp.StoreListing.ConversionRatePct}}%</span>
+    <div class="ds-meter slim"><div class="ds-meter-fill ok" style="width: {{barWidthInt $gp.StoreListing.ConversionRatePct}}"></div></div>
+  </div>
+</div>
+{{end}}
+{{if $gp.Daily}}
+<div class="bars-wrap">
+  <div class="bars-head">
+    <strong>Daily Installs vs. Uninstalls</strong>
+    <span class="gp-legend"><span><i class="gp-swatch in"></i>In</span><span><i class="gp-swatch out"></i>Out</span></span>
+  </div>
+  <div class="gp-bars">
+    {{range $gp.Daily}}
+    <div class="gp-day-col{{if .IsToday}} today{{end}}">
+      <div class="gp-pair">
+        <div class="gp-bar-wrap">
+          <span class="gp-bar-num">{{.Installs}}</span>
+          <div class="gp-bar in" style="height: {{barHeightPct .Installs $gpMax}}"></div>
+        </div>
+        <div class="gp-bar-wrap">
+          <span class="gp-bar-num">{{.Uninstalls}}</span>
+          <div class="gp-bar out" style="height: {{barHeightPct .Uninstalls $gpMax}}"></div>
+        </div>
+      </div>
+      <div class="cf-bar-day">{{.Label}}</div>
+    </div>
+    {{end}}
+  </div>
+</div>
+{{end}}
+{{if $gp.Countries}}
+<div class="ds-bar-list">
+  {{range $gp.Countries}}
+  <div class="ds-bar-row">
+    <span class="ds-bar-code">{{.Code}}</span>
+    <span class="ds-bar-name">{{.Name}}</span>
+    <div class="ds-bar-track"><div class="ds-bar-fill" style="width: {{barWidthInt .SharePct}}"></div></div>
+    <span class="ds-bar-count">{{formatNumber .ActiveDevices}}</span>
+    <span class="ds-bar-pct">{{.SharePct}}%</span>
+  </div>
+  {{end}}
+</div>
+{{end}}
+{{end}}
+
+{{define "widget-analytics"}}
+{{$aCards := analyticsCards .Analytics}}
+<div class="ds-section-head">
+  <h2 class="ds-section-title" id="analytics-heading">Web &amp; App Analytics</h2>
+  <a class="ds-link-pill" href="/api/feeds" target="_blank" rel="noopener" title="Live Feeds JSON API">API</a>
+</div>
+<div class="ds-grid-2" id="analytics-grid">
+  {{range $aCards}}
+  {{if and (eq .Kind "combined") .Website .GooglePlay}}
+  {{$c := .Website}}
+  {{$gp := .GooglePlay}}
+  <div class="ds-card ds-span-2" data-analytics-kind="combined" data-site="{{.Site}}">
+    <div class="ds-card-head">
+      <div class="ds-card-head-main">
+        <div class="ds-card-kicker">Web &amp; App Analytics</div>
+        <div class="ds-card-title">{{.Site}}</div>
+      </div>
+      {{if or $c.UpdatedAt $gp.UpdatedAt}}<div class="ds-card-meta"><span class="ds-pill bordered">Updated {{if $c.UpdatedAt}}{{$c.UpdatedAt}}{{else}}{{$gp.UpdatedAt}}{{end}}</span></div>{{end}}
+    </div>
+    <div class="ds-split-2">
+      <div class="ds-split-col">
+        <div class="analytics-subhead">
+          <span class="analytics-subhead-label">Website Traffic{{if $c.Source}} · {{$c.Source}}{{end}}</span>
+        </div>
+        {{template "analytics-web-body" $c}}
+      </div>
+      <div class="ds-split-col">
+        <div class="analytics-subhead">
+          <span class="analytics-subhead-label">Google Play Console</span>
+          {{if $gp.LatestDate}}<span class="analytics-subhead-meta">Data through {{$gp.LatestDate}}</span>{{end}}
+        </div>
+        {{template "analytics-play-body" $gp}}
+      </div>
+    </div>
+  </div>
+  {{else if and (eq .Kind "website") .Website}}
+  {{$c := .Website}}
+  <div class="ds-card" data-analytics-kind="website" data-site="{{$c.Site}}">
+    <div class="ds-card-head">
+      <div class="ds-card-head-main">
+        <div class="ds-card-kicker">Website Traffic{{if $c.Source}} · {{$c.Source}}{{end}}</div>
+        <div class="ds-card-title">{{$c.Site}}</div>
+      </div>
+      {{if $c.UpdatedAt}}<div class="ds-card-meta"><span class="ds-pill bordered">Updated {{$c.UpdatedAt}}</span></div>{{end}}
+    </div>
+    {{template "analytics-web-body" $c}}
+  </div>
+  {{else if and (eq .Kind "google-play") .GooglePlay}}
+  {{$gp := .GooglePlay}}
+  <div class="ds-card" data-analytics-kind="google-play" data-site="{{$gp.Site}}">
+    <div class="ds-card-head">
+      <div class="ds-card-head-main">
+        <div class="ds-card-kicker">Google Play Console</div>
+        <div class="ds-card-title">{{$gp.Site}}</div>
+        {{if $gp.LatestDate}}<div class="ds-card-sub">Data through {{$gp.LatestDate}}</div>{{end}}
+      </div>
+      {{if $gp.UpdatedAt}}<div class="ds-card-meta"><span class="ds-pill bordered">Updated {{$gp.UpdatedAt}}</span></div>{{end}}
+    </div>
+    {{template "analytics-play-body" $gp}}
+  </div>
+  {{end}}
+  {{end}}
+</div>
+{{end}}

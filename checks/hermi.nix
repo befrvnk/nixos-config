@@ -56,12 +56,10 @@ in
         && pkgs.lib.hasInfix "hermi-runtime-tools" dashboardService.ExecStart
         && pkgs.lib.hasInfix "hermi-dashboard" dashboardService.ExecStart
         && pkgs.lib.hasInfix "-trmnl-dir /run/hermi-trmnl-screens" dashboardService.ExecStart
-        && pkgs.lib.hasInfix "-zigbee2mqtt-url http://127.0.0.1:8080/" dashboardService.ExecStart
         && pkgs.lib.hasInfix "-mqtt-addr 127.0.0.1:1883" dashboardService.ExecStart
         && pkgs.lib.hasInfix "-mqtt-password-file %d/mqtt-password" dashboardService.ExecStart
         && pkgs.lib.hasInfix "-state-dir /var/lib/hermi-dashboard" dashboardService.ExecStart
-        && pkgs.lib.hasInfix "-plants-file " dashboardService.ExecStart
-        && pkgs.lib.hasInfix "-feeds-file " dashboardService.ExecStart
+        && pkgs.lib.hasInfix "-config " dashboardService.ExecStart
         && (dashboardService.StateDirectory or "") == "hermi-dashboard"
         && builtins.elem "mqtt-password:/var/lib/zigbee-secrets/mosquitto-dashboard-password" (
           dashboardService.LoadCredential or [ ]

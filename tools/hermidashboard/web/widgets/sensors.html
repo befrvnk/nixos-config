@@ -1,0 +1,193 @@
+{{define "widget-sensors"}}
+{{$win := .ActiveWindow}}
+<div class="ds-section-head">
+  <h2 class="ds-section-title" id="sensors-heading">Plants &amp; Sensors</h2>
+  <div class="ds-section-actions">
+    <div class="window-tabs" id="sensor-window-tabs" role="group" aria-label="Trend window">
+      <button type="button" class="window-tab{{if eq $win "24h"}} active{{end}}" data-window="24h">24h</button>
+      <button type="button" class="window-tab{{if eq $win "7d"}} active{{end}}" data-window="7d">7d</button>
+      <button type="button" class="window-tab{{if eq $win "30d"}} active{{end}}" data-window="30d">30d</button>
+    </div>
+    <a class="ds-link-pill" href="/api/plants" target="_blank" rel="noopener" title="Plants JSON API">API</a>
+    <span class="{{zigbeeBadgeClass .Zigbee}}" id="zigbee-badge">{{zigbeeBadgeText .Zigbee}}</span>
+  </div>
+</div>
+<div id="sensors-body">
+  {{if .Sensors}}
+  <div class="sensors-grid">
+    {{range .Sensors}}
+    {{$s := .}}
+    {{$imgURL := plantImageURL .}}
+    {{$mChart := moistureChartWin . $win}}
+    {{$tChart := tempChartWin . $win}}
+    {{$lChart := lightChartWin . $win}}
+    <div class="ds-card" data-sensor-id="{{.ID}}">
+      <div class="sensor-hero">
+        {{if $imgURL}}<img class="plant-thumb" src="{{$imgURL}}" alt="{{.DisplayName}}" loading="lazy">{{end}}
+        <div class="sensor-hero-main">
+          <div class="sensor-hero-top">
+            <div class="sensor-name">{{.DisplayName}}</div>
+            <span class="ds-status {{if .Available}}ok{{else if .Stale}}warn{{else}}crit{{end}}">
+              <span class="ds-dot"></span>
+              <span>{{.StatusText}}</span>
+            </span>
+          </div>
+          {{with sensorSubtitle .}}<div class="ds-card-sub">{{.}}</div>{{end}}
+        </div>
+      </div>
+
+      {{if or .MoisturePercent .Temperature .Illuminance (and .SoilMoisture .Humidity) .Conductivity}}
+      <div class="ds-kpi-grid">
+        {{if .MoisturePercent}}
+        <div class="ds-kpi">
+          <div class="ds-kpi-head">
+            <span class="ds-kpi-label">{{.MoistureLabel}}</span>
+            {{if .MoistureState}}<span class="ds-pill {{.MoistureTone}}">{{.MoistureState}}</span>{{end}}
+          </div>
+          <div class="ds-kpi-value {{.MoistureTone}}">{{formatPct (deref .MoisturePercent)}}</div>
+          <div class="bar">
+            {{if and .Plant .Plant.Moisture}}<div class="bar-target" style="left: {{barPos .Plant.Moisture.Min}}; width: {{barSpan .Plant.Moisture.Min .Plant.Moisture.Max}}" aria-hidden="true"></div>{{end}}
+            <div class="bar-fill {{.MoistureTone}}" style="width: {{barWidth (deref .MoisturePercent)}}"></div>
+          </div>
+          {{if and .Plant .Plant.Moisture}}<div class="ds-kpi-sub">Ideal {{formatRangePct .Plant.Moisture}}</div>{{end}}
+        </div>
+        {{end}}
+
+        {{if .Temperature}}
+        <div class="ds-kpi">
+          <span class="ds-kpi-label">Temperature</span>
+          <div class="ds-kpi-value{{if .TempTone}} {{.TempTone}}{{end}}">{{formatTemp (deref .Temperature)}}</div>
+          {{if and .Plant .Plant.Temperature}}<div class="ds-kpi-sub">Ideal {{formatRangeTemp .Plant.Temperature}}</div>{{end}}
+        </div>
+        {{end}}
+
+        {{if .Illuminance}}
+        <div class="ds-kpi">
+          <span class="ds-kpi-label">Light</span>
+          <div class="ds-kpi-value{{if .LightTone}} {{.LightTone}}{{end}}">{{formatInt (deref .Illuminance)}} lx</div>
+          {{if .DaytimeAvgIlluminanceToday}}<div class="ds-kpi-highlight{{if .DaytimeLightTone}} {{.DaytimeLightTone}}{{end}}">Day avg: {{formatInt (deref .DaytimeAvgIlluminanceToday)}} lx{{if .PeakIlluminanceToday}} · Peak {{formatInt (deref .PeakIlluminanceToday)}} lx{{end}}</div>{{else if .PeakIlluminanceToday}}<div class="ds-kpi-highlight{{if .PeakLightTone}} {{.PeakLightTone}}{{end}}">Peak today: {{formatInt (deref .PeakIlluminanceToday)}} lx</div>{{end}}
+          {{with lightHint .}}<div class="ds-kpi-sub">{{.}}{{if and $s.Plant $s.Plant.Illuminance}} · {{formatRangeLux $s.Plant.Illuminance}}{{end}}</div>{{else}}{{if and .Plant .Plant.Illuminance}}<div class="ds-kpi-sub">Ideal {{formatRangeLux .Plant.Illuminance}}</div>{{end}}{{end}}
+        </div>
+        {{end}}
+
+        {{if and .SoilMoisture .Humidity}}
+        <div class="ds-kpi">
+          <span class="ds-kpi-label">Air Humidity</span>
+          <div class="ds-kpi-value">{{formatPct (deref .Humidity)}}</div>
+        </div>
+        {{end}}
+
+        {{if .Conductivity}}
+        <div class="ds-kpi">
+          <span class="ds-kpi-label">Conductivity</span>
+          <div class="ds-kpi-value">{{formatInt (deref .Conductivity)}} µS/cm</div>
+        </div>
+        {{end}}
+      </div>
+      {{end}}
+
+      {{if or $mChart $tChart $lChart}}
+      <div class="charts-grid">
+        {{if $mChart}}
+        <div class="ds-chart-box">
+          <div class="ds-chart-head">
+            <span class="ds-chart-title">{{.MoistureLabel}} · {{$mChart.SpanLabel}}</span>
+            <span class="ds-chart-meta">{{$mChart.MinLabel}} – {{$mChart.MaxLabel}}</span>
+          </div>
+          <svg class="trend-svg {{.MoistureTone}}" viewBox="0 0 {{$mChart.Width}} {{$mChart.Height}}" role="img" aria-label="{{.MoistureLabel}} {{$mChart.SpanLabel}} trend">
+            {{range $mChart.YTicks}}
+            <line class="chart-grid" x1="{{$mChart.PlotX}}" y1="{{.Y}}" x2="350.0" y2="{{.Y}}"></line>
+            <text class="chart-axis" x="31.0" y="{{.Y}}" text-anchor="end" dominant-baseline="middle">{{.Label}}</text>
+            {{end}}
+            {{if $mChart.HasIdeal}}
+            <rect class="chart-ideal" x="{{$mChart.PlotX}}" y="{{$mChart.IdealY}}" width="{{$mChart.PlotW}}" height="{{$mChart.IdealH}}"></rect>
+            <line class="chart-ideal-edge" x1="{{$mChart.PlotX}}" y1="{{$mChart.IdealY}}" x2="350.0" y2="{{$mChart.IdealY}}"></line>
+            {{end}}
+            {{if $mChart.SinglePoint}}
+            <line class="chart-guide" x1="{{$mChart.PlotX}}" y1="{{$mChart.GuideY}}" x2="350.0" y2="{{$mChart.GuideY}}"></line>
+            {{else}}
+            <polygon class="chart-area" points="{{$mChart.AreaPoints}}"></polygon>
+            <polyline class="chart-line" points="{{$mChart.LinePoints}}"></polyline>
+            {{end}}
+            <circle class="chart-dot" cx="{{$mChart.LastX}}" cy="{{$mChart.LastY}}" r="3.8"></circle>
+            <text class="chart-axis" x="{{$mChart.PlotX}}" y="110.0" text-anchor="start">{{$mChart.XLeft}}</text>
+            <text class="chart-axis" x="193.0" y="110.0" text-anchor="middle">{{$mChart.XMid}}</text>
+            <text class="chart-axis" x="350.0" y="110.0" text-anchor="end">{{$mChart.XRight}}</text>
+          </svg>
+        </div>
+        {{end}}
+
+        {{if $tChart}}
+        <div class="ds-chart-box">
+          <div class="ds-chart-head">
+            <span class="ds-chart-title">Temperature · {{$tChart.SpanLabel}}</span>
+            <span class="ds-chart-meta">{{$tChart.MinLabel}} – {{$tChart.MaxLabel}}</span>
+          </div>
+          <svg class="trend-svg{{if .TempTone}} {{.TempTone}}{{end}}" viewBox="0 0 {{$tChart.Width}} {{$tChart.Height}}" role="img" aria-label="Temperature {{$tChart.SpanLabel}} trend">
+            {{range $tChart.YTicks}}
+            <line class="chart-grid" x1="{{$tChart.PlotX}}" y1="{{.Y}}" x2="350.0" y2="{{.Y}}"></line>
+            <text class="chart-axis" x="31.0" y="{{.Y}}" text-anchor="end" dominant-baseline="middle">{{.Label}}</text>
+            {{end}}
+            {{if $tChart.HasIdeal}}
+            <rect class="chart-ideal" x="{{$tChart.PlotX}}" y="{{$tChart.IdealY}}" width="{{$tChart.PlotW}}" height="{{$tChart.IdealH}}"></rect>
+            <line class="chart-ideal-edge" x1="{{$tChart.PlotX}}" y1="{{$tChart.IdealY}}" x2="350.0" y2="{{$tChart.IdealY}}"></line>
+            {{end}}
+            {{if $tChart.SinglePoint}}
+            <line class="chart-guide" x1="{{$tChart.PlotX}}" y1="{{$tChart.GuideY}}" x2="350.0" y2="{{$tChart.GuideY}}"></line>
+            {{else}}
+            <polygon class="chart-area" points="{{$tChart.AreaPoints}}"></polygon>
+            <polyline class="chart-line" points="{{$tChart.LinePoints}}"></polyline>
+            {{end}}
+            <circle class="chart-dot" cx="{{$tChart.LastX}}" cy="{{$tChart.LastY}}" r="3.8"></circle>
+            <text class="chart-axis" x="{{$tChart.PlotX}}" y="110.0" text-anchor="start">{{$tChart.XLeft}}</text>
+            <text class="chart-axis" x="193.0" y="110.0" text-anchor="middle">{{$tChart.XMid}}</text>
+            <text class="chart-axis" x="350.0" y="110.0" text-anchor="end">{{$tChart.XRight}}</text>
+          </svg>
+        </div>
+        {{end}}
+
+        {{if $lChart}}
+        <div class="ds-chart-box">
+          <div class="ds-chart-head">
+            <span class="ds-chart-title">{{if eq $lChart.SpanLabel "24h"}}Light{{else}}Day Light{{end}} · {{$lChart.SpanLabel}}</span>
+            <span class="ds-chart-meta">{{$lChart.MinLabel}} – {{$lChart.MaxLabel}}</span>
+          </div>
+          <svg class="trend-svg{{if .DaytimeLightTone}} {{.DaytimeLightTone}}{{else if .LightTone}} {{.LightTone}}{{end}}" viewBox="0 0 {{$lChart.Width}} {{$lChart.Height}}" role="img" aria-label="{{if eq $lChart.SpanLabel "24h"}}Light{{else}}Day Light{{end}} {{$lChart.SpanLabel}} trend">
+            {{range $lChart.YTicks}}
+            <line class="chart-grid" x1="{{$lChart.PlotX}}" y1="{{.Y}}" x2="350.0" y2="{{.Y}}"></line>
+            <text class="chart-axis" x="31.0" y="{{.Y}}" text-anchor="end" dominant-baseline="middle">{{.Label}}</text>
+            {{end}}
+            {{if $lChart.HasIdeal}}
+            <rect class="chart-ideal" x="{{$lChart.PlotX}}" y="{{$lChart.IdealY}}" width="{{$lChart.PlotW}}" height="{{$lChart.IdealH}}"></rect>
+            <line class="chart-ideal-edge" x1="{{$lChart.PlotX}}" y1="{{$lChart.IdealY}}" x2="350.0" y2="{{$lChart.IdealY}}"></line>
+            {{end}}
+            {{if $lChart.SinglePoint}}
+            <line class="chart-guide" x1="{{$lChart.PlotX}}" y1="{{$lChart.GuideY}}" x2="350.0" y2="{{$lChart.GuideY}}"></line>
+            {{else}}
+            <polygon class="chart-area" points="{{$lChart.AreaPoints}}"></polygon>
+            <polyline class="chart-line" points="{{$lChart.LinePoints}}"></polyline>
+            {{end}}
+            <circle class="chart-dot" cx="{{$lChart.LastX}}" cy="{{$lChart.LastY}}" r="3.8"></circle>
+            <text class="chart-axis" x="{{$lChart.PlotX}}" y="110.0" text-anchor="start">{{$lChart.XLeft}}</text>
+            <text class="chart-axis" x="193.0" y="110.0" text-anchor="middle">{{$lChart.XMid}}</text>
+            <text class="chart-axis" x="350.0" y="110.0" text-anchor="end">{{$lChart.XRight}}</text>
+          </svg>
+        </div>
+        {{end}}
+      </div>
+      {{end}}
+
+      <div class="ds-card-foot">
+        <span>{{if .LastSeenAgo}}Seen {{.LastSeenAgo}}{{else}}Waiting for reading{{end}}</span>
+        <span>
+          {{if .Battery}}<span class="ds-pill {{batteryTone .Battery}}">Bat {{formatInt (deref .Battery)}}%</span>{{end}}{{if and .Battery .LinkQuality}} · {{end}}{{if .LinkQuality}}LQI {{formatInt (deref .LinkQuality)}}{{end}}{{if or .Battery .LinkQuality}} · {{end}}<a class="ds-link-inline" href="/api/plants/{{if .Slug}}{{.Slug}}{{else}}{{.ID}}{{end}}" target="_blank" rel="noopener">JSON</a>
+        </span>
+      </div>
+    </div>
+    {{end}}
+  </div>
+  {{else}}
+  <div class="ds-card sensor-empty">No Zigbee sensors paired yet. Plug the SONOFF ZBDongle-PMG24 into a USB 2.0 port (with extension cable) and pair your plant sensor in Zigbee2MQTT (<code>:8080</code>).</div>
+  {{end}}
+</div>
+{{end}}

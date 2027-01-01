@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hermi Design System</title>
+  <link rel="stylesheet" href="/static/tokens.css?v={{.AssetVersion}}">
+  <link rel="stylesheet" href="/static/components.css?v={{.AssetVersion}}">
+  <link rel="stylesheet" href="/static/dashboard.css?v={{.AssetVersion}}">
+</head>
+<body>
+  <svg class="wx-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="wx-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="4.5"></circle>
+      <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"></path>
+    </symbol>
+    <symbol id="wx-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"></path>
+    </symbol>
+    <symbol id="wx-partly-day" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v1.5M5.6 5.6l1.1 1.1M3 12h1.5M17 6.7l1.1-1.1"></path>
+      <path d="M8.5 11.5a3.5 3.5 0 0 1 6.7-1.1"></path>
+      <path d="M7.5 19h9a3.5 3.5 0 0 0 .4-6.98 4.8 4.8 0 0 0-9.1-1.1A3.3 3.3 0 0 0 7.5 19Z"></path>
+    </symbol>
+    <symbol id="wx-partly-night" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17.8 9.2A4.5 4.5 0 0 1 13.5 4a4.5 4.5 0 0 0-2 3.8"></path>
+      <path d="M7.5 19h9a3.5 3.5 0 0 0 .4-6.98 4.8 4.8 0 0 0-9.1-1.1A3.3 3.3 0 0 0 7.5 19Z"></path>
+    </symbol>
+    <symbol id="wx-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 18h10a4 4 0 0 0 .5-7.97 5.5 5.5 0 0 0-10.5-1.2A3.75 3.75 0 0 0 7 18Z"></path>
+    </symbol>
+    <symbol id="wx-fog" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 10h16M3 14h18M6 18h12"></path>
+    </symbol>
+    <symbol id="wx-drizzle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 14h10a3.5 3.5 0 0 0 .4-6.98 4.8 4.8 0 0 0-9.1-1.1A3.3 3.3 0 0 0 7 14Z"></path>
+      <path d="M9 17.5v1M13 18.5v1M17 17.5v1"></path>
+    </symbol>
+    <symbol id="wx-rain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 13.5h10a3.5 3.5 0 0 0 .4-6.98 4.8 4.8 0 0 0-9.1-1.1A3.3 3.3 0 0 0 7 13.5Z"></path>
+      <path d="M9 16.5l-1 3.5M13.5 16.5l-1 3.5M18 16.5l-1 3.5"></path>
+    </symbol>
+    <symbol id="wx-snow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 13.5h10a3.5 3.5 0 0 0 .4-6.98 4.8 4.8 0 0 0-9.1-1.1A3.3 3.3 0 0 0 7 13.5Z"></path>
+      <circle cx="8.5" cy="18" r="0.8" fill="currentColor"></circle>
+      <circle cx="12.5" cy="19.5" r="0.8" fill="currentColor"></circle>
+      <circle cx="16.5" cy="18" r="0.8" fill="currentColor"></circle>
+    </symbol>
+    <symbol id="wx-storm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 13h10a3.5 3.5 0 0 0 .4-6.98 4.8 4.8 0 0 0-9.1-1.1A3.3 3.3 0 0 0 7 13Z"></path>
+      <path d="M13 13l-2.5 4h3L11.5 21"></path>
+    </symbol>
+    <symbol id="wx-sunrise" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 4v4M9.5 6.5L12 4l2.5 2.5M4 18h16M7 18a5 5 0 0 1 10 0"></path>
+    </symbol>
+    <symbol id="wx-sunset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 4v4M9.5 6L12 8.5 14.5 6M4 18h16M7 18a5 5 0 0 1 10 0"></path>
+    </symbol>
+    <symbol id="wx-umbrella" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9Z"></path>
+      <path d="M12 12v6a2 2 0 0 1-4 0"></path>
+    </symbol>
+  </svg>
+
+  <div class="wrap">
+    <header class="ds-header">
+      <div class="ds-title-group">
+        <h1>Design System</h1>
+        <span class="ds-pill accent">Dev Only</span>
+      </div>
+      <div class="ds-section-actions">
+        <div class="ds-tabs" id="theme-tabs" role="group" aria-label="Theme preview">
+          <button type="button" class="ds-tab active" data-theme-choice="system">System</button>
+          <button type="button" class="ds-tab" data-theme-choice="light">Light</button>
+          <button type="button" class="ds-tab" data-theme-choice="dark">Dark</button>
+        </div>
+        <a class="ds-link-pill" href="/">← Dashboard</a>
+      </div>
+    </header>
+
+    <section class="ds-section">
+      <div class="ds-section-head">
+        <h2 class="ds-section-title">Color Tokens</h2>
+        <span class="ds-meta">tools/hermidashboard/web/tokens.css</span>
+      </div>
+      <div class="ds-swatch-grid">
+        <div class="ds-swatch"><div class="ds-swatch-color" style="background:var(--bg)"></div><div class="ds-swatch-meta">--bg</div></div>
+        <div class="ds-swatch"><div class="ds-swatch-color" style="background:var(--surface)"></div><div class="ds-swatch-meta">--surface</div></div>
+        <div class="ds-swatch"><div class="ds-swatch-color" style="background:var(--surface-inset)"></div><div class="ds-swatch-meta">--surface-inset</div></div>
+        <div class="ds-swatch"><div class="ds-swatch-color" style="background:var(--border)"></div><div class="ds-swatch-meta">--border</div></div>
+        <div class="ds-swatch"><div class="ds-swatch-color" style="background:var(--text)"></div><div class="ds-swatch-meta">--text</div></div>
+        <div class="ds-swatch"><div class="ds-swatch-color" style="background:var(--muted)"></div><div class="ds-swatch-meta">--muted</div></div>
+        <div class="ds-swatch"><div class="ds-swatch-color" style="background:var(--accent)"></div><div class="ds-swatch-meta">--accent</div></div>
+        <div class="ds-swatch"><div class="ds-swatch-color" style="background:var(--ok)"></div><div class="ds-swatch-meta">--ok</div></div>
+        <div class="ds-swatch"><div class="ds-swatch-color" style="background:var(--warn)"></div><div class="ds-swatch-meta">--warn</div></div>
+        <div class="ds-swatch"><div class="ds-swatch-color" style="background:var(--crit)"></div><div class="ds-swatch-meta">--crit</div></div>
+        <div class="ds-swatch"><div class="ds-swatch-color" style="background:var(--rain-fill)"></div><div class="ds-swatch-meta">--rain-fill</div></div>
+        <div class="ds-swatch"><div class="ds-swatch-color" style="background:var(--night-band)"></div><div class="ds-swatch-meta">--night-band</div></div>
+      </div>
+    </section>
+
+    <section class="ds-section">
+      <div class="ds-section-head">
+        <h2 class="ds-section-title">Pills, Statuses &amp; Tabs</h2>
+      </div>
+      <div class="ds-card">
+        <div class="ds-title-group">
+          <span class="ds-pill">Neutral</span>
+          <span class="ds-pill bordered">Updated 14:40</span>
+          <span class="ds-pill accent">gen #42</span>
+          <span class="ds-pill ok">Ideal</span>
+          <span class="ds-pill warn">+3m</span>
+          <span class="ds-pill crit">Cancelled</span>
+          <span class="ds-pill mono">:8080</span>
+        </div>
+        <div class="ds-title-group">
+          <span class="ds-status ok"><span class="ds-dot"></span>Online · HTTP 200</span>
+          <span class="ds-status warn"><span class="ds-dot"></span>Stale</span>
+          <span class="ds-status crit"><span class="ds-dot"></span>Offline</span>
+          <div class="ds-tabs">
+            <button type="button" class="ds-tab active">24h</button>
+            <button type="button" class="ds-tab">7d</button>
+            <button type="button" class="ds-tab">30d</button>
+          </div>
+          <a class="ds-link-pill" href="#top">API</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="ds-section">
+      <div class="ds-section-head">
+        <h2 class="ds-section-title">KPI Tiles &amp; Meters</h2>
+      </div>
+      <div class="ds-grid-2">
+        <div class="ds-card">
+          <div class="ds-card-head">
+            <div class="ds-card-head-main">
+              <div class="ds-card-kicker">Card Kicker</div>
+              <div class="ds-card-title">Standard Card Anatomy</div>
+              <div class="ds-card-sub">Subtitle metadata · tabular nums</div>
+            </div>
+            <div class="ds-card-meta">
+              <span class="ds-pill bordered">Updated 14:42</span>
+            </div>
+          </div>
+          <div class="ds-kpi-grid-2">
+            <div class="ds-kpi">
+              <div class="ds-kpi-head">
+                <span class="ds-kpi-label">Soil Moisture</span>
+                <span class="ds-pill ok">Ideal</span>
+              </div>
+              <div class="ds-kpi-value ok">44.5%</div>
+              <div class="ds-meter">
+                <div class="ds-meter-target" style="left: 30%; width: 30%;"></div>
+                <div class="ds-meter-fill ok" style="width: 44.5%;"></div>
+              </div>
+              <div class="ds-kpi-sub">Ideal 30–60%</div>
+            </div>
+            <div class="ds-kpi">
+              <div class="ds-kpi-label">Last 7 Days</div>
+              <div class="ds-kpi-main">
+                <span class="ds-kpi-value">1,612</span>
+                <span class="ds-pill ok">+8%</span>
+              </div>
+              <div class="ds-kpi-sub">1,804 views · 12,480 req</div>
+            </div>
+          </div>
+          <div class="ds-card-foot">
+            <span>Footer left metadata</span>
+            <a class="ds-link-inline" href="#top">JSON</a>
+          </div>
+        </div>
+
+        <div class="ds-card">
+          <div class="ds-card-head">
+            <div class="ds-card-head-main">
+              <div class="ds-card-kicker">Table &amp; Bar List</div>
+              <div class="ds-card-title">Structured Rows</div>
+            </div>
+          </div>
+          <div class="ds-table-wrap">
+            <table class="ds-table">
+              <thead>
+                <tr><th>Time</th><th>Line</th><th>Destination</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="mvg-time-col">14:49</td><td><span class="mvg-line sbahn">S8</span></td><td class="mvg-dest">Herrsching</td><td><span class="ds-pill ok">On time</span></td></tr>
+                <tr><td class="mvg-time-col">14:54</td><td><span class="mvg-line ubahn">U4</span></td><td class="mvg-dest">Arabellapark</td><td><span class="ds-pill warn">+3m</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="ds-bar-list">
+            <div class="ds-bar-row">
+              <span class="ds-bar-code">DE</span>
+              <span class="ds-bar-name">Germany</span>
+              <div class="ds-bar-track"><div class="ds-bar-fill" style="width:48%"></div></div>
+              <span class="ds-bar-count">225</span>
+              <span class="ds-bar-pct">48%</span>
+            </div>
+            <div class="ds-bar-row">
+              <span class="ds-bar-code">US</span>
+              <span class="ds-bar-name">United States</span>
+              <div class="ds-bar-track"><div class="ds-bar-fill" style="width:34%"></div></div>
+              <span class="ds-bar-count">103</span>
+              <span class="ds-bar-pct">34%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ds-section">
+      <div class="ds-section-head">
+        <h2 class="ds-section-title">Weather SVG Icon Sprite</h2>
+      </div>
+      <div class="ds-card">
+        <div class="ds-icon-grid">
+          <div class="ds-icon-tile"><svg><use href="#wx-sun"></use></svg>wx-sun</div>
+          <div class="ds-icon-tile"><svg><use href="#wx-moon"></use></svg>wx-moon</div>
+          <div class="ds-icon-tile"><svg><use href="#wx-partly-day"></use></svg>wx-partly-day</div>
+          <div class="ds-icon-tile"><svg><use href="#wx-partly-night"></use></svg>wx-partly-night</div>
+          <div class="ds-icon-tile"><svg><use href="#wx-cloud"></use></svg>wx-cloud</div>
+          <div class="ds-icon-tile"><svg><use href="#wx-fog"></use></svg>wx-fog</div>
+          <div class="ds-icon-tile"><svg><use href="#wx-drizzle"></use></svg>wx-drizzle</div>
+          <div class="ds-icon-tile"><svg><use href="#wx-rain"></use></svg>wx-rain</div>
+          <div class="ds-icon-tile"><svg><use href="#wx-snow"></use></svg>wx-snow</div>
+          <div class="ds-icon-tile"><svg><use href="#wx-storm"></use></svg>wx-storm</div>
+          <div class="ds-icon-tile"><svg><use href="#wx-sunrise"></use></svg>wx-sunrise</div>
+          <div class="ds-icon-tile"><svg><use href="#wx-sunset"></use></svg>wx-sunset</div>
+          <div class="ds-icon-tile"><svg><use href="#wx-umbrella"></use></svg>wx-umbrella</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const wrap = document.getElementById("theme-tabs");
+      if (!wrap) return;
+      wrap.addEventListener("click", (ev) => {
+        const btn = ev.target.closest("[data-theme-choice]");
+        if (!btn) return;
+        const choice = btn.dataset.themeChoice;
+        for (const tab of wrap.querySelectorAll(".ds-tab")) {
+          tab.classList.toggle("active", tab === btn);
+        }
+        if (choice === "system") {
+          document.documentElement.removeAttribute("data-theme");
+        } else {
+          document.documentElement.dataset.theme = choice;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -239,8 +239,10 @@ func TestTRMNLHandlers(t *testing.T) {
 				ImageFile: "device-2-def.bmp",
 			},
 			{
-				ID:   3,
-				Name: "Unrendered",
+				ID:     3,
+				Name:   "Unrendered",
+				Width:  1072,
+				Height: 1448,
 			},
 			{
 				ID:        4,
@@ -285,7 +287,7 @@ func TestTRMNLHandlers(t *testing.T) {
 	if !strings.Contains(body, `src="/api/trmnl/screens/1?v=abc"`) {
 		t.Fatalf("expected TRMNL X image URL in HTML")
 	}
-	if !strings.Contains(body, `data-layout="strip"`) || !strings.Contains(body, "is-portrait") || !strings.Contains(body, `id="screen-lightbox"`) {
+	if !strings.Contains(body, `data-layout="strip"`) || !strings.Contains(body, "is-portrait") || !strings.Contains(body, "is-landscape") || !strings.Contains(body, `id="screen-lightbox"`) {
 		t.Fatalf("expected compact strip TRMNL layout and lightbox in HTML")
 	}
 	if !strings.Contains(body, "83% (4.00V)") || !strings.Contains(body, "-65 dBm") {

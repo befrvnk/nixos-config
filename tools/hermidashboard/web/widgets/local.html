@@ -1,0 +1,132 @@
+{{define "widget-local"}}
+<div class="ds-section-head">
+  <h2 class="ds-section-title" id="local-heading">Weather &amp; Transit</h2>
+</div>
+<div class="ds-grid-2" id="local-grid" data-count="{{if and .Weather .Transit}}2{{else if or .Weather .Transit}}1{{else}}0{{end}}">
+  {{if .Weather}}
+  {{$wf := .Weather}}
+  {{$w := $wf.Data}}
+  {{$wc := weatherDetailedChart $w}}
+  <div class="ds-card" data-feed-kind="weather">
+    <div class="ds-card-head">
+      <div class="ds-card-head-main">
+        <div class="ds-card-kicker">Weather · DWD ICON</div>
+        <div class="ds-card-title">{{if $w.PlaceName}}{{$w.PlaceName}}{{if $w.Admin1}}, {{$w.Admin1}}{{end}}{{else}}Local Forecast{{end}}</div>
+      </div>
+      {{if $wf.UpdatedAt}}<div class="ds-card-meta"><span class="ds-pill bordered">Updated {{formatTRMNLUpdated $wf.UpdatedAt}}</span></div>{{end}}
+    </div>
+
+    <div class="wx-hero">
+      <div class="wx-temp-wrap">
+        <svg class="wx-hero-icon" aria-hidden="true"><use href="#{{weatherIconSymbol $w.Current.IconClass}}"></use></svg>
+        <div class="wx-temp">{{$w.Current.Temperature}}°</div>
+        <div>
+          <div class="wx-cond">{{$w.Current.Condition}}</div>
+          <div class="wx-feels">Feels {{$w.Current.ApparentTemperature}}°</div>
+        </div>
+      </div>
+      <div class="wx-facts">
+        <div>Humidity {{$w.Current.RelativeHumidity}}% · Wind {{$w.Current.WindSpeed}} km/h {{$w.Current.WindDirection}}</div>
+        {{if $w.Daily}}{{$today := index $w.Daily 0}}{{if or $today.Sunrise $today.Sunset}}<div>{{if $today.Sunrise}}Sunrise {{formatSunClock $today.Sunrise}}{{end}}{{if and $today.Sunrise $today.Sunset}} · {{end}}{{if $today.Sunset}}Sunset {{formatSunClock $today.Sunset}}{{end}}</div>{{end}}{{end}}
+      </div>
+    </div>
+
+    {{if $wc}}
+    <div class="ds-chart-box">
+      <div class="ds-chart-head">
+        <span class="ds-chart-title">Next {{len $w.Hourly}} Hours</span>
+        <span class="ds-chart-meta">Temp, Icons, Rain % &amp; Daylight</span>
+      </div>
+      <svg class="wx-chart-svg" viewBox="0 0 {{$wc.Width}} {{$wc.Height}}" role="img" aria-label="Detailed hourly temperature, rain probability, and daylight forecast">
+        {{range $wc.NightBands}}
+        <rect class="wx-night-band" x="{{.X}}" y="{{$wc.PlotY}}" width="{{.Width}}" height="{{$wc.PlotH}}"></rect>
+        {{end}}
+        {{range $wc.GridLines}}
+        <line class="wx-grid-line" x1="{{$wc.PlotX}}" y1="{{.Y}}" x2="544.0" y2="{{.Y}}"></line>
+        <text class="chart-axis" x="26.0" y="{{.Y}}" text-anchor="end" dominant-baseline="middle">{{.Label}}</text>
+        {{end}}
+        <line class="wx-baseline" x1="{{$wc.PlotX}}" y1="{{$wc.PlotBottom}}" x2="544.0" y2="{{$wc.PlotBottom}}"></line>
+        {{if $wc.HasRain}}
+        <path class="wx-rain-area" d="{{$wc.RainPath}}"></path>
+        <path class="wx-rain-line" d="{{$wc.RainLine}}"></path>
+        {{end}}
+        {{range $wc.SunLines}}
+        <line class="wx-sun-line" x1="{{.X}}" y1="{{$wc.PlotY}}" x2="{{.X}}" y2="{{$wc.PlotBottom}}"></line>
+        <svg class="wx-sun-icon" x="{{.IconX}}" y="8.0" width="13" height="13" aria-hidden="true"><use href="#{{.IconID}}"></use></svg>
+        <text class="wx-sun-label" x="{{.TextX}}" y="18.0" text-anchor="{{.Anchor}}">{{.Label}}</text>
+        {{end}}
+        <path class="wx-temp-line" d="{{$wc.TempPath}}"></path>
+        {{range $wc.Annotations}}
+        <svg class="wx-annot-icon" x="{{.IconX}}" y="{{.IconY}}" width="17" height="17" aria-hidden="true"><use href="#{{.IconID}}"></use></svg>
+        <text class="wx-annot-temp" x="{{.X}}" y="{{.TextY}}" text-anchor="middle">{{.TempText}}</text>
+        {{end}}
+        {{range $wc.XLabels}}
+        <text class="wx-x-label{{if .IsDayBoundary}} is-day{{end}}" x="{{.X}}" y="{{$wc.XAxisY}}" text-anchor="middle">{{.Label}}</text>
+        {{end}}
+      </svg>
+    </div>
+    {{end}}
+
+    {{if $w.Daily}}
+    <div class="wx-days">
+      {{range $idx, $d := $w.Daily}}
+      <div class="wx-day-row">
+        <span class="wx-day-name{{if eq $idx 0}} today{{end}}">{{$d.DayLabel}}</span>
+        <svg class="wx-day-icon" aria-hidden="true"><use href="#{{weatherIconSymbol $d.IconClass}}"></use></svg>
+        <span class="wx-day-rain{{if lt $d.PrecipitationProbability 10}} muted{{end}}">{{if ge $d.PrecipitationProbability 10}}<svg class="wx-day-rain-icon" aria-hidden="true"><use href="#wx-umbrella"></use></svg>{{$d.PrecipitationProbability}}%{{else}}—{{end}}</span>
+        <span class="wx-temp-num">{{$d.Low}}°</span>
+        <div class="wx-range-track">
+          <div class="wx-range-fill" style="left: {{weatherRangeLeft $d.Low $w.MinTemp $w.MaxTemp}}; width: {{weatherRangeWidth $d.Low $d.High $w.MinTemp $w.MaxTemp}}"></div>
+          {{if eq $idx 0}}<div class="ds-meter-now" style="left: {{weatherNowPos $w.Current.Temperature $w.MinTemp $w.MaxTemp}}"></div>{{end}}
+        </div>
+        <span class="wx-temp-num hi">{{$d.High}}°</span>
+      </div>
+      {{end}}
+    </div>
+    {{end}}
+  </div>
+  {{end}}
+
+  {{if .Transit}}
+  {{$tf := .Transit}}
+  {{$m := $tf.Data}}
+  <div class="ds-card" data-feed-kind="transit">
+    <div class="ds-card-head">
+      <div class="ds-card-head-main">
+        <div class="ds-card-kicker">Public Transport · MVG</div>
+        <div class="ds-card-title">{{if $tf.Name}}{{$tf.Name}}{{else}}MVG Departures{{end}}</div>
+      </div>
+      {{if $tf.UpdatedAt}}<div class="ds-card-meta"><span class="ds-pill bordered">Updated {{formatTRMNLUpdated $tf.UpdatedAt}}</span></div>{{end}}
+    </div>
+    <div class="ds-table-wrap">
+      <table class="ds-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Line</th>
+            <th>Destination</th>
+            <th>Pl.</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range $m.Departures}}
+          <tr>
+            <td class="mvg-time-col" data-dep-ms="{{.DepartureUnixMs}}">{{.DepartureTime}}</td>
+            <td><span class="mvg-line {{.TransportKind}}">{{.Line}}</span></td>
+            <td class="mvg-dest">{{.Destination}}</td>
+            <td>{{if and .Platform (ne .TransportKind "bus")}}<span class="mvg-platform{{if .PlatformChanged}} changed{{end}}">{{.Platform}}</span>{{else}}—{{end}}</td>
+            <td><span class="ds-pill {{mvgDelayTone .}}">{{mvgDelayText .}}</span></td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    <div class="ds-card-foot">
+      <span>Live MVG departures</span>
+      <span>{{len $m.Departures}} upcoming</span>
+    </div>
+  </div>
+  {{end}}
+</div>
+{{end}}

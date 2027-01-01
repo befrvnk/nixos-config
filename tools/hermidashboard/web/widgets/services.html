@@ -1,0 +1,48 @@
+{{define "widget-services"}}
+<div class="ds-section-head">
+  <h2 class="ds-section-title" id="services-heading">Services</h2>
+</div>
+<div class="ds-grid-auto">
+  {{range .Services}}
+  {{if .Linkable}}
+  <a class="ds-card ds-card-link" href="{{.URL}}" data-service-id="{{.ID}}">
+    <div class="ds-card-head">
+      <div class="ds-card-head-main">
+        <div class="ds-card-title">{{.Name}}</div>
+      </div>
+      <div class="ds-card-meta">
+        <span class="ds-pill mono">:{{.Port}}</span>
+      </div>
+    </div>
+    <div class="ds-card-desc">{{.Description}}</div>
+    <div class="ds-card-foot">
+      <span class="ds-status {{if .Healthy}}ok{{else}}crit{{end}}" data-role="status">
+        <span class="ds-dot"></span>
+        <span data-role="status-text">{{.StatusText}}</span>
+      </span>
+      <span class="ds-meta" data-role="latency">{{if .LatencyMs}}{{.LatencyMs}} ms{{end}}</span>
+    </div>
+  </a>
+  {{else}}
+  <div class="ds-card" data-service-id="{{.ID}}">
+    <div class="ds-card-head">
+      <div class="ds-card-head-main">
+        <div class="ds-card-title">{{.Name}}</div>
+      </div>
+      <div class="ds-card-meta">
+        <span class="ds-pill mono">:{{.Port}}</span>
+      </div>
+    </div>
+    <div class="ds-card-desc">{{.Description}}</div>
+    <div class="ds-card-foot">
+      <span class="ds-status {{if .Healthy}}ok{{else}}crit{{end}}" data-role="status">
+        <span class="ds-dot"></span>
+        <span data-role="status-text">{{.StatusText}}</span>
+      </span>
+      <span class="ds-meta" data-role="latency">{{if .LatencyMs}}{{.LatencyMs}} ms{{else}}internal{{end}}</span>
+    </div>
+  </div>
+  {{end}}
+  {{end}}
+</div>
+{{end}}

@@ -1,0 +1,555 @@
+{
+  "host": "hermi",
+  "collected_at": "2027-01-01T13:45:00Z",
+  "uptime": {
+    "seconds": 368412,
+    "formatted": "4d 6h 20m"
+  },
+  "load": {
+    "one": 0.38,
+    "five": 0.31,
+    "fifteen": 0.27
+  },
+  "cpu": {
+    "usage_percent": 14.2,
+    "temp_c": 46.8,
+    "cores": 4
+  },
+  "memory": {
+    "total_bytes": 8192000000,
+    "used_bytes": 2457600000,
+    "available_bytes": 5734400000,
+    "used_percent": 30.0
+  },
+  "swap": {
+    "total_bytes": 0,
+    "used_bytes": 0,
+    "used_percent": 0.0
+  },
+  "disk": {
+    "mount": "/",
+    "total_bytes": 63864569856,
+    "used_bytes": 17243433861,
+    "available_bytes": 46621135995,
+    "used_percent": 27.0
+  },
+  "system": {
+    "generation": "42",
+    "current_system": "nixos-system-hermi-26.11",
+    "booted_system": "nixos-system-hermi-26.11",
+    "kernel_running": "6.12.25-rpi",
+    "kernel_current": "linux-6.12.25",
+    "kernel_booted": "linux-6.12.25",
+    "reboot_pending": false
+  },
+  "upgrade": {
+    "active_state": "waiting",
+    "next_run": "Sat 2027-01-02 05:08:14 CET",
+    "last_run": "Fri 2027-01-01 05:04:22 CET"
+  },
+  "services": [
+    {
+      "id": "openchamber",
+      "name": "OpenChamber",
+      "description": "AI agent workspace",
+      "port": 3000,
+      "linkable": true,
+      "healthy": true,
+      "latency_ms": 11,
+      "status_text": "Online · HTTP 200"
+    },
+    {
+      "id": "larapaper",
+      "name": "LaraPaper",
+      "description": "TRMNL e-ink display server",
+      "port": 4567,
+      "linkable": true,
+      "healthy": true,
+      "latency_ms": 18,
+      "status_text": "Online · HTTP 302"
+    },
+    {
+      "id": "zigbee2mqtt",
+      "name": "Zigbee2MQTT",
+      "description": "Zigbee coordinator & device manager",
+      "port": 8080,
+      "linkable": true,
+      "healthy": true,
+      "latency_ms": 7,
+      "status_text": "Online · HTTP 200"
+    },
+    {
+      "id": "lp-weather-dwd",
+      "name": "LP Weather (DWD)",
+      "description": "Open-Meteo DWD ICON adapter",
+      "port": 4568,
+      "linkable": false,
+      "healthy": true,
+      "latency_ms": 3,
+      "status_text": "Online · HTTP 200"
+    }
+  ],
+  "weather": {
+    "updated_at": "2027-01-01T13:42:00Z",
+    "data": {
+      "place_name": "Daglfing",
+      "admin1": "BY",
+      "current": {
+        "time": "2027-01-01T14:40",
+        "temperature": 6,
+        "apparent_temperature": 3,
+        "relative_humidity": 61,
+        "precipitation": 0.0,
+        "condition": "Partly Cloudy",
+        "icon_class": "wi-day-cloudy",
+        "wind_speed": 12,
+        "wind_direction": "SW",
+        "is_day": true
+      },
+      "hourly": [
+        { "time": "2027-01-01T15:00", "label": "15:00", "temperature": 6, "precipitation_probability": 10, "icon_class": "wi-day-cloudy", "is_day": true },
+        { "time": "2027-01-01T16:00", "label": "16:00", "temperature": 5, "precipitation_probability": 10, "icon_class": "wi-day-cloudy", "is_day": true },
+        { "time": "2027-01-01T17:00", "label": "17:00", "temperature": 4, "precipitation_probability": 20, "icon_class": "wi-night-partly-cloudy", "is_day": false },
+        { "time": "2027-01-01T18:00", "label": "18:00", "temperature": 3, "precipitation_probability": 20, "icon_class": "wi-night-cloudy", "is_day": false },
+        { "time": "2027-01-01T19:00", "label": "19:00", "temperature": 3, "precipitation_probability": 35, "icon_class": "wi-wmo4680-51", "is_day": false },
+        { "time": "2027-01-01T20:00", "label": "20:00", "temperature": 2, "precipitation_probability": 45, "icon_class": "wi-wmo4680-61", "is_day": false },
+        { "time": "2027-01-01T21:00", "label": "21:00", "temperature": 2, "precipitation_probability": 60, "icon_class": "wi-wmo4680-62", "is_day": false },
+        { "time": "2027-01-01T22:00", "label": "22:00", "temperature": 2, "precipitation_probability": 50, "icon_class": "wi-wmo4680-61", "is_day": false },
+        { "time": "2027-01-01T23:00", "label": "23:00", "temperature": 1, "precipitation_probability": 30, "icon_class": "wi-wmo4680-3", "is_day": false },
+        { "time": "2027-01-02T00:00", "label": "00:00", "temperature": 1, "precipitation_probability": 20, "icon_class": "wi-wmo4680-3", "is_day": false },
+        { "time": "2027-01-02T01:00", "label": "01:00", "temperature": 1, "precipitation_probability": 15, "icon_class": "wi-night-cloudy", "is_day": false },
+        { "time": "2027-01-02T02:00", "label": "02:00", "temperature": 0, "precipitation_probability": 10, "icon_class": "wi-night-partly-cloudy", "is_day": false },
+        { "time": "2027-01-02T03:00", "label": "03:00", "temperature": 0, "precipitation_probability": 10, "icon_class": "wi-night-clear", "is_day": false },
+        { "time": "2027-01-02T04:00", "label": "04:00", "temperature": 0, "precipitation_probability": 5, "icon_class": "wi-wmo4680-45", "is_day": false },
+        { "time": "2027-01-02T05:00", "label": "05:00", "temperature": 0, "precipitation_probability": 5, "icon_class": "wi-wmo4680-45", "is_day": false },
+        { "time": "2027-01-02T06:00", "label": "06:00", "temperature": 1, "precipitation_probability": 10, "icon_class": "wi-night-partly-cloudy", "is_day": false },
+        { "time": "2027-01-02T07:00", "label": "07:00", "temperature": 1, "precipitation_probability": 15, "icon_class": "wi-night-partly-cloudy", "is_day": false },
+        { "time": "2027-01-02T08:00", "label": "08:00", "temperature": 2, "precipitation_probability": 20, "icon_class": "wi-day-sunny-overcast", "is_day": true },
+        { "time": "2027-01-02T09:00", "label": "09:00", "temperature": 3, "precipitation_probability": 15, "icon_class": "wi-day-sunny-overcast", "is_day": true },
+        { "time": "2027-01-02T10:00", "label": "10:00", "temperature": 4, "precipitation_probability": 10, "icon_class": "wi-day-sunny", "is_day": true },
+        { "time": "2027-01-02T11:00", "label": "11:00", "temperature": 5, "precipitation_probability": 5, "icon_class": "wi-day-sunny", "is_day": true },
+        { "time": "2027-01-02T12:00", "label": "12:00", "temperature": 6, "precipitation_probability": 5, "icon_class": "wi-day-sunny", "is_day": true },
+        { "time": "2027-01-02T13:00", "label": "13:00", "temperature": 7, "precipitation_probability": 10, "icon_class": "wi-day-sunny-overcast", "is_day": true },
+        { "time": "2027-01-02T14:00", "label": "14:00", "temperature": 7, "precipitation_probability": 10, "icon_class": "wi-day-cloudy", "is_day": true },
+        { "time": "2027-01-02T15:00", "label": "15:00", "temperature": 6, "precipitation_probability": 15, "icon_class": "wi-day-cloudy", "is_day": true }
+      ],
+      "daily": [
+        { "date": "2027-01-01", "day_label": "Today", "high": 7, "low": 0, "condition": "Partly Cloudy", "icon_class": "wi-day-cloudy", "precipitation_probability": 60, "sunrise": "2027-01-01T08:03", "sunset": "2027-01-01T16:29" },
+        { "date": "2027-01-02", "day_label": "Sat", "high": 7, "low": 1, "condition": "Mostly Sunny", "icon_class": "wi-day-sunny-overcast", "precipitation_probability": 15, "sunrise": "2027-01-02T08:03", "sunset": "2027-01-02T16:30" },
+        { "date": "2027-01-03", "day_label": "Sun", "high": 4, "low": -1, "condition": "Cloudy", "icon_class": "wi-wmo4680-3", "precipitation_probability": 40, "sunrise": "2027-01-03T08:03", "sunset": "2027-01-03T16:31" },
+        { "date": "2027-01-04", "day_label": "Mon", "high": 2, "low": -3, "condition": "Snow Showers", "icon_class": "wi-wmo4680-85", "precipitation_probability": 75, "sunrise": "2027-01-04T08:03", "sunset": "2027-01-04T16:32" },
+        { "date": "2027-01-05", "day_label": "Tue", "high": 3, "low": -2, "condition": "Clear", "icon_class": "wi-day-sunny", "precipitation_probability": 5, "sunrise": "2027-01-05T08:02", "sunset": "2027-01-05T16:33" },
+        { "date": "2027-01-06", "day_label": "Wed", "high": 5, "low": 0, "condition": "Light Rain", "icon_class": "wi-wmo4680-61", "precipitation_probability": 55, "sunrise": "2027-01-06T08:02", "sunset": "2027-01-06T16:34" }
+      ],
+      "min_temp": -3,
+      "max_temp": 7
+    }
+  },
+  "transit": {
+    "name": "Daglfing (S8)",
+    "updated_at": "2027-01-01T13:44:30Z",
+    "data": {
+      "departures": [
+        { "line": "S8", "transport_type": "SBAHN", "transport_kind": "sbahn", "destination": "Herrsching", "platform": "1", "platform_changed": false, "departure_time": "14:49", "departure_unix_ms": 1798811340000, "delay_minutes": 0, "cancelled": false },
+        { "line": "S8", "transport_type": "SBAHN", "transport_kind": "sbahn", "destination": "Flughafen München", "platform": "2", "platform_changed": false, "departure_time": "14:54", "departure_unix_ms": 1798811640000, "delay_minutes": 3, "cancelled": false },
+        { "line": "S8", "transport_type": "SBAHN", "transport_kind": "sbahn", "destination": "Ostbahnhof", "platform": "3", "platform_changed": true, "departure_time": "15:09", "departure_unix_ms": 1798812540000, "delay_minutes": 7, "cancelled": false },
+        { "line": "S8", "transport_type": "SBAHN", "transport_kind": "sbahn", "destination": "Flughafen München", "platform": "2", "platform_changed": false, "departure_time": "15:14", "departure_unix_ms": 1798812840000, "delay_minutes": 0, "cancelled": true },
+        { "line": "S8", "transport_type": "SBAHN", "transport_kind": "sbahn", "destination": "Herrsching", "platform": "1", "platform_changed": false, "departure_time": "15:29", "departure_unix_ms": 1798813740000, "delay_minutes": 0, "cancelled": false },
+        { "line": "S8", "transport_type": "SBAHN", "transport_kind": "sbahn", "destination": "Flughafen München", "platform": "2", "platform_changed": false, "departure_time": "15:34", "departure_unix_ms": 1798814040000, "delay_minutes": 0, "cancelled": false }
+      ]
+    }
+  },
+  "analytics": {
+    "websites": [
+      {
+        "site": "lvma.app",
+        "source": "HTTP Analytics",
+        "updated_at": "Jan 1 · 04:12",
+        "last_24h": { "visitors": 284, "delta_pct": 19, "page_views": 212 },
+        "last_7d": { "visitors": 1612, "delta_pct": 8, "page_views": 1804, "requests": 12480 },
+        "peak_hourly": 31,
+        "hourly": [
+          { "label": "00h", "visitors": 8 },
+          { "label": "04h", "visitors": 5 },
+          { "label": "08h", "visitors": 14 },
+          { "label": "12h", "visitors": 26 },
+          { "label": "16h", "visitors": 31 },
+          { "label": "20h", "visitors": 22 },
+          { "label": "23h", "visitors": 16 }
+        ],
+        "daily": [
+          { "label": "Sat", "visitors": 198, "page_views": 220 },
+          { "label": "Sun", "visitors": 210, "page_views": 236 },
+          { "label": "Mon", "visitors": 244, "page_views": 270 },
+          { "label": "Tue", "visitors": 265, "page_views": 291 },
+          { "label": "Wed", "visitors": 232, "page_views": 255 },
+          { "label": "Thu", "visitors": 257, "page_views": 288 },
+          { "label": "Fri", "visitors": 206, "page_views": 244, "is_today": true }
+        ],
+        "countries": [
+          { "code": "US", "name": "United States", "share_pct": 34 },
+          { "code": "DE", "name": "Germany", "share_pct": 26 },
+          { "code": "GB", "name": "United Kingdom", "share_pct": 11 }
+        ]
+      },
+      {
+        "site": "paperzine.app",
+        "source": "HTTP Analytics",
+        "updated_at": "Jan 1 · 04:12",
+        "last_24h": { "visitors": 118, "delta_pct": 4, "page_views": 96 },
+        "last_7d": { "visitors": 549, "delta_pct": 2, "page_views": 681, "requests": 2490 },
+        "peak_hourly": 14,
+        "hourly": [
+          { "label": "00h", "visitors": 3 },
+          { "label": "06h", "visitors": 6 },
+          { "label": "12h", "visitors": 14 },
+          { "label": "18h", "visitors": 11 },
+          { "label": "23h", "visitors": 7 }
+        ],
+        "daily": [
+          { "label": "Sat", "visitors": 64, "page_views": 78 },
+          { "label": "Sun", "visitors": 71, "page_views": 88 },
+          { "label": "Mon", "visitors": 89, "page_views": 112 },
+          { "label": "Tue", "visitors": 83, "page_views": 102 },
+          { "label": "Wed", "visitors": 79, "page_views": 99 },
+          { "label": "Thu", "visitors": 92, "page_views": 115 },
+          { "label": "Fri", "visitors": 71, "page_views": 87, "is_today": true }
+        ],
+        "countries": [
+          { "code": "DE", "name": "Germany", "share_pct": 42 },
+          { "code": "US", "name": "United States", "share_pct": 24 }
+        ]
+      },
+      {
+        "site": "bruno-on-tour.de",
+        "source": "HTTP Analytics",
+        "updated_at": "Jan 1 · 04:12",
+        "last_24h": { "visitors": 94, "delta_pct": -6, "page_views": 71 },
+        "last_7d": { "visitors": 682, "delta_pct": -3, "page_views": 504, "requests": 7940 },
+        "peak_hourly": 12,
+        "hourly": [
+          { "label": "00h", "visitors": 2 },
+          { "label": "06h", "visitors": 4 },
+          { "label": "12h", "visitors": 12 },
+          { "label": "18h", "visitors": 9 },
+          { "label": "23h", "visitors": 5 }
+        ],
+        "daily": [
+          { "label": "Sat", "visitors": 98, "page_views": 72 },
+          { "label": "Sun", "visitors": 114, "page_views": 84 },
+          { "label": "Mon", "visitors": 96, "page_views": 71 },
+          { "label": "Tue", "visitors": 89, "page_views": 66 },
+          { "label": "Wed", "visitors": 102, "page_views": 76 },
+          { "label": "Thu", "visitors": 99, "page_views": 73 },
+          { "label": "Fri", "visitors": 84, "page_views": 62, "is_today": true }
+        ],
+        "countries": [
+          { "code": "DE", "name": "Germany", "share_pct": 78 },
+          { "code": "AT", "name": "Austria", "share_pct": 12 }
+        ]
+      }
+    ],
+    "google_play": [
+      {
+        "site": "lvma.app",
+        "updated_at": "Jan 1 · 04:12",
+        "latest_date": "2026-12-30",
+        "latest_day_installs": 4,
+        "last_7d_installs": 19,
+        "last_7d_delta_pct": 12,
+        "last_7d_uninstalls": 11,
+        "last_7d_net_installs": 8,
+        "active_devices": 468,
+        "active_devices_delta": 8,
+        "active_devices_delta_pct": 2,
+        "store_listing": {
+          "latest_date": "2026-12-30",
+          "last_7d_visitors": 34,
+          "last_7d_visitors_delta_pct": 15,
+          "last_7d_acquisitions": 14,
+          "last_7d_acquisitions_delta_pct": 22,
+          "conversion_rate_pct": 41
+        },
+        "daily": [
+          { "label": "Sat", "installs": 2, "uninstalls": 1 },
+          { "label": "Sun", "installs": 3, "uninstalls": 2 },
+          { "label": "Mon", "installs": 2, "uninstalls": 1 },
+          { "label": "Tue", "installs": 4, "uninstalls": 2 },
+          { "label": "Wed", "installs": 2, "uninstalls": 3 },
+          { "label": "Thu", "installs": 2, "uninstalls": 1 },
+          { "label": "Fri", "installs": 4, "uninstalls": 1, "is_today": true }
+        ],
+        "countries": [
+          { "code": "DE", "name": "Germany", "share_pct": 48, "active_devices": 225 },
+          { "code": "US", "name": "United States", "share_pct": 22, "active_devices": 103 },
+          { "code": "AT", "name": "Austria", "share_pct": 9, "active_devices": 42 }
+        ]
+      }
+    ]
+  },
+  "trmnl_devices": [
+    {
+      "id": 1,
+      "name": "TRMNL OG",
+      "model_label": "TRMNL OG (2-bit)",
+      "active_plugin": "MVG Daglfing",
+      "width": 800,
+      "height": 480,
+      "preview_rotation": 0,
+      "battery_percent": 78,
+      "battery_voltage": 3.94,
+      "rssi": -58,
+      "wifi_bars": 3,
+      "last_refreshed_at": "2027-01-01 14:40:00"
+    },
+    {
+      "id": 2,
+      "name": "TRMNL X",
+      "model_label": "TRMNL X",
+      "active_plugin": "LP Weather (DWD ICON)",
+      "width": 1872,
+      "height": 1404,
+      "preview_rotation": 0,
+      "battery_percent": 62,
+      "battery_voltage": 3.74,
+      "rssi": -63,
+      "wifi_bars": 2,
+      "last_refreshed_at": "2027-01-01 14:30:00"
+    },
+    {
+      "id": 3,
+      "name": "Kindle Voyage",
+      "model_label": "Kindle Voyage",
+      "active_plugin": "Website Stats lvma.app",
+      "width": 1072,
+      "height": 1448,
+      "preview_rotation": 0,
+      "battery_percent": 91,
+      "battery_voltage": 4.09,
+      "rssi": -52,
+      "wifi_bars": 3,
+      "last_refreshed_at": "2027-01-01 14:00:00"
+    }
+  ],
+  "zigbee": {
+    "enabled": true,
+    "mqtt_connected": true,
+    "bridge_state": "online",
+    "device_count": 1
+  },
+  "sensors": [
+    {
+      "id": "0xa4c13813c7c1e284",
+      "slug": "monstera",
+      "display_name": "Monstera",
+      "friendly_name": "0xa4c13813c7c1e284",
+      "plant": {
+        "name": "Monstera",
+        "species": "Monstera deliciosa",
+        "location": "Living Room",
+        "image": "monstera",
+        "moisture": { "min": 30, "max": 60 },
+        "temperature": { "min": 18, "max": 27 },
+        "illuminance": { "min": 500, "max": 5000 }
+      },
+      "model": "HZ-SL10",
+      "vendor": "Haozee",
+      "available": true,
+      "stale": false,
+      "status_text": "Online",
+      "moisture_percent": 44.5,
+      "moisture_label": "Soil Moisture",
+      "moisture_tone": "ok",
+      "moisture_state": "Ideal",
+      "soil_moisture": 44.5,
+      "temperature": 22.3,
+      "temp_tone": "ok",
+      "illuminance": 840,
+      "light_tone": "ok",
+      "daytime_avg_illuminance_today": 1020,
+      "daytime_light_tone": "ok",
+      "peak_illuminance_today": 1480,
+      "peak_light_tone": "ok",
+      "battery": 96,
+      "linkquality": 94,
+      "last_seen": "2027-01-01T13:38:00Z",
+      "last_seen_ago": "7m ago",
+      "default_window": "7d",
+      "moisture_history": {
+        "points": [
+          { "ts": 1798724700, "value": 49.0 },
+          { "ts": 1798746300, "value": 47.8 },
+          { "ts": 1798767900, "value": 46.5 },
+          { "ts": 1798789500, "value": 45.4 },
+          { "ts": 1798811100, "value": 44.5 }
+        ],
+        "min": 44.5,
+        "max": 49.0,
+        "span_label": "24h",
+        "window_start": 1798724700,
+        "window_end": 1798811100
+      },
+      "temp_history": {
+        "points": [
+          { "ts": 1798724700, "value": 21.8 },
+          { "ts": 1798746300, "value": 20.6 },
+          { "ts": 1798767900, "value": 20.2 },
+          { "ts": 1798789500, "value": 21.5 },
+          { "ts": 1798811100, "value": 22.3 }
+        ],
+        "min": 20.2,
+        "max": 22.3,
+        "span_label": "24h",
+        "window_start": 1798724700,
+        "window_end": 1798811100
+      },
+      "light_history": {
+        "points": [
+          { "ts": 1798724700, "value": 640 },
+          { "ts": 1798746300, "value": 12 },
+          { "ts": 1798767900, "value": 0 },
+          { "ts": 1798789500, "value": 1480 },
+          { "ts": 1798811100, "value": 840 }
+        ],
+        "min": 0,
+        "max": 1480,
+        "span_label": "24h",
+        "window_start": 1798724700,
+        "window_end": 1798811100
+      },
+      "moisture_trends": {
+        "24h": {
+          "points": [
+            { "ts": 1798724700, "value": 49.0 },
+            { "ts": 1798746300, "value": 47.8 },
+            { "ts": 1798767900, "value": 46.5 },
+            { "ts": 1798789500, "value": 45.4 },
+            { "ts": 1798811100, "value": 44.5 }
+          ],
+          "min": 44.5,
+          "max": 49.0,
+          "span_label": "24h",
+          "window_start": 1798724700,
+          "window_end": 1798811100
+        },
+        "7d": {
+          "points": [
+            { "ts": 1798206300, "value": 58.2 },
+            { "ts": 1798379100, "value": 53.4 },
+            { "ts": 1798551900, "value": 49.8 },
+            { "ts": 1798724700, "value": 47.0 },
+            { "ts": 1798811100, "value": 44.5 }
+          ],
+          "min": 44.5,
+          "max": 58.2,
+          "span_label": "7d",
+          "window_start": 1798206300,
+          "window_end": 1798811100
+        },
+        "30d": {
+          "points": [
+            { "ts": 1796219100, "value": 34.0 },
+            { "ts": 1796823900, "value": 59.5 },
+            { "ts": 1797428700, "value": 46.2 },
+            { "ts": 1798033500, "value": 31.8 },
+            { "ts": 1798206300, "value": 58.2 },
+            { "ts": 1798811100, "value": 44.5 }
+          ],
+          "min": 31.8,
+          "max": 59.5,
+          "span_label": "30d",
+          "window_start": 1796219100,
+          "window_end": 1798811100
+        }
+      },
+      "temp_trends": {
+        "24h": {
+          "points": [
+            { "ts": 1798724700, "value": 21.8 },
+            { "ts": 1798746300, "value": 20.6 },
+            { "ts": 1798767900, "value": 20.2 },
+            { "ts": 1798789500, "value": 21.5 },
+            { "ts": 1798811100, "value": 22.3 }
+          ],
+          "min": 20.2,
+          "max": 22.3,
+          "span_label": "24h",
+          "window_start": 1798724700,
+          "window_end": 1798811100
+        },
+        "7d": {
+          "points": [
+            { "ts": 1798206300, "value": 21.2 },
+            { "ts": 1798379100, "value": 21.9 },
+            { "ts": 1798551900, "value": 22.4 },
+            { "ts": 1798724700, "value": 21.6 },
+            { "ts": 1798811100, "value": 22.3 }
+          ],
+          "min": 21.2,
+          "max": 22.4,
+          "span_label": "7d",
+          "window_start": 1798206300,
+          "window_end": 1798811100
+        },
+        "30d": {
+          "points": [
+            { "ts": 1796219100, "value": 20.8 },
+            { "ts": 1796823900, "value": 21.5 },
+            { "ts": 1797428700, "value": 22.1 },
+            { "ts": 1798033500, "value": 21.0 },
+            { "ts": 1798811100, "value": 22.3 }
+          ],
+          "min": 20.8,
+          "max": 22.3,
+          "span_label": "30d",
+          "window_start": 1796219100,
+          "window_end": 1798811100
+        }
+      },
+      "light_trends": {
+        "24h": {
+          "points": [
+            { "ts": 1798724700, "value": 640 },
+            { "ts": 1798746300, "value": 12 },
+            { "ts": 1798767900, "value": 0 },
+            { "ts": 1798789500, "value": 1480 },
+            { "ts": 1798811100, "value": 840 }
+          ],
+          "min": 0,
+          "max": 1480,
+          "span_label": "24h",
+          "window_start": 1798724700,
+          "window_end": 1798811100
+        },
+        "7d": {
+          "points": [
+            { "ts": 1798206300, "value": 880 },
+            { "ts": 1798379100, "value": 1120 },
+            { "ts": 1798551900, "value": 940 },
+            { "ts": 1798724700, "value": 760 },
+            { "ts": 1798811100, "value": 1020 }
+          ],
+          "min": 760,
+          "max": 1120,
+          "span_label": "7d",
+          "window_start": 1798206300,
+          "window_end": 1798811100
+        },
+        "30d": {
+          "points": [
+            { "ts": 1796219100, "value": 690 },
+            { "ts": 1796823900, "value": 910 },
+            { "ts": 1797428700, "value": 1180 },
+            { "ts": 1798033500, "value": 840 },
+            { "ts": 1798811100, "value": 1020 }
+          ],
+          "min": 690,
+          "max": 1180,
+          "span_label": "30d",
+          "window_start": 1796219100,
+          "window_end": 1798811100
+        }
+      }
+    }
+  ]
+}

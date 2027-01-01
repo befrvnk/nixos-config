@@ -34,26 +34,48 @@ func main() {
 	stateDir := flag.String("state-dir", "", "Directory for persisted 7-day sensor history")
 	plantsFile := flag.String("plants-file", "", "Optional JSON file mapping Zigbee sensor IDs to plant names and ideal ranges")
 	feedsFile := flag.String("feeds-file", "", "Optional JSON file configuring direct weather, transit, and website/app analytics feeds")
+	configFile := flag.String("config", "", "Optional unified JSON config file for layout, services, plants, feeds, and widget configs")
+	devAssets := flag.String("dev-assets", "", "Load web templates and static assets from this directory on each request")
+	proxyHermi := flag.String("proxy-hermi", "", "Dev mode: fetch snapshots and proxy TRMNL/plant endpoints from a running hermi dashboard URL")
+	fixtureFile := flag.String("fixture", "", "Dev mode: load dashboard Snapshot JSON from a local file")
 	flag.Parse()
 
-	services := hermidashboard.DefaultServices()
-	for i := range services {
-		switch services[i].ID {
-		case "openchamber":
-			services[i].ProbeURL = *openchamberURL
-		case "larapaper":
-			services[i].ProbeURL = *larapaperURL
-		case "zigbee2mqtt":
-			services[i].ProbeURL = *zigbee2mqttURL
-		case "lp-weather-dwd":
-			services[i].ProbeURL = *weatherURL
+	if *proxyHermi != "" && *fixtureFile != "" {
+		log.Fatalf("-proxy-hermi and -fixture are mutually exclusive")
+	}
+
+	explicit := make(map[string]bool)
+	flag.Visit(func(f *flag.Flag) {
+		explicit[f.Name] = true
+	})
+
+	var services []hermidashboard.ServiceTarget
+	hasProbeOverride := explicit["openchamber-url"] || explicit["larapaper-url"] || explicit["zigbee2mqtt-url"] || explicit["weather-url"]
+	if *configFile == "" || hasProbeOverride {
+		services = hermidashboard.DefaultServices()
+		for i := range services {
+			switch services[i].ID {
+			case "openchamber":
+				services[i].ProbeURL = *openchamberURL
+			case "larapaper":
+				services[i].ProbeURL = *larapaperURL
+			case "zigbee2mqtt":
+				services[i].ProbeURL = *zigbee2mqttURL
+			case "lp-weather-dwd":
+				services[i].ProbeURL = *weatherURL
+			}
 		}
+	}
+
+	resolvedDefaultHost := ""
+	if *configFile == "" || explicit["default-host"] {
+		resolvedDefaultHost = *defaultHost
 	}
 
 	srv := hermidashboard.NewServer(hermidashboard.Config{
 		PollInterval:     *pollInterval,
 		SystemctlPath:    *systemctlPath,
-		DefaultHost:      *defaultHost,
+		DefaultHost:      resolvedDefaultHost,
 		TRMNLDir:         *trmnlDir,
 		MQTTAddr:         *mqttAddr,
 		MQTTUsername:     *mqttUser,
@@ -62,6 +84,10 @@ func main() {
 		StateDir:         *stateDir,
 		PlantsFile:       *plantsFile,
 		FeedsFile:        *feedsFile,
+		ConfigFile:       *configFile,
+		DevAssetsDir:     *devAssets,
+		ProxyHermiURL:    *proxyHermi,
+		FixtureFile:      *fixtureFile,
 		Services:         services,
 	})
 

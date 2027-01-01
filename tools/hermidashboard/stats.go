@@ -4,6 +4,7 @@ package hermidashboard
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"math"
@@ -53,6 +54,12 @@ type Config struct {
 	FeedsFile         string
 	Feeds             *FeedsConfig
 	FeedHTTPClient    *http.Client
+	ConfigFile        string
+	Layout            *LayoutConfig
+	WidgetConfigs     map[string]json.RawMessage
+	DevAssetsDir      string
+	ProxyHermiURL     string
+	FixtureFile       string
 	Services          []ServiceTarget
 
 	// Test seams.
@@ -77,16 +84,16 @@ type ServiceTarget struct {
 
 // Snapshot is the JSON and template view of hermi's state.
 type Snapshot struct {
-	Host        string          `json:"host"`
-	CollectedAt time.Time       `json:"collected_at"`
-	Uptime      UptimeStats     `json:"uptime"`
-	Load        LoadStats       `json:"load"`
-	CPU         CPUStats        `json:"cpu"`
-	Memory      MemoryStats     `json:"memory"`
-	Swap        SwapStats       `json:"swap"`
-	Disk        DiskStats       `json:"disk"`
-	System      SystemStats     `json:"system"`
-	Upgrade      UpgradeStats    `json:"upgrade"`
+	Host         string             `json:"host"`
+	CollectedAt  time.Time          `json:"collected_at"`
+	Uptime       UptimeStats        `json:"uptime"`
+	Load         LoadStats          `json:"load"`
+	CPU          CPUStats           `json:"cpu"`
+	Memory       MemoryStats        `json:"memory"`
+	Swap         SwapStats          `json:"swap"`
+	Disk         DiskStats          `json:"disk"`
+	System       SystemStats        `json:"system"`
+	Upgrade      UpgradeStats       `json:"upgrade"`
 	Services     []ServiceStatus    `json:"services"`
 	Weather      *WeatherFeed       `json:"weather,omitempty"`
 	Transit      *TransitFeed       `json:"transit,omitempty"`
@@ -94,7 +101,7 @@ type Snapshot struct {
 	TRMNLDevices []TRMNLDevice      `json:"trmnl_devices,omitempty"`
 	TRMNLPlugins []TRMNLPlugin      `json:"trmnl_plugins,omitempty"`
 	Zigbee       ZigbeeStatus       `json:"zigbee"`
-	Sensors      []SensorStatus  `json:"sensors,omitempty"`
+	Sensors      []SensorStatus     `json:"sensors,omitempty"`
 }
 
 // UptimeStats reports host uptime.
@@ -279,6 +286,17 @@ func normalizeConfig(cfg Config) Config {
 }
 
 func (s *Server) collect(ctx context.Context) Snapshot {
+	if s.cfg.FixtureFile != "" {
+		if snap, ok := s.collectFromFixture(); ok {
+			return snap
+		}
+	}
+	if s.cfg.ProxyHermiURL != "" {
+		if snap, ok := s.collectFromProxy(ctx); ok {
+			return snap
+		}
+	}
+
 	snap := Snapshot{
 		CollectedAt: s.cfg.Now().UTC(),
 		Host:        "hermi",
@@ -295,63 +313,14 @@ func (s *Server) collect(ctx context.Context) Snapshot {
 		snap.Host = strings.TrimSpace(h)
 	}
 
-	if data, err := os.ReadFile(filepath.Join(s.cfg.ProcRoot, "uptime")); err == nil {
-		snap.Uptime = parseUptime(string(data))
-	}
-	if data, err := os.ReadFile(filepath.Join(s.cfg.ProcRoot, "loadavg")); err == nil {
-		snap.Load = parseLoadAvg(string(data))
-	}
-	if data, err := os.ReadFile(filepath.Join(s.cfg.ProcRoot, "stat")); err == nil {
-		sample, cores, ok := parseCPUStat(string(data))
-		if cores > 0 {
-			snap.CPU.Cores = cores
-		}
-		if ok {
-			s.cpuMu.Lock()
-			if s.hasPrevCPU {
-				if pct, valid := cpuUsagePercent(s.prevCPU, sample); valid {
-					v := round1(pct)
-					snap.CPU.UsagePercent = &v
-				}
-			}
-			s.prevCPU = sample
-			s.hasPrevCPU = true
-			s.cpuMu.Unlock()
-		}
-	}
-	if data, err := os.ReadFile(filepath.Join(s.cfg.SysRoot, "class", "thermal", "thermal_zone0", "temp")); err == nil {
-		if temp, ok := parseTempMillidegrees(string(data)); ok {
-			v := round1(temp)
-			snap.CPU.TempC = &v
-		}
-	}
-	if data, err := os.ReadFile(filepath.Join(s.cfg.ProcRoot, "meminfo")); err == nil {
-		snap.Memory, snap.Swap = parseMeminfo(string(data))
-	}
-	if disk, err := s.cfg.DiskUsageFn(s.cfg.DiskPath); err == nil {
-		if disk.Mount == "" {
-			disk.Mount = s.cfg.DiskPath
-		}
-		disk.UsedPercent = round1(disk.UsedPercent)
-		snap.Disk = disk
-	}
-
-	snap.System = collectSystemStats(s.cfg)
-	snap.Upgrade = collectUpgradeStats(ctx, s.cfg)
-	snap.Services = probeServices(ctx, s.cfg.HTTPClient, s.cfg.Services)
+	// Pre-load TRMNL manifest so feed fallback merging stays order-independent
+	// even if the trmnl widget is reordered or hidden via layout config.
 	if s.cfg.TRMNLDir != "" {
 		snap.TRMNLDevices, snap.TRMNLPlugins = loadTRMNLManifest(s.cfg.TRMNLDir)
 	}
-	var direct DashboardFeeds
-	if s.feeds != nil {
-		direct = s.feeds.Snapshot()
-	}
-	merged := mergeFeedsWithTRMNL(direct, snap.TRMNLPlugins)
-	snap.Weather = merged.Weather
-	snap.Transit = merged.Transit
-	snap.Analytics = merged.Analytics
-	if s.sensors != nil {
-		snap.Zigbee, snap.Sensors = s.sensors.Snapshot()
+
+	for _, w := range s.registry.Widgets() {
+		w.Collect(ctx, &snap)
 	}
 	return snap
 }
