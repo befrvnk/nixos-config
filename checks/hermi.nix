@@ -2,6 +2,8 @@
 let
   hermi = inputs.self.nixosConfigurations.hermi.config;
   service = hermi.systemd.services.openchamber.serviceConfig;
+  t3codeService = hermi.systemd.services.t3code;
+  t3codeCfg = t3codeService.serviceConfig;
   inherit (hermi.networking.firewall) allowedTCPPorts;
   podmanAllowedTCPPorts = hermi.networking.firewall.interfaces.podman0.allowedTCPPorts;
   inherit (hermi.system) autoUpgrade;
@@ -37,6 +39,30 @@ in
       )
       "OpenChamber must protect kernel settings, modules and cgroups, hide other users' processes in /proc and on the system bus, and allow bubblewrap namespaces";
     pkgs.runCommand "openchamber-sandbox-check" { } ''
+      touch $out
+    '';
+
+  hermi-t3code =
+    assert pkgs.lib.assertMsg
+      (
+        builtins.elem 3773 allowedTCPPorts
+        && t3codeCfg.NoNewPrivileges
+        && t3codeCfg.PrivateTmp
+        && t3codeCfg.LockPersonality
+        && t3codeCfg.RestrictSUIDSGID
+        && t3codeCfg.ProtectControlGroups
+        && t3codeCfg.ProtectKernelModules
+        && t3codeCfg.ProtectKernelTunables
+        && t3codeCfg.ProtectProc == "invisible"
+        && t3codeCfg.ProtectSystem == "strict"
+        && builtins.elem "/run/dbus" (t3codeCfg.InaccessiblePaths or [ ])
+        && builtins.elem "/var/lib/t3code" (t3codeCfg.ReadWritePaths or [ ])
+        && pkgs.lib.hasInfix "opencode" t3codeService.environment.PATH
+        && pkgs.lib.hasInfix "gh" t3codeService.environment.PATH
+        && pkgs.lib.hasInfix "antigravity-cli" t3codeService.environment.PATH
+      )
+      "hermi T3 Code must listen on port 3773 with systemd hardening, isolate /run/dbus and /var/lib/t3code, and expose opencode, gh, and antigravity-cli on PATH";
+    pkgs.runCommand "hermi-t3code-check" { } ''
       touch $out
     '';
 

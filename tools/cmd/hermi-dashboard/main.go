@@ -24,6 +24,7 @@ func main() {
 	defaultHost := flag.String("default-host", "hermi.fritz.box", "Fallback hostname for service links")
 	trmnlDir := flag.String("trmnl-dir", "", "Directory containing exported TRMNL devices.json and screen images")
 	openchamberURL := flag.String("openchamber-url", "http://127.0.0.1:3000/", "Local probe URL for OpenChamber")
+	t3codeURL := flag.String("t3code-url", "http://127.0.0.1:3773/", "Local probe URL for T3 Code")
 	larapaperURL := flag.String("larapaper-url", "http://127.0.0.1:4567/", "Local probe URL for LaraPaper")
 	zigbee2mqttURL := flag.String("zigbee2mqtt-url", "http://127.0.0.1:8080/", "Local probe URL for Zigbee2MQTT")
 	weatherURL := flag.String("weather-url", "http://127.0.0.1:4568/healthz", "Local probe URL for lp-weather-dwd")
@@ -50,13 +51,15 @@ func main() {
 	})
 
 	var services []hermidashboard.ServiceTarget
-	hasProbeOverride := explicit["openchamber-url"] || explicit["larapaper-url"] || explicit["zigbee2mqtt-url"] || explicit["weather-url"]
+	hasProbeOverride := explicit["openchamber-url"] || explicit["t3code-url"] || explicit["larapaper-url"] || explicit["zigbee2mqtt-url"] || explicit["weather-url"]
 	if *configFile == "" || hasProbeOverride {
 		services = hermidashboard.DefaultServices()
 		for i := range services {
 			switch services[i].ID {
 			case "openchamber":
 				services[i].ProbeURL = *openchamberURL
+			case "t3code":
+				services[i].ProbeURL = *t3codeURL
 			case "larapaper":
 				services[i].ProbeURL = *larapaperURL
 			case "zigbee2mqtt":

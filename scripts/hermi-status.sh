@@ -37,6 +37,7 @@ fi
 mem=$(free -h | awk '/^Mem:/ {printf "%s / %s (avail %s)", $3, $2, $7}')
 disk=$(df -h / | awk 'NR==2 {printf "%s / %s (%s)", $3, $2, $5}')
 openchamber=$(systemctl is-active openchamber.service 2>/dev/null || true)
+t3code=$(systemctl is-active t3code.service 2>/dev/null || true)
 next_upgrade=$(systemctl show nixos-upgrade.timer -p NextElapseUSecRealtime --value 2>/dev/null || true)
 
 printf '%-13s %s\n' "Host:" "$(hostname)"
@@ -54,5 +55,6 @@ printf '%-13s %s\n' "CPU Temp:" "$temp"
 printf '%-13s %s\n' "Memory:" "$mem"
 printf '%-13s %s\n' "Disk (/):" "$disk"
 printf '%-13s %s\n' "OpenChamber:" "${openchamber:-unknown}"
+printf '%-13s %s\n' "T3 Code:" "${t3code:-unknown}"
 printf '%-13s %s\n' "Next Upgrade:" "${next_upgrade:-disabled}"
 EOF

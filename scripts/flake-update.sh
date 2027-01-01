@@ -49,6 +49,7 @@ package_updaters=(
   "IntelliJ IDEA Community:./scripts/update-idea-community.sh"
   "Android Studio Canary:./scripts/update-android-studio-canary.sh"
   "OpenChamber:./scripts/update-openchamber.sh"
+  "T3 Code:./scripts/update-t3code.sh"
   "Google Antigravity:./scripts/update-google-antigravity.sh"
   "Kotlin LSP:./scripts/update-kotlin-lsp.sh"
 )

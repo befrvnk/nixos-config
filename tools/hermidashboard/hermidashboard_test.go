@@ -236,6 +236,7 @@ func TestHandlers(t *testing.T) {
 		},
 		Services: []ServiceTarget{
 			{ID: "openchamber", Name: "OpenChamber", Description: "AI agent workspace", Port: 3000, Linkable: true, ProbeURL: wxSrv.URL},
+			{ID: "t3code", Name: "T3 Code", Description: "AI coding agent control plane", Port: 3773, Linkable: true, ProbeURL: wxSrv.URL},
 			{ID: "larapaper", Name: "LaraPaper", Description: "TRMNL server", Port: 4567, Linkable: true, ProbeURL: wxSrv.URL},
 			{ID: "zigbee2mqtt", Name: "Zigbee2MQTT", Description: "Zigbee coordinator & device manager", Port: 8080, Linkable: true, ProbeURL: wxSrv.URL},
 		},
@@ -293,7 +294,7 @@ func TestHandlers(t *testing.T) {
 	if strings.Contains(body, "ZgotmplZ") {
 		t.Fatalf("unexpected ZgotmplZ sanitization marker in HTML")
 	}
-	if !strings.Contains(body, `href="http://hermi.fritz.box:3000"`) || !strings.Contains(body, `href="http://hermi.fritz.box:4567"`) || !strings.Contains(body, `href="http://hermi.fritz.box:8080"`) {
+	if !strings.Contains(body, `href="http://hermi.fritz.box:3000"`) || !strings.Contains(body, `href="http://hermi.fritz.box:3773"`) || !strings.Contains(body, `data-service-id="t3code"`) || !strings.Contains(body, `href="http://hermi.fritz.box:4567"`) || !strings.Contains(body, `href="http://hermi.fritz.box:8080"`) {
 		t.Fatalf("expected host-aware links in HTML, got:\n%s", body)
 	}
 	if !strings.Contains(body, "Monstera") || !strings.Contains(body, "Living Room") || !strings.Contains(body, "Monstera deliciosa") {
@@ -344,4 +345,16 @@ func TestHandlers(t *testing.T) {
 	if rec.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("POST /api/stats: code=%d, want 405", rec.Code)
 	}
+}
+
+func TestDefaultServicesIncludesT3Code(t *testing.T) {
+	for _, svc := range DefaultServices() {
+		if svc.ID == "t3code" {
+			if svc.Port != 3773 || !svc.Linkable || svc.ProbeURL != "http://127.0.0.1:3773/" {
+				t.Fatalf("unexpected t3code default service: %+v", svc)
+			}
+			return
+		}
+	}
+	t.Fatal("expected DefaultServices to include t3code")
 }

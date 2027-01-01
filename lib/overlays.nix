@@ -37,6 +37,7 @@ let
     (import ../overlays/idea-community.nix)
     (import ../overlays/openchamber.nix)
     (import ../overlays/profile-sync-daemon.nix)
+    (import ../overlays/t3code.nix)
     # Umbriel and its portal move together: the compositor's portal protocol
     # surface must match the backend. Both come from the same upstream pin
     # (and cache) rather than nixpkgs' older copy; keep nixpkgs' NixOS module

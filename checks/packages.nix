@@ -13,5 +13,8 @@
     ;
 }
 // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-  inherit (pkgs) idea-community;
+  inherit (pkgs)
+    idea-community
+    t3code
+    ;
 }

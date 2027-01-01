@@ -12,8 +12,9 @@ Relay; no router port-forward is required.
 - **Primary user:** `frank`
 - **Agent workspace:** OpenChamber with OpenCode
 - **Service user and state:** `openchamber`, `/var/lib/openchamber`
-- **Dashboard:** `http://hermi.fritz.box` (`http://hermi`) on port `80` — links to OpenChamber, LaraPaper & Zigbee2MQTT with device stats, Zigbee sensor cards + `24h`/`7d`/`30d` trend charts, TRMNL previews, and `nixos-upgrade.timer` schedule
+- **Dashboard:** `http://hermi.fritz.box` (`http://hermi`) on port `80` — links to OpenChamber, T3 Code, LaraPaper & Zigbee2MQTT with device stats, Zigbee sensor cards + `24h`/`7d`/`30d` trend charts, TRMNL previews, and `nixos-upgrade.timer` schedule
 - **Web UI:** `http://hermi:3000` on the home LAN
+- **T3 Code UI:** `http://hermi:3773` on the home LAN
 - **Zigbee2MQTT UI:** `http://hermi:8080` on the home LAN
 - **Mobile access:** Android app paired with a single-use QR code
 - **Remote access:** OpenChamber Private Relay, enabled only for paired devices
@@ -21,7 +22,7 @@ Relay; no router port-forward is required.
   `dc:a6:32:cf:0e:46`)
 
 The firewall permits SSH (`22`), the LAN dashboard (`80`), OpenChamber (`3000`),
-LaraPaper (`4567`), and Zigbee2MQTT (`8080`) on the LAN. Mosquitto (`1883`)
+T3 Code (`3773`), LaraPaper (`4567`), and Zigbee2MQTT (`8080`) on the LAN. Mosquitto (`1883`)
 stays strictly loopback-only. Do not configure a FRITZ!Box port-forward. Paired
 Android devices use the Private Relay while away from home, and use the direct
 LAN connection while home. See [docs/hermi-trmnl-setup.md](./hermi-trmnl-setup.md)
@@ -244,6 +245,31 @@ sudo rm -rf /var/lib/nanobot
 
 Nanobot's OpenAI-compatible API is no longer provided. Use OpenChamber and
 OpenCode directly for agent work.
+
+## T3 Code
+
+`hosts/hermi/t3code.nix` runs the standalone headless `t3 serve` binary from
+`pkgs/t3code/package.nix` (updated daily alongside OpenChamber by
+`scripts/update-t3code.sh` in `scripts/flake-update.sh`) without pulling
+Electron onto the Pi.
+
+- **Service user and state:** `t3code`, `/var/lib/t3code` (`T3CODE_HOME=/var/lib/t3code/.t3`)
+- **Port:** `3773` (LAN only, linked from the dashboard)
+- **Agent CLIs on `PATH`:** `opencode`, `gh`, `antigravity-cli`
+- **Hardening:** read-only system view outside `/var/lib/t3code`, hidden `/proc` (`ProtectProc=invisible`), and `/run/dbus` blocked
+
+To pair a desktop, web, or mobile client with `hermi`:
+
+```bash
+sudo -u t3code HOME=/var/lib/t3code T3CODE_HOME=/var/lib/t3code/.t3 t3 pair
+```
+
+Check status and logs:
+
+```bash
+systemctl status t3code
+journalctl -u t3code -f
+```
 
 ## Routine Operations
 

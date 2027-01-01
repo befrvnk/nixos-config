@@ -191,6 +191,7 @@ in
           "claude"
           "raine/draftmux/draftmux"
           "slack"
+          "t3-code"
           "visual-studio-code"
         ];
       in

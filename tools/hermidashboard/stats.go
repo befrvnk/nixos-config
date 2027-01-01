@@ -196,6 +196,14 @@ func DefaultServices() []ServiceTarget {
 			ProbeURL:    "http://127.0.0.1:3000/",
 		},
 		{
+			ID:          "t3code",
+			Name:        "T3 Code",
+			Description: "AI coding agent control plane",
+			Port:        3773,
+			Linkable:    true,
+			ProbeURL:    "http://127.0.0.1:3773/",
+		},
+		{
 			ID:          "larapaper",
 			Name:        "LaraPaper",
 			Description: "TRMNL e-ink display server",

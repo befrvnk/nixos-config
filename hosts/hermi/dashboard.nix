@@ -28,6 +28,14 @@ let
         probe_url = "http://127.0.0.1:3000/";
       }
       {
+        id = "t3code";
+        name = "T3 Code";
+        description = "AI coding agent control plane";
+        port = 3773;
+        linkable = true;
+        probe_url = "http://127.0.0.1:3773/";
+      }
+      {
         id = "larapaper";
         name = "LaraPaper";
         description = "TRMNL e-ink display server";
